@@ -95,7 +95,7 @@ static void render(void) {
     beginFlight(cam);
     for (int j = 0; j < 13; j++) {
         int i = (int)(path / 14) + j;
-        island((i % 2 ? 1 : -1) * (22 + i * 13 % 21), -14 * i, 4 + i % 5, i);
+        island((i % 2 ? 1 : -1) * (22 + i * 13 % 21), -14 * i, 4 + i % 5, i, j<7);
     }
     for (int i = gate; i < gate + 7 && i < 36; i++) {
         Vector3 r = ring(i);

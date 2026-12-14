@@ -2,10 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export SDK=${SDK:-../wasmcart-raylib}
-export VERSION=1.2.0
+export VERSION=1.3.0
 if (( $# == 0 )); then set -- road rainbow rink keyout brine moth sunskip court reef circuit; fi
 for NAME; do
-  case "$NAME" in road|rainbow|rink|keyout) VERSION=1.0.0;; *) VERSION=1.2.0;; esac
+  case "$NAME" in road|rainbow|rink|keyout) VERSION=1.0.0;; *) VERSION=1.3.0;; esac
   export NAME WIDTH=800 HEIGHT=450 PLAYERS=1 AUTHOR=monteslu TITLE DESCRIPTION ASSETS=games/$NAME
   export CPPFLAGS=-fno-exceptions
   controls=dpad,a,b,start

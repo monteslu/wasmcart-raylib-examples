@@ -1,4 +1,11 @@
 #pragma once
+// Screen-space emitters in logical pixels. xy is the source, zw depend on the scene.
+static Vector4 sources[4], waves[4], hues[4];
+static int sourcesLoc, wavesLoc, huesLoc;
+static void emitter(int i, Vector2 p, float z, float w, Color c) {
+    sources[i] = (Vector4){p.x, p.y, z, w};
+    hues[i] = ColorNormalize(c);
+}
 static Shader optics, blur;
 static RenderTexture2D world, highlights[2];
 static Texture2D scenery;
@@ -47,6 +54,9 @@ static void lightInit(void) {
     deltaLoc = GetShaderLocation(blur, "delta");
     optics = LoadShader(NULL, "light.fs");
     clockLoc = GetShaderLocation(optics, "clockTime");
+    sourcesLoc = GetShaderLocation(optics, "sources[0]");
+    wavesLoc = GetShaderLocation(optics, "waves[0]");
+    huesLoc = GetShaderLocation(optics, "hues[0]");
     haloLoc = GetShaderLocation(optics, "halo");
     int style = STYLE;
     SetShaderValue(optics, GetShaderLocation(optics, "scene"), &style, SHADER_UNIFORM_INT);
@@ -74,6 +84,9 @@ static void composite(void) {
     float t = GetTime();
     BeginShaderMode(optics);
     SetShaderValue(optics, clockLoc, &t, SHADER_UNIFORM_FLOAT);
+    SetShaderValueV(optics, sourcesLoc, sources, SHADER_UNIFORM_VEC4, 4);
+    SetShaderValueV(optics, wavesLoc, waves, SHADER_UNIFORM_VEC4, 4);
+    SetShaderValueV(optics, huesLoc, hues, SHADER_UNIFORM_VEC4, 4);
     SetShaderValueTexture(optics, haloLoc, highlights[1].texture);
     blit(world.texture, 800, 450);
     EndShaderMode();

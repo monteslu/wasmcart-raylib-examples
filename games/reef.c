@@ -142,6 +142,8 @@ static void render(void) {
     for (int i = 0; i < 4; i++) {
         Color c = wcColor(i);
         Diver d = divers[i];
+        emitter(i, d.p, d.cargo, 0, wcColor(i));
+        waves[i] = (Vector4){d.origin.x, d.origin.y, (175 - d.charge) * 4, d.charge > 150};
         Vector2 h = dock(i);
         DrawCircleV(h, 35, INK);
         glow(h.x, h.y, 56, c);

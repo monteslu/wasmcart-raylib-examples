@@ -106,7 +106,7 @@ static void prepareViews(void) {
         beginFlight(cam);
         for (int j = 0; j < 10; j++) {
             int k = (int)(p.z / 17) + j;
-            island((k % 2 ? -1 : 1) * (20 + k * 7 % 13), -k * 17, 4 + k % 4, k);
+            island((k % 2 ? -1 : 1) * (20 + k * 7 % 13), -k * 17, 4 + k % 4, k, j<6);
         }
         for (int j = p.gate; j < 30 && j < p.gate + 5; j++) {
             Vector3 r = hoop(j);

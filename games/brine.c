@@ -138,6 +138,8 @@ static void step(void) {
 }
 static void render(void) {
     float t = GetTime();
+    emitter(0, boat, face, 1, SUN);
+    waves[0] = (Vector4){pulse.x, pulse.y, 10 * (240 - sonar), sonar > 201};
     ocean();
     Color tint[] = {SEA, C(647bf9), C(b551d3), C(ff654c), C(292785)};
     if (level)
@@ -199,12 +201,6 @@ static void render(void) {
         for (int i = 0; i < 7; i++)
             DrawCircle(x - face * (25 + i * 6), y + 4 * sinf(t * 7 + i), 3 - i * .3f,
                        Fade(SEA, 1 - i * .145f));
-        for (int i = 0; i < 5; i++) {
-            Vector2 end1 = V(x + face * 142, y - 48 + i * 10),
-                    end2 = V(x + face * 142, y + 48 - i * 10);
-            DrawTriangle(V(x, y), end1, end2, Fade(SUN, .036f));
-            DrawTriangle(V(x, y), end2, end1, Fade(SUN, .036f));
-        }
         DrawEllipse(x - face * 27, y, 3, 9 + 4 * sinf(t * 27), C(eb7849));
         DrawRectangle(x - 6, y - 20, 12, 12, INK);
         DrawCircle(x, y - 20, 4, ROSE);

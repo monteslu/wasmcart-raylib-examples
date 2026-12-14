@@ -166,6 +166,7 @@ static void render(void) {
         doubles_render();
         return;
     }
+    emitter(0, ball, 0, 0, SUN);
     skyline();
     for (int i = 0; i < 2; i++) {
         Runner r = side[i];
@@ -195,8 +196,7 @@ static void render(void) {
         text(TextFormat("%s     %02d", i ? (duo ? "PINK" : "CPU") : "MINT", r.points), 146 + 508 * i,
              15, 25, c);
     }
-    for (int i = 17; i >= 0; i--)
-        DrawCircleV(trail[i], 15 - i * .82f, Fade(last ? ROSE : SEA, 1 - i / 18.f));
+    cometTrail(trail, 18, last ? ROSE : SEA);
     glow(ball.x, ball.y, 43, SUN);
     DrawRing(ball, 20, 21, tick * 7, tick * 7 + 248, 28, SUN);
     DrawCircleV(ball, 16, SUN);

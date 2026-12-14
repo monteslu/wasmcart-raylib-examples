@@ -12,6 +12,7 @@ enum { N = 49 };
 static int side, stage, root, cursor, cell[N], answer[N], lit[N], history[4096], moves, hold, hints,
     solved, lightCount;
 static unsigned seed;
+static float bloomSize[N];
 static const int dx[] = {0, 1, 0, -1}, dy[] = {-1, 0, 1, 0};
 
 static int neighbor(int k, int d) {
@@ -58,6 +59,7 @@ static void garden(void) {
         answer[n] |= 1 << (d ^ 2);
     }
     for (int i = 0; i < side * side; i++) {
+        bloomSize[i] = 0;
         cell[i] = answer[i];
         for (int j = pick(4); j; j--)
             cell[i] = turn(cell[i]);
@@ -74,6 +76,8 @@ static Vector2 pos(int k) {
              230 + (k / side - (side - 1) * .5f) * size());
 }
 static void step(void) {
+    for (int i = 0; i < side * side; i++)
+        bloomSize[i] = Clamp(bloomSize[i] + (lit[i] ? .065f : -.09f), 0, 1);
     if (solved) {
         if (++solved == 82) {
             if (stage == 11)
@@ -138,6 +142,7 @@ static void step(void) {
     }
 }
 static void render(void) {
+    emitter(0, pos(cursor), size(), solved, SUN);
     gardenSky(GetTime());
     float t = GetTime();
     for (int i = 0; i < 120; i++) {
@@ -177,9 +182,18 @@ static void render(void) {
             DrawCircleV(p, 17, ROSE);
             star(p.x, p.y, 13, MILK);
         } else {
-            for (int j = 0; j < 5; j++)
-                DrawCircle(p.x + 6 * cosf(j * 1.257f), p.y + 6 * sinf(j * 1.257f), 4, color);
-            DrawCircleV(p, 4, active ? MILK : INK);
+            float opening = bloomSize[i];
+            float reach = 4 + 5 * opening;
+            for (int j = 0; j < 6; j++) {
+                float a = j * PI / 3 + .45f * opening + .06f * sinf(t * 2 + i);
+                Vector2 tip = V(p.x + reach * cosf(a), p.y + reach * sinf(a));
+                Vector2 base = Vector2Lerp(p, tip, .51f);
+                DrawCircleV(tip, 3 + opening, active ? C(ff8264) : C(7498aa));
+                DrawCircleV(base, 3.3f, color);
+                DrawCircleV(tip, 1.3f, active ? MILK : C(b6d1cd));
+            }
+            DrawCircleV(p, 4.8f, INK);
+            DrawCircleV(p, 3.3f, active ? MILK : C(577587));
         }
         if (i == cursor) {
             DrawRectangleRoundedLinesEx((Rectangle){p.x - s / 2 + 3, p.y - s / 2 + 1, s - 6, s - 6},

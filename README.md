@@ -2,17 +2,22 @@
 
 [![Raylib cartridges](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml/badge.svg)](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml)
 
-Six original games in C and four public-domain games ported from C and C++. Each builds as a standalone [WASMCart](https://wasmcart.org) cartridge with [wasmcart-raylib](https://github.com/wasmcart/wasmcart-raylib) and raylib 6.2.
+**10 cartridges** · 6 original games in C and 4 public-domain ports in C and C++. Each builds as a standalone [WASMCart](https://wasmcart.org) cartridge with [wasmcart-raylib](https://github.com/wasmcart/wasmcart-raylib) and raylib 6.2.
 
 **[Download the six originals](https://github.com/monteslu/wasmcart-raylib-examples/releases/latest)**. Open a `.wasc` file in a GLES-capable WASMCart player. With Node 24 and a desktop display, try `npx --yes --package wasmcart@0.46.1 wasmcart-play brine.wasc` from your downloads folder.
 
-## Local multiplayer for one to four players
+## 6 original cartridges
 
-| [Comet Court Doubles](games/court.c) | [Sunskip Racing](games/sunskip/race.h) |
-|---|---|
-| ![Four players volleying under a neon sky](art/court/screenshot-6.png) | ![Four independent glider views](art/sunskip/screenshot-5.png) |
-| [Reef Raiders](games/reef.c) | [Circuit Panic](games/circuit.c) |
-| ![Four divers banking glowing pearls](art/reef/screenshot-2.png) | ![Players evading an electric rail](art/circuit/screenshot-1.png) |
+| Gameplay | Cartridge | Players |
+|---|---|---|
+| [![Flying through island gates](art/sunskip/screenshot-3.png)](games/sunskip.c) | **[Sunskip](games/sunskip.c)**<br>Slalom and split-screen Racing | 1–4 |
+| [![A four-player volley](art/court/screenshot-6.png)](games/court.c) | **[Comet Court](games/court.c)**<br>Singles and Doubles | 1–4 |
+| [![Banking glowing pearls](art/reef/screenshot-2.png)](games/reef.c) | **[Reef Raiders](games/reef.c)**<br>Treasure rush | 1–4 |
+| [![Evading an electric rail](art/circuit/screenshot-1.png)](games/circuit.c) | **[Circuit Panic](games/circuit.c)**<br>Survival | 1–4 |
+| [![Exploring the reef](art/brine/screenshot-2.png)](games/brine.c) | **[Brine & Brass](games/brine.c)**<br>Diving adventure | 1 |
+| [![Turning branches in a garden](art/moth/screenshot-2.png)](games/moth.c) | **[Mothlight](games/moth.c)**<br>Garden puzzles | 1 |
+
+## Controls
 
 Sunskip and Comet Court each ship as one cartridge. Use left or right on the title screen to select Slalom or Racing, Singles or Doubles. Each mode has its own music and record.
 
@@ -23,31 +28,37 @@ Sunskip and Comet Court each ship as one cartridge. Use left or right on the tit
 * If a controller drops out, play stops. Reconnect it on the same host port or press East on another pad to let a CPU finish that seat's match.
 * Start pauses. South resumes and East goes back to the title. After the result, South starts a rematch with the same seats and East returns to the lobby.
 
-### Pick a match
+## How to play
 
-* **Comet Court Doubles** — P1 and P3 play P2 and P4. Move left and right, jump with South and charge a smash with East. A backcourt touch sets up the front player. A teammate's return powers up the comet. Gravity builds during long rallies. First team to seven wins.
-* **Sunskip Racing** — Beat the other three gliders across 30 gates. Fly through a ring to refuel. Missing one costs distance. South spends 35 fuel on a boost. Hold East to brake. Each human has a camera. Two players share the screen in columns and three get a standings panel in the fourth quadrant. The results show rank and rings hit.
-* **Reef Raiders** — Bring pearls to the dock marked with your color and number. South dashes and East pulses nearby rivals to steal cargo. Dashing protects you briefly. Gold pearls count twice. Six units weigh you down but pay a 30 gold bonus when banked together. Only banked gold counts after 60 seconds.
-* **Circuit Panic** — Dodge rails as the arena contracts. South jumps, East dashes, and a gold pickup shields you. Three hits eliminate you for the round. Survive longest or have the most health at lockdown. A tie replays the round. Win three rounds to take the match.
+### Sunskip
 
-## Solo adventures and head-to-head play
+* **Slalom** — Steer through 36 rings. Up climbs. South boosts for double points and East slows the glider. Both consume fuel. Five consecutive hits repair a point of hull damage. The reticle turns mint when you are lined up.
+* **Racing** — Beat the other three gliders across 30 gates. Fly through a ring to refuel. Missing one costs distance. South spends 35 fuel on a boost. Hold East to brake. Each human has a camera. Two players share the screen in columns and three get a standings panel in the fourth quadrant. The results show rank and rings hit.
 
-| [Brine & Brass](games/brine.c) | [Sunskip](games/sunskip.c) |
-|---|---|
-| ![A yellow sub exploring a reef](art/brine/screenshot-2.png) | ![Flying through island gates](art/sunskip/screenshot-3.png) |
-| [Mothlight](games/moth.c) | [Comet Court](games/court.c) |
-| ![Turning branches in a garden](art/moth/screenshot-2.png) | ![A volley over a neon city](art/court/screenshot-3.png) |
+### Comet Court
 
-Use the same physical positions and keyboard controls as above. Press South to begin. Finished runs save a personal best in the cart's save storage.
+* **Singles** — Choose South for a CPU match or Start for a local match on two controllers. Move left or right, jump with South and dash with East. Land the comet on the other half seven times. Player two can also use A/D to move, W to jump and S to dash. The score tracks Mint's points and rally bonuses.
+* **Doubles** — P1 and P3 play P2 and P4. Move left and right, jump with South and charge a smash with East. A backcourt touch sets up the front player. A teammate's return powers up the comet. Gravity builds during long rallies. First team to seven wins.
 
-* **Brine & Brass** — Dive through five reefs. Press South for a burst of speed and East to stun the jellyfish. Return to the striped buoy to bank pearls and refill your tank. Delivering multiple pearls together earns a bonus. Running out of air costs a life and drops your unbanked cargo.
-* **Sunskip Slalom** — Steer through 36 rings. Up climbs. South boosts for double points and East slows the glider. Both consume fuel. Five consecutive hits repair a point of hull damage. The reticle turns mint when you are lined up.
-* **Mothlight** — Connect all flowers to the red root in 12 gardens. Move the moth with the D-pad and press South to rotate a tile. Tap East to undo. Hold East to find a tile that differs from the generated solution. Any layout that connects the whole garden wins.
-* **Comet Court Singles** — Choose South for a CPU match or Start for a local match on two controllers. Move left or right, jump with South and dash with East. Land the comet on the other half seven times. Player two can also use A/D to move, W to jump and S to dash. The score tracks Mint's points and rally bonuses.
+### Reef Raiders
 
-## Ports
+Bring pearls to the dock marked with your color and number. South dashes and East pulses nearby rivals to steal cargo. Dashing protects you briefly. Gold pearls count twice. The gold segments around your diver show your cargo. Six units weigh you down but pay a 30 gold bonus when banked together. Only banked gold counts after 60 seconds.
 
-The four original ports remain available from the [1.0.0 release](https://github.com/monteslu/wasmcart-raylib-examples/releases/tag/v1.0.0). Their controls and graphics are unchanged.
+### Circuit Panic
+
+Dodge rails as the arena contracts. South jumps, East dashes, and a gold pickup shields you. Three hits eliminate you for the round. Survive longest or have the most health at lockdown. A tie replays the round. Win three rounds to take the match.
+
+### Brine & Brass
+
+Dive through five reefs. Press South for a burst of speed and East to stun the jellyfish. Return to the striped buoy to bank pearls and refill your tank. Delivering multiple pearls together earns a bonus. Running out of air costs a life and drops your unbanked cargo.
+
+### Mothlight
+
+Connect all flowers to the red root in 12 gardens. Move the moth with the D-pad and press South to rotate a tile. Tap East to undo. Hold East to find a tile that differs from the generated solution. Any layout that connects the whole garden wins.
+
+## 4 ports
+
+The four ports remain available from the [1.0.0 release](https://github.com/monteslu/wasmcart-raylib-examples/releases/tag/v1.0.0). Their controls and graphics are unchanged.
 
 | [What the Road Brings](ports/road) | [Rink Slider](ports/rink) |
 |---|---|
@@ -79,11 +90,11 @@ Without `SDK`, the scripts use a sibling checkout at `../wasmcart-raylib`. For a
 
 ## Explore the code
 
-Start with [the shared loop](games/arcade.h). It handles the title, pause and results screens, sound, particles and save files. Each original supplies `reset`, `step` and `render` functions. Simulation runs at 60 steps per second. Mothlight demonstrates tree generation and a flood fill, Sunskip uses a perspective camera and 3D geometry, and Comet Court reads two controllers. The [build script](scripts/build.sh) demonstrates packaging C, C++ and embedded versus file-based assets.
+Start with [the shared loop](games/arcade.h). It handles the title, pause and results screens, sound, particles and save files. Each original supplies `reset`, `step` and `render` functions. Simulation runs at 60 steps per second. Mothlight demonstrates tree generation and a flood fill, Sunskip uses a perspective camera and 3D geometry, and Comet Court supports up to four controllers. The [build script](scripts/build.sh) demonstrates packaging C, C++ and embedded versus file-based assets.
 
-The four lobby modes use the SDK's [wc_party.h](https://github.com/wasmcart/wasmcart-raylib/blob/39d02e5abf26c8a68791d6701ad0989b6dd56244/platform/wc_party.h) for seating and input. [Sunskip Racing](games/sunskip/race.h) renders independent cameras to textures before compositing. [horizon.fs](games/horizon.fs) draws sky, mountains and water. [flight.fs](games/sunskip/flight.fs) derives surface normals from the geometry for sunlight and rim lighting, then blends distant islands into haze.
+The four lobby modes use the SDK's [wc_party.h](https://github.com/wasmcart/wasmcart-raylib/blob/39d02e5abf26c8a68791d6701ad0989b6dd56244/platform/wc_party.h) for seating and input. [Sunskip Racing](games/sunskip/race.h) renders independent cameras to textures before compositing. [horizon.fs](games/horizon.fs) draws sky, mountains and water. [flight.fs](games/sunskip/flight.fs) derives surface normals from the geometry for sunlight and rim lighting, then blends distant islands into haze. [island.h](games/island.h) mirrors nearby cliffs, trees and beacons below the waterline. The fragment shader breaks up their reflections with moving ripples.
 
-Each original renders its world at 800 × 450. [bloom.fs](games/bloom.fs) isolates bright pixels and blurs them horizontally and vertically at 200 × 113. [light.fs](games/light.fs) composites that glow with the scene and adds effects such as moving underwater caustics. Drawing the menus after this pass keeps the button glyphs sharp. [scenes.py](scripts/scenes.py) generates the layered backgrounds offline with Pillow and NumPy. Run it before building to regenerate those textures.
+Each original renders its world at 800 × 450. [bloom.fs](games/bloom.fs) isolates bright pixels and blurs them horizontally and vertically at 200 × 113. [light.fs](games/light.fs) composites that glow with the scene and adds effects such as moving underwater caustics. The games pass positions and colors to the shader each frame so lights track the submarine, divers, comet, moth and players on the circuit floor. Drawing the menus after this pass keeps the button glyphs sharp. [scenes.py](scripts/scenes.py) generates the layered backgrounds offline with Pillow and NumPy. Run it before building to regenerate those textures.
 
 ## Tests and art
 

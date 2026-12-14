@@ -132,6 +132,7 @@ static void doubles_step(void) {
     }
 }
 static void doubles_render(void) {
+    emitter(0, orb, power ? 1 : 0, 0, SUN);
     skyline();
     for (int i = 0; i < 2; i++) {
         text(TextFormat("%d   /   7", points[i]), 135 + 530 * i, 12, 27, wcColor(i));
@@ -158,8 +159,7 @@ static void doubles_render(void) {
         text(TextFormat("P%d  %s", i + 1, human(i) ? "" : "CPU"), panel, 400, 15, c);
         pill(panel - 69, 425, 138 * (95 - j.cool) / 95, 6, c);
     }
-    for (int i = 29; i >= 0; i--)
-        DrawCircleV(tail[i], 14 - i * .44f, Fade(power ? SUN : ROSE, 1 - i / 30.f));
+    cometTrail(tail, 30, power ? SUN : ROSE);
     glow(orb.x, orb.y, 60, SUN);
     DrawCircleV(orb, 15, SUN);
     DrawCircleV(orb, 11, WHITE);

@@ -159,6 +159,8 @@ static void step(void) {
 }
 static void render(void) {
     float t = GetTime();
+    for (int i = 0; i < 4; i++)
+        emitter(i, nodes[i].p, nodes[i].jump, nodes[i].life, wcColor(i));
     backdrop();
     int x = 27 + 2 * inset, y = 67 + inset, w = 800 - 2 * x, h = 412 - y - inset;
     for (int i = 0; i < 18; i++) {
