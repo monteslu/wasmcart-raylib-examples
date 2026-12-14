@@ -1,8 +1,23 @@
-# What the road brings
+# What the Road Brings
 
-# Assets used
+Original game by **[Lukas Holzbeierlein (Captain4LK)](https://github.com/Captain4LK)**. [Original raylib project](https://github.com/Captain4LK/what_the_road_brings) · [Source revision](https://github.com/Captain4LK/what_the_road_brings/tree/3dfca2f10bfa660d5b507fbc1bfb3767b09501fd) · [CC0](COPYING)
 
-## Graphics
+This directory contains the WASMCart port. Build it from the root with `scripts/build.sh road` after [setting up the SDK](../../README.md#build-on-linux-x86-64). The cartridge is `dist/road.wasc`.
+
+## Play
+
+Confirm Play and the track with A or Enter. Race three laps of Dream-Land. Steer with left/right, accelerate with A or Up and brake with B or Down. Start or Enter pauses.
+
+## Port and credits
+
+[Lukas Holzbeierlein (Captain4LK)](https://github.com/Captain4LK/what_the_road_brings/tree/3dfca2f10bfa660d5b507fbc1bfb3767b09501fd) released the racer under [CC0](COPYING). The [jam build](https://captain4lk.itch.io/what-the-road-brings) supplies the Dream-Land track, images, effects and credits from [racer.data](https://html-classic.itch.zone/html/3628752/racer.data). The source revision matches that release's track format. See [individual asset credits](README.md) for the CC0 graphics and sounds. The track menu quotes Edgar Allan Poe. The [LIL interpreter](src/lil.c) by Kostas Michalopoulos carries its own zlib-style notice.
+
+The port updates music stream calls, reserves Escape for game input and replaces both music tracks. The original music is excluded. The in-game credits reflect the change.
+
+
+## Assets used
+
+### Graphics
 
 |Source|License|Author|
 |---|---|---|
@@ -14,7 +29,7 @@
 |[New original Grafx2 font collection](https://opengameart.org/content/new-original-grafx2-font-collection)|[CC0](https://creativecommons.org/publicdomain/zero/1.0/)|[devurandom](https://opengameart.org/users/devurandom)|
 |[2.5D Racing Resources](https://opengameart.org/content/25d-racing-resources)|[CC0](https://creativecommons.org/publicdomain/zero/1.0/)|[drummyfish](https://opengameart.org/users/drummyfish)|
 
-## Sounds/Music
+### Sounds
 
 |Source|License|Author|
 |---|---|---|

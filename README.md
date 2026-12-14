@@ -29,10 +29,10 @@ Use the D-pad or arrows, **A** or Space, **B** or X, and **Start** or Enter. Pre
 | [Rainbow Bullet](ports/rainbow) | [Keyout](ports/keyout) |
 | ![A field of neon triangles](art/rainbow/screenshot-2.png) | ![A letter paddle and colored bricks](art/keyout/screenshot-1.png) |
 
-* **What the Road Brings** by Captain4LK — Confirm Play and the track with A or Enter. Race three laps of Dream-Land. Steer with left/right, accelerate with A or Up and brake with B or Down. Start or Enter pauses.
-* **Rink Slider** by Douglas Elias — Pick two to four players and the number of computer opponents. Pass one controller between human turns. Walk on adjacent tiles with the D-pad or WASD. A or Space selects the platform under you. Slide it in a direction until it stops. Finish a slide on the center X to win. Start or Enter pauses.
-* **Rainbow Bullet** by Bigfoot71 — Move left/right and hold A or Space to fire. Start or P pauses. The best score survives a restart on hosts with saves.
-* **Keyout** by svn — Type two different letters or move the gold cursor with the D-pad and choose each letter with A. A paddle joins the two letters and disappears on contact. B or Backspace clears it. A sloped paddle sends the ball sideways.
+* **[What the Road Brings](https://github.com/Captain4LK/what_the_road_brings)** by [Lukas Holzbeierlein (Captain4LK)](https://github.com/Captain4LK) — Confirm Play and the track with A or Enter. Race three laps of Dream-Land. Steer with left/right, accelerate with A or Up and brake with B or Down. Start or Enter pauses.
+* **[Rink Slider](https://github.com/douglasselias/rink-slider)** by [Douglas S. Elias](https://github.com/douglasselias) — Pick two to four players and the number of computer opponents. Pass one controller between human turns. Walk on adjacent tiles with the D-pad or WASD. A or Space selects the platform under you. Slide it in a direction until it stops. Finish a slide on the center X to win. Start or Enter pauses.
+* **[Rainbow Bullet](https://github.com/Bigfoot71/Rainbow-Bullet)** by [Bigfoot71](https://github.com/Bigfoot71) — Move left/right and hold A or Space to fire. Start or P pauses. The best score survives a restart on hosts with saves.
+* **[Keyout](https://github.com/7Games/keyout)** by [svn (7Games)](https://github.com/7Games) — Type two different letters or move the gold cursor with the D-pad and choose each letter with A. A paddle joins the two letters and disappears on contact. B or Backspace clears it. A sloped paddle sends the ball sideways.
 
 [Credits, licenses and port changes](CREDITS.md)
 
