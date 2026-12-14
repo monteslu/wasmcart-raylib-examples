@@ -1,12 +1,47 @@
+static void beginFlight(Camera3D cam) {
+    static Shader flight;
+    static int loc;
+    if (!flight.id) {
+        flight = LoadShader("flight.vs", "flight.fs");
+        loc = GetShaderLocation(flight, "eye");
+    }
+    BeginMode3D(cam);
+    BeginShaderMode(flight);
+    SetShaderValue(flight, loc, &cam.position, SHADER_UNIFORM_VEC3);
+}
+static void beacon(float x, float y, float z) {
+    for (int j = 0; j < 5; j++) {
+        float base = y + j * 1.1f;
+        DrawCylinderEx(P(x, base, z), P(x, base + 1.12f, z), 1.14f - j * .1f, 1.04f - j * .1f, 8,
+                       j % 2 ? ROSE : MILK);
+    }
+    DrawCylinderEx(P(x, y + 5.5f, z), P(x, y + 5.8f, z), 1.08f, 1.08f, 8, INK);
+    DrawCylinderEx(P(x, y + 5.8f, z), P(x, y + 7, z), .67f, .67f, 8, SUN);
+    DrawCylinderEx(P(x, y + 7, z), P(x, y + 8, z), 1.04f, 0, 8, ROSE);
+}
 static void island(float cx, float z, float s, int i) {
-    float h = (i % 5 + 1) * 1.2f;
-    DrawCylinderEx(P(cx, -2, z), P(cx, h, z), s * .45f, s, 7, C(97516a));
-    DrawCylinderEx(P(cx, h, z), P(cx, h + 1, z), s, s * .88f, 7, C(ffb55d));
-    DrawCylinderEx(P(cx, h + 1, z), P(cx, h + 1.5f, z), s * .88f, s * .81f, 7, C(68c692));
-    for (int j = 0; j < 3; j++) {
-        float a = cx + s * .45f * cosf(j * 2), b = z + s * .45f * sinf(j * 2), top = h + 4 + j * 1.5f;
-        DrawCylinderEx(P(a, h + 1, b), P(a, top, b), .3f, .16f, 5, C(5a4763));
-        DrawCylinderEx(P(a, h + 2, b), P(a, top + 2, b), 1.6f, 0, 6, j == 0 ? C(1e737a) : C(329c83));
+    float h = 1.3f + (i * 17 % 6) * 1.15f;
+    // The central shelf and staggered columns meet the water at sea level.
+    DrawCylinderEx(P(cx, -1, z), P(cx, h, z), s * 1.04f, s * .79f, 9, C(714356));
+    DrawCylinderEx(P(cx, h, z), P(cx, h + .45f, z), s * .79f, s * .74f, 9, C(aed869));
+    int columns = (matchMode ? 5 : 8);
+    for (int k = 0; k < columns; k++) {
+        float a = k * 2.4f + i;
+        float x = cx + .77f * s * cosf(a), b = z + .77f * s * sinf(a), r = s * (.21f + .044f * (k % 3));
+        float top = h * (.4f + .21f * ((i + k * 5) % 4));
+        DrawCylinderEx(P(x, -.5f, b), P(x, top, b), r * 1.32f, r, 5, k % 2 ? C(ae635f) : C(613b60));
+        DrawCylinderEx(P(x, top, b), P(x, top + .29f, b), r, r * .91f, 5, C(61b274));
+        DrawCylinderEx(P(x, .018f, b), P(x, .04f, b), r * 1.42f, r * 1.42f, 7, C(9ce2dc));
+    }
+    if (i % 4 == 1)
+        beacon(cx, h + .4f, z);
+    for (int j = 0; j < 5; j++) {
+        float x = cx + s * .52f * cosf(j * 2.4f + i), b = z + s * .52f * sinf(j * 2.4f + i);
+        float top = h + 2.5f + (i * 2 + j) % 4;
+        DrawCylinderEx(P(x, h, b), P(x, top, b), .24f, .13f, 4, C(522841));
+        DrawCylinderEx(P(x, h + 1, b), P(x, top + .5f, b), 1.4f, 0, 6, C(116363));
+        DrawCylinderEx(P(x, h + 1.9f, b), P(x, top + 1.6f, b), 1.03f, 0, 6,
+                       j % 2 ? C(1f9876) : C(6fb24c));
     }
 }
 static void horizon(int w, int h, float distance, float altitude, float lateral) {
@@ -40,6 +75,14 @@ static void glider(float x, float y, float path, float bank, float climb, Color 
         face3(edge, tip, rear, color);
         face3(keel, spine, rear, ColorLerp(color, INK, .32f));
         face3(tip, Vector3Add(tip, P(.13f * j, .42f, .1f)), edge, INK);
+        Vector3 nacelle = Vector3Lerp(tip, rear, .75f);
+        DrawCylinderEx(Vector3Add(nacelle, P(0, 0, -1.2f)), Vector3Add(nacelle, P(0, .1f, .25f)), .09f,
+                       .19f, 7, INK);
+        DrawCylinderEx(Vector3Add(nacelle, P(0, .1f, .26f)),
+                       Vector3Add(nacelle, P(0, .1f, boosting ? 3.5f : 1.3f)), .16f, .01f, 7,
+                       boosting ? SUN : SEA);
+        face3(nacelle, Vector3Add(nacelle, P(.21f * j, .75f, .4f)), Vector3Add(nacelle, P(0, 0, -1.4f)),
+              MILK);
         DrawCylinderEx(tip, P(tip.x - .26f * bank, tip.y - .25f, tip.z + (boosting ? 3.8f : 1.6f)),
                        .055f, .012f, 5, boosting ? SUN : WHITE);
     }

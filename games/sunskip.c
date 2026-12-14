@@ -1,3 +1,10 @@
+#define PARTY
+#define MODE_PICKER
+#define SOLO_LABEL "SLALOM"
+#define MATCH_LABEL "RACING"
+#define MATCH_RULE "First across 30 gates wins. Fly through rings to fuel your boost."
+#define RACE_GAME
+static void prepareViews(void);
 #define STYLE 2
 #define NAME "SUNSKIP"
 #define RULE "Thread 36 rings. Chain hits to repair your glider."
@@ -7,12 +14,18 @@
 #define PROMPT "Launch"
 #include "arcade.h"
 #define P(x, y, z) ((Vector3){x, y, z})
+#include "island.h"
+#include "sunskip/race.h"
 static float path, x, y, roll, climb, fuel;
 static int gate, combo, hull, flash, dash;
 static Vector3 ring(int i) {
     return P(9 * sinf(i * .82f) + 4 * sinf(i * .31f), 6 + 3.4f * sinf(i * 1.37f), -34 - 26 * i);
 }
 static void reset(void) {
+    if (matchMode) {
+        race_reset();
+        return;
+    }
     path = x = roll = climb = 0;
     y = 6;
     fuel = 100;
@@ -20,6 +33,10 @@ static void reset(void) {
     hull = 5;
 }
 static void step(void) {
+    if (matchMode) {
+        race_step();
+        return;
+    }
     if (flash)
         flash--;
     if (dash)
@@ -66,13 +83,17 @@ static void step(void) {
         }
     }
 }
-#include "island.h"
+
 static void render(void) {
+    if (matchMode) {
+        race_render();
+        return;
+    }
     horizon(800, 450, path, y, x);
     Camera3D cam = {P(x, y + 2, 10 - path), P(x, y - .7f, -14 - path), P(0, 1, 0), dash ? 67 : 58,
                     CAMERA_PERSPECTIVE};
-    BeginMode3D(cam);
-    for (int j = 0; j < 25; j++) {
+    beginFlight(cam);
+    for (int j = 0; j < 13; j++) {
         int i = (int)(path / 14) + j;
         island((i % 2 ? 1 : -1) * (22 + i * 13 % 21), -14 * i, 4 + i % 5, i);
     }
@@ -87,6 +108,7 @@ static void render(void) {
         DrawCube(P(r.x, .04f, r.z), 7, .08f, .4f, SUN);
     }
     glider(x, y, path, roll, climb, ROSE, dash > 0);
+    EndShaderMode();
     EndMode3D();
     Vector3 target = ring(gate);
     float dx = target.x - x, dy = target.y - y;

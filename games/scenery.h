@@ -1,38 +1,90 @@
 #pragma once
-static Shader optics;
-static RenderTexture2D world;
+static Shader optics, blur;
+static RenderTexture2D world, highlights[2];
+static Texture2D scenery;
+static int clockLoc, deltaLoc, haloLoc;
+// A reusable shaded sprite. Bake the diffuse band, rim and specular lobe only once.
+static Texture2D enamelMap;
+static void enamel(float x, float y, float w, float h, Color c) {
+    if (!enamelMap.id) {
+        Image img = GenImageColor(96, 96, BLANK);
+        Color *px = img.data;
+        for (int j = 0; j < 96; j++)
+            for (int i = 0; i < 96; i++) {
+                float u = (i - 47.5f) / 48.f, v = (j - 47.5f) / 48.f;
+                float square = u * u + v * v;
+                if (square >= 1)
+                    continue;
+                float z = sqrtf(1 - square);
+                float diffuse = Clamp(.62f * z - .36f * u - .7f * v, 0, 1);
+                int l = Clamp(108 + 148 * diffuse + 124 * powf(1 - z, 2), 0, 255);
+                px[j * 96 + i] = (Color){l, l, Clamp(l + 22 - 30 * diffuse, 0, 255), 255};
+            }
+        enamelMap = LoadTextureFromImage(img);
+        UnloadImage(img);
+        SetTextureFilter(enamelMap, TEXTURE_FILTER_BILINEAR);
+    }
+    DrawTexturePro(enamelMap, (Rectangle){0, 0, 96, 96}, (Rectangle){x - w, y - h, 2 * w, 2 * h},
+                   V(0, 0), 0, c);
+    DrawEllipse(x - w * .35f, y - h * .52f, w * .26f, h * .115f, Fade(WHITE, .6f));
+}
+static void helmet(int x, int y, float radius, Color c) {
+    DrawCircle(x, y, radius + 2, INK);
+    enamel(x, y, radius, radius, c);
+    for (int side = -1; side <= 1; side += 2) {
+        float px = x + side * radius * .94f;
+        pill(px - 3, y - 5, 6, 12, INK);
+        DrawCircle(px, y + 1, 2, MILK);
+    }
+    DrawRing(V(x, y), radius * .79f, radius * .85f, 55, 126, 12, Fade(MILK, .7f));
+}
 static void lightInit(void) {
+#if STYLE != 2
+    scenery = LoadTexture("scene.jpg");
+    SetTextureFilter(scenery, TEXTURE_FILTER_BILINEAR);
+#endif
+    blur = LoadShader(NULL, "bloom.fs");
+    deltaLoc = GetShaderLocation(blur, "delta");
     optics = LoadShader(NULL, "light.fs");
+    clockLoc = GetShaderLocation(optics, "clockTime");
+    haloLoc = GetShaderLocation(optics, "halo");
     int style = STYLE;
     SetShaderValue(optics, GetShaderLocation(optics, "scene"), &style, SHADER_UNIFORM_INT);
     world = LoadRenderTexture(800, 450);
     SetTextureFilter(world.texture, TEXTURE_FILTER_BILINEAR);
+    for (int i = 0; i < 2; i++) {
+        highlights[i] = LoadRenderTexture(200, 113);
+        SetTextureFilter(highlights[i].texture, TEXTURE_FILTER_BILINEAR);
+    }
+}
+static void blit(Texture2D source, int w, int h) {
+    DrawTexturePro(source, (Rectangle){0, 0, source.width, -source.height}, (Rectangle){0, 0, w, h},
+                   V(0, 0), 0, WHITE);
 }
 static void composite(void) {
+    for (int i = 0; i < 2; i++) {
+        Vector2 delta = i ? V(0, .011f) : V(.006f, 0);
+        BeginTextureMode(highlights[i]);
+        BeginShaderMode(blur);
+        SetShaderValue(blur, deltaLoc, &delta, SHADER_UNIFORM_VEC2);
+        blit(i ? highlights[0].texture : world.texture, 200, 113);
+        EndShaderMode();
+        EndTextureMode();
+    }
     float t = GetTime();
-    SetShaderValue(optics, GetShaderLocation(optics, "clockTime"), &t, SHADER_UNIFORM_FLOAT);
     BeginShaderMode(optics);
-    DrawTextureRec(world.texture, (Rectangle){0, 0, 800, -450}, V(0, 0), WHITE);
+    SetShaderValue(optics, clockLoc, &t, SHADER_UNIFORM_FLOAT);
+    SetShaderValueTexture(optics, haloLoc, highlights[1].texture);
+    blit(world.texture, 800, 450);
     EndShaderMode();
+}
+static void backdrop(void) {
+    DrawTexturePro(scenery, (Rectangle){0, 0, scenery.width, scenery.height},
+                   (Rectangle){0, 0, 800, 450}, V(0, 0), 0, WHITE);
 }
 static void ocean(void) {
     float t = GetTime();
-    DrawRectangleGradientV(0, 0, 800, 450, C(07889e), C(0d1133));
-    // Three layers of basalt, gorgonians and drifting shoals.
-    for (int i = 0; i < 58; i++) {
-        int x = i * 151 % 860 - 24, y = 435 - (i * i * 37 % 190);
-        Color rock = i % 2 ? C(11304c) : C(102742);
-        DrawTriangle(V(x - 75, 450), V(x + 64, 450), V(x + 13, y), rock);
-        for (int j = -1; j < 2; j++) {
-            Vector2 base = V(x, 452);
-            for (int k = 0; k < 6; k++) {
-                Vector2 tip =
-                    V(x + j * 4 * k + 7 * sinf(t * .72f + i + k * .6f), 432 - k * (12 + i % 13));
-                line(base, tip, 9 - k, rock);
-                base = tip;
-            }
-        }
-    }
+    backdrop();
     for (int i = 0; i < 49; i++) {
         float x = fmodf(893 + i * 81 - t * (6 + i % 5), 900) - 40,
               y = 82 + i * 145 % 280 + 10 * sinf(t + i);
@@ -47,34 +99,13 @@ static void ocean(void) {
     }
 }
 static void gardenSky(float t) {
-    DrawRectangleGradientV(0, 0, 800, 450, C(181437), C(055356));
-    glow(127, 120, 123, C(f8bd81));
-    DrawCircle(127, 120, 46, C(ffe8b5));
-    for (int layer = 0; layer < 3; layer++) {
-        Color c = layer == 0 ? C(38526a) : layer == 1 ? C(19334d) : C(0c2137);
-        for (int j = 0; j < 32; j++) {
-            int x = j * 28, y = 223 + layer * 69 + 31 * sinf(j * .52f + layer) + 17 * cosf(j * .86f);
-            DrawTriangle(V(x - 82, 450), V(x + 89, 450), V(x, y), c);
-            for (int k = 0; k < 4; k++)
-                DrawTriangle(V(x - 17, y + 18 * k), V(x + 17, y + 18 * k), V(x, y - 52 + 18 * k), c);
-        }
+    backdrop();
+    for (int i = 0; i < 49; i++) {
+        float x = 129 + 47 * sinf(t * .45f + i * .7f), y = 272 + i * 1.42f;
+        line(V(x - 9, y), V(x + 8, y), 1, Fade(SUN, .21f));
     }
-    for (int side = -1; side <= 1; side += 2)
-        for (int i = 0; i < 9; i++) {
-            Vector2 base = V(400 + side * (395 - i * 17), 460);
-            for (int k = 0; k < 11; k++) {
-                Vector2 tip = V(base.x + side * (4 * cosf(k * .54f + i) - 2), base.y - 11 - i % 4 * 5);
-                Color c = ColorLerp(C(07504c), C(52b99c), k * .07f);
-                line(base, tip, 3, c);
-                Vector2 leaf =
-                    V(tip.x + (k % 2 ? 1 : -1) * (18 - k * .6f) + 3 * sinf(t + i), tip.y - 13);
-                DrawTriangle(base, tip, leaf, c);
-                DrawTriangle(tip, base, leaf, c);
-                base = tip;
-            }
-            if (i % 3 == 0) {
-                glow(base.x, base.y, 34, SUN);
-                DrawCircleV(base, 5, SUN);
-            }
-        }
+    for (int i = 0; i < 34; i++) {
+        float x = fmodf(i * 91 + 14 * t, 850) - 25 + 9 * sinf(i + t), y = fmodf(i * 55 + 8 * t, 450);
+        DrawEllipse(x, y, 2 + 1.6f * cosf(t + i), 1.4f, Fade(ROSE, .73f));
+    }
 }

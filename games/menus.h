@@ -38,8 +38,13 @@ static void joinScene(void) {
         line(V(400 + j * 29, 246), V(400 + j * 104, 450), 1, Fade(accent(), .21f));
     for (int j = 0; j < 10; j++)
         DrawRectangle(0, 248 + j * j * 2, 800, 1, Fade(accent(), .18f));
+#ifdef MODE_PICKER
+    marquee(NAME "  /  " MATCH_LABEL, 13, 697);
+    label(MATCH_RULE, 400, 87, 735, 19, MILK);
+#else
     marquee(NAME, 13, 697);
     label(RULE, 400, 87, 735, 19, MILK);
+#endif
     for (int i = 0; i < 4; i++) {
         int x = 130 + i * 180, d = device(i);
         Color c = wcColor(i);
@@ -84,6 +89,30 @@ static void overlay(void) {
         DrawRectangleGradientV(0, 0, 800, 126, INK, Fade(INK, 0));
         DrawRectangleGradientV(0, 211, 800, 239, Fade(INK, 0), INK);
         marquee(NAME, 47, 715);
+#ifdef MODE_PICKER
+        panel(116, 132, 568, 54, accent());
+        pill(matchSelected ? 406 : 122, 138, 272, 42, accent());
+        text(SOLO_LABEL, 258, 147, 22, matchSelected ? WHITE : INK);
+        text(MATCH_LABEL, 542, 147, 22, matchSelected ? INK : WHITE);
+        wcGlyph(WC_HORIZONTAL, 83, 159, 33, "");
+        wcGlyph(WC_KEY, 733, 159, 24, "Arrows");
+        panel(38, 202, 724, 40, accent());
+        label(matchSelected ? MATCH_RULE : RULE, 400, 212, 702, 19, WHITE);
+        if (matchSelected) {
+            text("1 - 4 PLAYERS   /   CPU FILL", 400, 284, 22, accent());
+            wcHint(265, 351, 32, WC_SOUTH, "", "Join lobby");
+            wcHint(531, 351, 27, WC_KEY, "Space", "Join lobby");
+        } else {
+            controlBar(286);
+#ifdef COURT_GAME
+            wcHint(276, 351, 30, WC_SOUTH, "", PROMPT);
+            wcHint(515, 351, 30, WC_START, "", "Two players");
+#else
+            wcHint(400, 351, 32, WC_SOUTH, "", PROMPT);
+#endif
+        }
+        text(TextFormat("BEST   %06d", matchSelected ? matchBest : best), 400, 403, 16, accent());
+#else
         panel(98, 130, 604, 41, accent());
         label(RULE, 400, 140, 575, 20, accent());
         panel(66, 226, 668, 100, accent());
@@ -98,6 +127,7 @@ static void overlay(void) {
         wcHint(400, 361, 32, WC_SOUTH, "", PROMPT);
 #endif
         text(TextFormat("BEST   %06d", best), 400, 403, 16, accent());
+#endif
     } else {
         panel(83, 92, 634, 266, accent());
         marquee(mode == PAUSE ? "PAUSED" : result, 121, 584);
@@ -108,10 +138,11 @@ static void overlay(void) {
             wcHint(518, 293, 25, WC_KEY, "X", "Title");
         } else {
 #ifdef PARTY
-            standings();
-#else
-            text(TextFormat("SCORE   %d       BEST   %d", score, best), 400, 210, 21, accent());
+            if (matchMode)
+                standings();
+            else
 #endif
+                text(TextFormat("SCORE   %d       BEST   %d", score, best), 400, 210, 21, accent());
             wcHint(270, 303, 28, WC_SOUTH, "", "Rematch");
             wcHint(525, 303, 28, WC_EAST, "", "Title");
         }

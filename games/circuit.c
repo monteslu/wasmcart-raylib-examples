@@ -159,13 +159,12 @@ static void step(void) {
 }
 static void render(void) {
     float t = GetTime();
-    DrawRectangleGradientV(0, 0, 800, 450, C(140d31), C(270d49));
+    backdrop();
     int x = 27 + 2 * inset, y = 67 + inset, w = 800 - 2 * x, h = 412 - y - inset;
-    for (int i = 0; i < 74; i++) {
-        int a = i * 233 % 800, b = i * 97 % 450;
-        line(V(a, b), V(a + 17, b - 17), 2, C(48215d));
-        line(V(a + 17, b - 17), V(a + 62, b - 17), 2, C(48215d));
-        DrawCircle(a, b, 3, Fade(ROSE, .4f + .3f * sinf(t * 2 + i)));
+    for (int i = 0; i < 18; i++) {
+        float col = 18 + (i % 9) * 96;
+        DrawRectangle(col, 57, 54, 3, Fade(ROSE, .5f + .45f * sinf(i + t * 3)));
+        DrawRectangle(col, 414, 54, 3, Fade(SEA, .5f + .45f * sinf(i + t * 3)));
     }
     pill(x, y, w, h, C(10122c));
     BeginScissorMode(x, y, w, h);
@@ -174,6 +173,9 @@ static void render(void) {
             float phase = .5f + .5f * sinf(i * .6f + j * .44f - t * 2);
             DrawRectangle(i * 32, j * 32, 30, 30, ColorLerp(C(131433), C(24285c), phase));
             DrawCircle(i * 32, j * 32, 1.5f, C(675da6));
+            line(V(i * 32 + 2, j * 32 + 1), V(i * 32 + 29, j * 32 + 1), 1, Fade(SEA, .14f));
+            if ((i * 13 + j * 11) % 6 == 0)
+                DrawPolyLines(V(i * 32 + 15, j * 32 + 15), 6, 9, 0, Fade(SEA, .19f));
         }
     for (int i = 0; i < 8; i++) {
         Rail r = rails[i];
@@ -197,6 +199,19 @@ static void render(void) {
         line(a, b, 12, Fade(c, .42f));
         line(a, b, 7, c);
         line(a, b, 2, WHITE);
+        Vector2 prev = a;
+        for (int j = 1; j <= 48; j++) {
+            Vector2 mark = Vector2Lerp(a, b, j / 48.f);
+            float noise = 8 * sinf(t * 51 + j * 12.33f) * sinf(j * 2.8f + t * 40);
+            if (r.vertical)
+                mark.x += noise;
+            else
+                mark.y += noise;
+            line(prev, mark, 1.8f, MILK);
+            prev = mark;
+            if (j % 7 == 0)
+                glow(mark.x, mark.y, 25, c);
+        }
     }
     if (charged) {
         glow(400, 238, 57, SUN);
@@ -229,7 +244,13 @@ static void render(void) {
             Vector2 tail = V(n.p.x + cosf(a) * 26, n.p.y + sinf(a) * 26);
             DrawCircleV(tail, 2.6f, c);
         }
-        DrawPoly(n.p, 6, 21, tick, INK);
+        DrawPoly(n.p, 6, 22, tick, INK);
+        for (int k = 0; k < 6; k++) {
+            float angle = (tick + 60 * k) * DEG2RAD;
+            Vector2 end = V(n.p.x + cosf(angle) * 21, n.p.y + sinf(angle) * 21);
+            DrawPoly(end, 4, 5, angle * RAD2DEG, c);
+        }
+        enamel(n.p.x, n.p.y, 16, 16, ColorLerp(c, INK, .55f));
         DrawPolyLinesEx(n.p, 6, 21, tick, 3, n.inv && tick % 14 < 7 ? WHITE : c);
         text(TextFormat("%d", i + 1), n.p.x, n.p.y - 11, 20, c);
         if (n.dash > 89 || n.jump > 32)

@@ -70,7 +70,8 @@ try {
         stencil: true,
       });
       if (!gl) throw Error("WebGL2 unavailable");
-      await h.load("/dist/" + name + ".wasc", { glBackend: gl });
+      const cart = { race: "sunskip", doubles: "court" }[name] || name;
+      await h.load("/dist/" + cart + ".wasc", { glBackend: gl });
       h.setFixedStep(1000 / 60);
       let sound = false;
       for (let i = 0; i < 50; i++) {
@@ -79,7 +80,16 @@ try {
           multi
             ? Array.from({ length: 4 }, (_, k) => ({
                 connected: true,
-                buttons: i === 6 ? 1 : i === 20 && !k ? 64 : i > 25 ? 2048 : 0,
+                buttons:
+                  i === 3 && !k && cart !== name
+                    ? 2048
+                    : i === 6
+                      ? 1
+                      : i === 20 && !k
+                        ? 64
+                        : i > 25
+                          ? 2048
+                          : 0,
               }))
             : [{ connected: true, buttons: i === 6 || i === 20 ? 1 : 0 }],
         );

@@ -29,9 +29,12 @@ int main(void) {
 #ifdef PARTY
     wcPartyReset(&party, 4);
 #endif
+#if defined(RACE) || defined(DOUBLES)
+    matchMode = true;
+#endif
     reset();
     mode = PLAY;
-#ifdef PARTY
+#if defined(PARTY) && !defined(SUNSKIP) && !defined(COURT)
     // CPU-only simulations keep controller input out of the outcome.
     for (int run = 0; run < 12; run++) {
         reset();
@@ -41,7 +44,11 @@ int main(void) {
         printf("%s round %d in %d ticks, score %d\n", NAME, run, tick, score);
         assert(mode == END && score > 0);
     }
+#ifdef MODE_PICKER
+    assert(saved == matchBest);
+#else
     assert(saved == best);
+#endif
     return 0;
 #elif defined(MOTH)
     for (int level = 0; level < 12; level++) {

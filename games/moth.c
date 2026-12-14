@@ -152,11 +152,17 @@ static void render(void) {
         Color color = active ? SUN : C(75929e);
         pill(p.x - s / 2 + 2, p.y - s / 2 + 3, s - 4, s - 4, C(10162c));
         pill(p.x - s / 2 + 2, p.y - s / 2, s - 4, s - 5, active ? C(584149) : C(274050));
+        DrawRectangleRoundedLinesEx((Rectangle){p.x - s / 2 + 4, p.y - s / 2 + 2, s - 8, s - 9}, .31f,
+                                    5, 1, Fade(color, .47f));
         for (int d = 0; d < 4; d++)
             if (cell[i] & (1 << d)) {
                 Vector2 end = V(p.x + dx[d] * s * .5f, p.y + dy[d] * s * .5f);
                 line(p, end, 8, INK);
                 line(p, end, 4, color);
+                Vector2 stem = Vector2Lerp(p, end, .55f);
+                Vector2 leaf = Vector2Add(stem, V(9 * dy[d] + 5 * dx[d], -9 * dx[d] + 5 * dy[d]));
+                line(stem, leaf, 3, color);
+                DrawCircleV(leaf, 2.7f, color);
             }
         if (active)
             for (int d = 0; d < 4; d++)
@@ -179,9 +185,15 @@ static void render(void) {
             DrawRectangleRoundedLinesEx((Rectangle){p.x - s / 2 + 3, p.y - s / 2 + 1, s - 6, s - 6},
                                         .34, 6, 3, SEA);
             float x = p.x + s * .31f, y = p.y - s * .32f;
-            for (int j = -1; j <= 1; j += 2)
-                DrawEllipse(x + j * 6, y, 5 + 3 * sinf(16 * t), 9, MILK);
-            DrawCircle(x, y, 4, SEA);
+            for (int j = -1; j <= 1; j += 2) {
+                float flap = 6 + 2.5f * sinf(16 * t), tx = x + j * flap;
+                DrawEllipse(tx, y + 5, flap - 1, 6, SUN);
+                DrawEllipse(tx, y - 3, flap, 9, MILK);
+                DrawCircle(tx, y - 5, 3, INK);
+                DrawCircle(tx, y - 5, 1.6f, SEA);
+                line(V(x, y - 3), V(x + j * 6, y - 14), 1.6f, MILK);
+            }
+            DrawEllipse(x, y, 3, 8, SEA);
         }
     }
     text(TextFormat("GARDEN  %02d / 12", stage + 1), 146, 16, 20, MILK);

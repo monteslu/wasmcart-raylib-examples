@@ -2,23 +2,17 @@
 precision highp float;
 in vec2 fragTexCoord;
 uniform sampler2D texture0;
+uniform sampler2D halo;
 uniform float clockTime;
 uniform int scene;
 out vec4 finalColor;
 
-vec3 glare(vec2 p){
- vec3 c=texture(texture0,p).rgb;
- return max(c-0.55,0.0)*smoothstep(.53,1.,max(c.r,max(c.b,c.g)));
-}
 void main(){
  vec2 uv=fragTexCoord;
  vec2 p=vec2(uv.x,1.-uv.y);
  float t=clockTime;
  vec3 c=texture(texture0,uv).rgb;
- vec2 a=vec2(.0035,.006);
- vec3 bloom=glare(uv+a)+glare(uv-a)+glare(uv+vec2(a.x,-a.y))+glare(uv-vec2(a.x,-a.y));
- vec2 b=a*2.75;
- bloom+=.48*(glare(uv+b)+glare(uv-b)+glare(uv+vec2(b.x,-b.y))+glare(uv-vec2(b.x,-b.y)));
+ vec3 bloom=texture(halo,uv).rgb;
  float edge=dot(uv-.5,uv-.5);
  float dark=1.-smoothstep(.32,.85,max(c.r,max(c.g,c.b)));
  if(scene==1){
@@ -36,7 +30,12 @@ void main(){
    float wind=sin(8.*p.x+t*.32+sin(p.y*6.+t*.4));
    c+=vec3(.04,.25,.16)*dark*(1.-p.y)*(.5+.5*wind)*smoothstep(.14,.38,abs(p.x-.5));
  }
- c+=bloom*(scene==4||scene==3?.19:.115);
+ // Screen blend protects highlights from clipping as halos overlap.
+ c+=bloom*(1.-c)*(scene==4||scene==3?.89:scene==2?.35:.66);
+ if(scene==4){
+   c+=.031*sin(3.1415926*gl_FragCoord.y);
+   c+=vec3(.065,.03,.085)*dark*pow(.5+.5*sin(p.x*11.+p.y*4.-t),4.);
+ }
  c=mix(vec3(dot(c,vec3(.24,.65,.11))),c,1.12);
  c*=1.065-.49*edge;
  finalColor=vec4(c,1.);

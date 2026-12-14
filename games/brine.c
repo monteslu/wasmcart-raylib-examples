@@ -149,8 +149,9 @@ static void render(void) {
         pill(r.x, r.y, r.width, r.height, C(10213f));
         for (int j = 9; j < r.width; j += 13) {
             float x = r.x + j, y = r.y + 7 + sinf(j) * 3;
+            DrawPoly(V(x, y + 8), 5, 11 + 3 * sinf(j), j * 19, C(14213c));
             DrawCircle(x, y, 10, C(155168));
-            DrawCircle(x, y - 3, 7, C(249185));
+            enamel(x, y - 3, 8, 6, C(39b7a7));
             if (j % 5 == 0) {
                 for (int k = -1; k <= 1; k++) {
                     Vector2 tip = V(x + 9 * k + sinf(t + j) * 3, y - 23 + abs(k) * 8);
@@ -172,10 +173,19 @@ static void render(void) {
         Vector2 p = jelly(i);
         Color c = sonar >= 162 ? SEA : ROSE;
         glow(p.x, p.y, 42, c);
+        for (int j = -2; j <= 2; j++) {
+            Vector2 last = V(p.x + j * 6, p.y);
+            for (int k = 1; k < 8; k++) {
+                Vector2 tip = V(p.x + j * 6 + 3 * sinf(6 * t + j + k * .74f),
+                                p.y + k * (3 + .6f * sinf(i + j + t * 4)));
+                line(last, tip, 3 - k * .25f, c);
+                last = tip;
+            }
+        }
+        enamel(p.x, p.y - 5, 18 + sinf(t * 5 + i) * 2, 13, c);
+        DrawEllipse(p.x, p.y + 2, 15, 4, C(8a225b));
         for (int j = -2; j <= 2; j++)
-            line(V(p.x + j * 6, p.y),
-                 V(p.x + j * 6 + 4 * sinf(j + t * 6), p.y + 18 + 4 * cosf(j + t * 4)), 3, c);
-        DrawEllipse(p.x, p.y - 5, 18, 13, c);
+            DrawCircle(p.x + j * 5, p.y + 2, 1.4f, MILK);
         DrawEllipse(p.x - 5, p.y - 10, 7, 3, MILK);
     }
     for (int i = 0; i < 80; i++)
@@ -199,10 +209,13 @@ static void render(void) {
         DrawRectangle(x - 6, y - 20, 12, 12, INK);
         DrawCircle(x, y - 20, 4, ROSE);
         DrawEllipse(x, y, 25, 16, INK);
-        DrawEllipse(x, y - 1, 23, 13, SUN);
+        enamel(x, y, 24, 14, SUN);
+        for (int k = 0; k < 3; k++)
+            line(V(x - face * (11 + 3 * k), y - 3), V(x - face * (10 + 3 * k), y + 4), 1.7f, C(874021));
+        DrawEllipse(x - face * 4, y + 9, 8, 3, C(e97931));
         DrawEllipse(x - face * 6, y - 7, 10, 3, MILK);
         DrawCircle(x + face * 11, y, 11, INK);
-        DrawCircle(x + face * 11, y, 8, SEA);
+        enamel(x + face * 11, y, 8, 8, SEA);
         DrawCircle(x + face * 13, y - 3, 3, WHITE);
     }
     DrawRectangle(0, 0, 800, 43, INK);

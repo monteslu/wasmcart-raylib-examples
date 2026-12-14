@@ -133,7 +133,7 @@ static void render(void) {
             float x = gems[k].x, y = gems[k].y + 2 * sinf(tick * .06f + k);
             Color c = k % 6 ? MILK : SUN;
             glow(x, y, 32, c);
-            DrawCircle(x, y, k % 6 ? 7 : 11, c);
+            enamel(x, y, k % 6 ? 7 : 11, k % 6 ? 7 : 11, c);
             DrawCircle(x - 2, y - 3, 3, WHITE);
             if (!(k % 6))
                 star(x, y, 7, ROSE);
@@ -162,8 +162,14 @@ static void render(void) {
             line(V(x + j * 13, y), V(x + j * 20, y + 4 * sinf(tick * .15f + i)), 6, c);
             DrawCircle(x + j * 20, y + 4 * sinf(tick * .15f + i), 4, MILK);
         }
-        DrawCircle(x, y, 20, INK);
-        DrawCircle(x, y, 17, c);
+        helmet(x, y, 18, c);
+        DrawRectangle(x - 2, y - 22, 4, 7, INK);
+        DrawCircle(x, y - 20, 3, c);
+        if (Vector2Length(d.v) > 1)
+            for (int k = 0; k < 4; k++) {
+                Vector2 bubble = Vector2Subtract(d.p, Vector2Scale(d.v, 5 + k * 1.9f));
+                DrawCircleLinesV(bubble, 1 + k * .65f, Fade(c, .53f));
+            }
         pill(x - 14, y - 9, 28, 15, INK);
         text(d.stun ? "X" : TextFormat("%d", i + 1), x, y - 10, 15, MILK);
         for (int j = 0; j < d.cargo; j++)

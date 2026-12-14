@@ -16,6 +16,18 @@
     {
       "path": "screenshot-3.png",
       "label": "Island chain"
+    },
+    {
+      "path": "screenshot-4.png",
+      "label": "Four gliders"
+    },
+    {
+      "path": "screenshot-5.png",
+      "label": "Checkpoints"
+    },
+    {
+      "path": "screenshot-6.png",
+      "label": "The chase"
     }
   ]
 }

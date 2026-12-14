@@ -38,12 +38,15 @@ void main(){
  if(h<0.){
  float z=(camera.w+2.)/max(.018,-h);
  vec2 wave=vec2(offset*z*.23-azimuth*.16,(z+camera.z)*.42);
- float crest=noise(wave)+.42*noise(wave*2.6);
- color=mix(vec3(.08,.28,.53),vec3(.035,.78,.79),smoothstep(0.,.77,-h+.13*crest));
+ float crest=noise(wave)+.42*noise(wave*2.6)+.16*noise(wave*7.1);
+ float sparkle=smoothstep(.78,.89,noise(wave*4.5));
+ color=mix(vec3(.08,.28,.53),vec3(.015,.61,.72),smoothstep(0.,.77,-h+.13*crest));
  color+=vec3(.13,.32,.37)*smoothstep(.93,1.11,crest);
  float light=exp(-abs(offset-sunX+.18*(crest-.7))*9.);
  color=mix(color,vec3(.97,.52,.40),.69*exp(13.*h));
- color+=gold*(.22+.68*smoothstep(.73,.94,crest))*light;
+ color+=gold*(.19+.52*smoothstep(.73,.94,crest))*light;
+ color+=gold*(.33+.54*light)*sparkle*smoothstep(.018,.17,-h);
+ color+=vec3(.12,.20,.18)*smoothstep(.94,.99,crest)*sin(crest*64.)*smoothstep(.02,.16,-h);
  }
  finalColor=vec4(color,1.);
 }

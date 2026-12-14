@@ -24,6 +24,17 @@ static Font font;
 static Music music;
 static Sound tones[12];
 static bool replaying;
+#ifdef MODE_PICKER
+static bool matchMode, matchSelected;
+static int matchBest;
+static Music matchTheme;
+#else
+#ifdef PARTY
+#define matchMode true
+#else
+#define matchMode false
+#endif
+#endif
 static int best, score, tick, age;
 static enum { TITLE, PLAY, PAUSE, END } mode;
 static const char *result;
@@ -74,7 +85,15 @@ static void finish(const char *reason) {
     mode = END;
     result = reason;
     age = 0;
-    if (score > best) {
+#ifdef MODE_PICKER
+    if (matchMode) {
+        if (score > matchBest) {
+            matchBest = score;
+            SaveFileData("match-record", &matchBest, sizeof matchBest);
+        }
+    } else
+#endif
+        if (score > best) {
         best = score;
         SaveFileData("record", &best, sizeof best);
     }
@@ -120,6 +139,14 @@ int main(void) {
         best = *(int *)save;
     if (save)
         UnloadFileData(save);
+#ifdef MODE_PICKER
+    matchTheme = LoadMusicStream("match.ogg");
+    save = LoadFileData("match-record", &bytes);
+    if (save && bytes == sizeof matchBest)
+        matchBest = *(int *)save;
+    if (save)
+        UnloadFileData(save);
+#endif
     short sample[6000];
     for (int i = 0; i < 12; i++) {
         for (int j = 0; j < 6000; j++) {
@@ -134,12 +161,44 @@ int main(void) {
 #endif
     reset();
     while (!WindowShouldClose()) {
+#ifdef MODE_PICKER
+        UpdateMusicStream(matchMode ? matchTheme : music);
+#else
         UpdateMusicStream(music);
+#endif
 #ifdef PARTY
         bool start = wcAnyPress(START, KEY_ENTER), action = wcAnyPress(A, KEY_SPACE),
              back = wcAnyPress(B, KEY_X);
-        bool launch = mode == TITLE && wcLobbyUpdate(&party);
-        if ((mode == PLAY || mode == PAUSE) && wcMissing(&party) >= 0) {
+        bool launch = false;
+        if (mode == TITLE) {
+#ifdef MODE_PICKER
+            if (!matchMode) {
+                if (wcAnyPress(L, KEY_LEFT) || wcAnyPress(R, KEY_RIGHT)) {
+                    matchSelected = !matchSelected;
+                    ping(4);
+                }
+                if (matchSelected && (action || start)) {
+                    matchMode = true;
+                    wcPartyReset(&party, 4);
+                    wcLobbyUpdate(&party);
+                    StopMusicStream(music);
+                    PlayMusicStream(matchTheme);
+                } else if (!matchSelected)
+                    launch = action || start;
+            } else {
+                launch = wcLobbyUpdate(&party);
+                if (back && !wcHumans(&party)) {
+                    matchMode = false;
+                    matchSelected = false;
+                    StopMusicStream(matchTheme);
+                    PlayMusicStream(music);
+                }
+            }
+#else
+            launch = wcLobbyUpdate(&party);
+#endif
+        }
+        if (matchMode && (mode == PLAY || mode == PAUSE) && wcMissing(&party) >= 0) {
             BeginDrawing();
             ClearBackground(INK);
             wcReconnect(&party);
@@ -179,7 +238,17 @@ int main(void) {
             step();
         }
 #ifdef PARTY
-        if (mode == TITLE) {
+#ifdef MODE_PICKER
+        if (mode == TITLE && !age && matchMode) {
+            matchMode = false;
+            matchSelected = false;
+            wcPartyReset(&party, 4);
+            StopMusicStream(matchTheme);
+            PlayMusicStream(music);
+            reset();
+        }
+#endif
+        if (mode == TITLE && matchMode) {
             if (age == 0)
                 wcPartyReset(&party, 4);
             BeginDrawing();
@@ -191,7 +260,8 @@ int main(void) {
 #endif
         BeginDrawing();
 #ifdef RACE_GAME
-        prepareViews();
+        if (matchMode)
+            prepareViews();
 #endif
         BeginTextureMode(world);
         ClearBackground(INK);

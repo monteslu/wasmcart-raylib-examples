@@ -1,14 +1,4 @@
-#define PARTY
-#define NAME "COMET COURT DOUBLES"
-#define RULE "P1 + P3 play P2 + P4. Set for a teammate, then smash. First to seven."
-#define MOVE "Run"
-#define PRIMARY "Jump"
-#define SECONDARY "Smash"
-#define PROMPT "Serve"
-#define STYLE 3
-#include "arcade.h"
-#include "skyline.h"
-
+#pragma once
 typedef struct {
     Vector2 p, v;
     int cool, flash;
@@ -17,7 +7,7 @@ static Jumper team[4];
 static Vector2 orb, speed, tail[30];
 static int points[2], server, delay, hits, contact, combo, power;
 static float serveDrift;
-static void serve(int side) {
+static void doubles_serve(int side) {
     serveDrift = .01f * GetRandomValue(-42, 42);
     server = side;
     delay = 60;
@@ -32,11 +22,11 @@ static void serve(int side) {
     for (int i = 0; i < 30; i++)
         tail[i] = orb;
 }
-static void reset(void) {
+static void doubles_reset(void) {
     points[0] = points[1] = score = 0;
-    serve(0);
+    doubles_serve(0);
 }
-static void step(void) {
+static void doubles_step(void) {
     if (delay) {
         delay--;
         return;
@@ -138,10 +128,10 @@ static void step(void) {
         if (points[scorer] == 7)
             finish(scorer ? "P2 + P4 WIN" : "P1 + P3 WIN");
         else
-            serve(scorer);
+            doubles_serve(scorer);
     }
 }
-static void render(void) {
+static void doubles_render(void) {
     skyline();
     for (int i = 0; i < 2; i++) {
         text(TextFormat("%d   /   7", points[i]), 135 + 530 * i, 12, 27, wcColor(i));
@@ -157,8 +147,7 @@ static void render(void) {
             DrawEllipse(x + k * 13, y + 18, 9, 5, c);
             DrawCircle(x + k * 23, y + (j.flash ? -13 : 3), 6, MILK);
         }
-        DrawCircle(x, y, 24, INK);
-        DrawCircle(x, y, 21, c);
+        helmet(x, y, 21, c);
         pill(x - 16, y - 12, 32, 20, INK);
         text(TextFormat("%d", i + 1), x, y - 11, 17, WHITE);
         if (j.flash) {

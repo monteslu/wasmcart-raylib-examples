@@ -8,15 +8,18 @@ const { CartHost } = await import(
   )
 );
 const name = process.argv[2];
+const cart = { race: "sunskip", doubles: "court" }[name] || name;
 const h = new CartHost();
-await h.load("dist/" + name + ".wasc", {});
+await h.load("dist/" + cart + ".wasc", {});
 h.setFixedStep(1000 / 60);
 const { width: w, height: ht } = h.getInfo();
 const gl = h.getGlContext();
 const manifest = h.getManifest();
 assert.equal(manifest.width, w);
 assert.equal(manifest.height, ht);
-assert.equal(manifest.art.screenshots.length, 3);
+assert(manifest.art.screenshots.length >= 3);
+if (["court", "sunskip"].includes(cart))
+  assert.equal(manifest.art.screenshots.length, 6);
 assert(
   manifest.art.icon &&
     manifest.art.cover &&
@@ -104,7 +107,14 @@ let sound = false,
 for (let i = 0; i <= frames.at(-1); i++) {
   const pads = multi
     ? Array.from({ length: 4 }, (_, k) => {
-        let input = i === 9 ? 1 : i === 20 && k === 0 ? 64 : 0;
+        let input =
+          i === 5 && k === 0 && cart !== name
+            ? 2048
+            : i === 9
+              ? 1
+              : i === 20 && k === 0
+                ? 64
+                : 0;
         if (i > 22) {
           const x = k % 2 ? 1024 : 2048,
             y = k < 2 ? 512 : 256;
@@ -219,6 +229,10 @@ if (multi) {
   for (const button of [64, 0, 2, 0, 0]) h.runFrame(pads(true, button));
   const single = (b) =>
     h.runFrame([{}, {}, {}, { connected: true, buttons: b }]);
+  if (cart !== name) {
+    single(2048);
+    single(0);
+  }
   single(1);
   single(0);
   single(64);

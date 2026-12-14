@@ -1,16 +1,4 @@
-#define RACE_GAME
-#define PARTY
-#define NAME "SUNSKIP RACING"
-#define RULE "First across 30 gates wins. Fly through rings to fuel your boost."
-#define MOVE "Steer"
-#define PRIMARY "Boost"
-#define SECONDARY "Brake"
-#define PROMPT "Race"
-#define STYLE 2
-static void prepareViews(void);
-#include "arcade.h"
-#define P(x, y, z) ((Vector3){x, y, z})
-#include "island.h"
+#pragma once
 typedef struct {
     float x, y, z, bank, climb, gas;
     int gate, boost, hits, flash;
@@ -21,7 +9,7 @@ static RenderTexture2D view[4];
 static Vector3 hoop(int k) {
     return P(8 * sinf(k * .97f + variant * .1f) * fminf(k, 1), 6 + 3 * sinf(k * 1.56f), -40 - k * 35);
 }
-static void reset(void) {
+static void race_reset(void) {
     screens = 0;
     score = 0;
     variant = GetRandomValue(0, 62);
@@ -38,7 +26,7 @@ static int rankOf(int i) {
             n++;
     return n;
 }
-static void step(void) {
+static void race_step(void) {
     if (tick < 121) {
         if (tick % 40 == 1)
             ping(tick / 40 * 3);
@@ -115,8 +103,8 @@ static void prepareViews(void) {
         horizon(w, h, p.z, p.y, p.x);
         Camera3D cam = {P(p.x, p.y + 2, 10 - p.z), P(p.x, p.y - 1, -14 - p.z), P(0, 1, 0),
                         p.boost ? 68 : 60, CAMERA_PERSPECTIVE};
-        BeginMode3D(cam);
-        for (int j = 0; j < 14; j++) {
+        beginFlight(cam);
+        for (int j = 0; j < 10; j++) {
             int k = (int)(p.z / 17) + j;
             island((k % 2 ? -1 : 1) * (20 + k * 7 % 13), -k * 17, 4 + k % 4, k);
         }
@@ -134,6 +122,7 @@ static void prepareViews(void) {
         for (int k = 0; k < 4; k++)
             if (k == i || pilots[k].z > p.z + 2)
                 aircraft(k);
+        EndShaderMode();
         EndMode3D();
         Vector3 r = hoop(p.gate);
         Vector2 guide = V(w * .5f + Clamp((r.x - p.x) * 7, -w * .36f, w * .36f),
@@ -152,7 +141,7 @@ static void prepareViews(void) {
         EndTextureMode();
     }
 }
-static void render(void) {
+static void race_render(void) {
     for (int v = 0; v < screens; v++) {
         Rectangle box = wcView(v, screens, 800, 450);
         int w = box.width, h = box.height;

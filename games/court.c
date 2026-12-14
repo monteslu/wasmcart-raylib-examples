@@ -1,13 +1,20 @@
+#define PARTY
+#define MODE_PICKER
+#define SOLO_LABEL "SINGLES"
+#define MATCH_LABEL "DOUBLES"
+#define MATCH_RULE "P1 + P3 play P2 + P4. Set for a teammate, then smash. First to seven."
 #define STYLE 3
 #define COURT_GAME
 #define NAME "COMET COURT"
 #define RULE "Drop the comet on their half. First to seven."
 #define MOVE "Run"
 #define PRIMARY "Jump"
-#define SECONDARY "Power dash"
+#define SECONDARY (matchMode ? "Smash" : "Power dash")
 #define PROMPT "Play CPU"
 #include "arcade.h"
 #include "skyline.h"
+
+#include "court/doubles.h"
 typedef struct {
     Vector2 p, v;
     int points, cool;
@@ -31,6 +38,10 @@ static void serve(int i) {
     wait = 49;
 }
 static void reset(void) {
+    if (matchMode) {
+        doubles_reset();
+        return;
+    }
     if (mode != PLAY)
         duo = false;
     else if (!replaying)
@@ -83,6 +94,10 @@ static void run(int i) {
     }
 }
 static void step(void) {
+    if (matchMode) {
+        doubles_step();
+        return;
+    }
     if (wait) {
         wait--;
         return;
@@ -147,6 +162,10 @@ static void step(void) {
     }
 }
 static void render(void) {
+    if (matchMode) {
+        doubles_render();
+        return;
+    }
     skyline();
     for (int i = 0; i < 2; i++) {
         Runner r = side[i];
@@ -160,8 +179,11 @@ static void render(void) {
             DrawCircle(x + j * 26, y + 3, 8, MILK);
         }
         glow(x, y, 56, c);
-        DrawCircle(x, y, 27, INK);
-        DrawCircle(x, y, 24, c);
+        helmet(x, y, 24, c);
+        if (fabsf(r.v.x) > 6)
+            for (int j = -1; j <= 1; j++) {
+                line(V(x - r.v.x * 2, y + j * 15), V(x - r.v.x * 6, y + j * 12), 3, Fade(c, .66f));
+            }
         pill(x - 18 + 4 * f, y - 13, 36, 23, INK);
         for (int j = -1; j <= 1; j += 2)
             pill(x + 6 * f + j * 8 - 2, y - 8, 5, 12, MILK);
@@ -176,6 +198,7 @@ static void render(void) {
     for (int i = 17; i >= 0; i--)
         DrawCircleV(trail[i], 15 - i * .82f, Fade(last ? ROSE : SEA, 1 - i / 18.f));
     glow(ball.x, ball.y, 43, SUN);
+    DrawRing(ball, 20, 21, tick * 7, tick * 7 + 248, 28, SUN);
     DrawCircleV(ball, 16, SUN);
     DrawCircleV(ball, 12, MILK);
     text(wait ? "SERVE" : TextFormat("RALLY   %02d", rally), 400, 16, 21, MILK);

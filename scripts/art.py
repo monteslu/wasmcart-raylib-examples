@@ -13,9 +13,7 @@ catalog = {
     'rink': ('RINK SLIDER', 'Ice strategy', '545979', 'ffcf21', 'Select a tile|Slide across the ice|Next move'),
     'rainbow': ('RAINBOW BULLET', 'Neon arcade', '443ba3', 'fe577d', 'First wave|Starlight|Crossfire'),
     'keyout': ('KEYOUT', 'Keyboard breaker', '185ba8', '49edff', 'Letter pair|New paddle|Next life'),
-    'doubles': ('COMET COURT DOUBLES','Team volleyball','962164','ffce70','Team serve|In the air|Return volley'),
     'reef': ('REEF RAIDERS','Salvage scramble','007694','6afbe4','Pearl rush|Return to base|Dock defense'),
-    'race': ('SUNSKIP RACING','Island grand prix','d75246','67ffee','Four gliders|Checkpoints|The chase'),
     'circuit': ('CIRCUIT PANIC','Grid survival','40308c','71ffe9','Electric rails|Dodge the surge|Lockdown'),
 }
 ink = '#11152e'
@@ -119,20 +117,6 @@ def symbol(name, accent):
         disk(238,289,20,white)
         for x,y in [(119,350),(355,288)]:
             rect(x-23,y-23,46,46,'#ffb640')
-    if name == 'race':
-        for i in range(6):
-            d.arc((119,96,397,374),start=i*60+3,end=i*60+58,fill=accent if i%2 else red,width=18)
-        for x, y, c in [(178,320,white),(331,249,accent)]:
-            poly(c,(x-91,y+38),(x,y-77),(x+91,y+38),(x,y+7))
-            poly(red,(x,y-53),(x+18,y+16),(x,y+63),(x-18,y+16))
-    if name == 'doubles':
-        for j,(x,y,c) in enumerate([(159,249,teal),(337,307,red)]):
-            disk(x,y,71,c)
-            rect(x-49,y-24,98,47,ink,19)
-            for u in (-16,16):
-                rect(x+u-5,y-13,10,26,white)
-        poly(red,(144,139),(303,104),(325,159))
-        disk(301,133,49,accent)
         disk(301,133,30,white)
     if name == 'reef':
         for x,y,c in [(153,170,red),(246,124,white),(359,155,accent)]:
@@ -164,8 +148,12 @@ for index,(name,(title,genre,shade,accent,labels)) in enumerate(catalog.items(),
     spec={k:k+'.png' for k in ('icon','logo','title','cover')}
     spec['background']='background.jpg'
     spec['screenshots']=[]
-    for i in range(4):
-        shot,=Path('.work',name+'-shots').glob(str(i)+'-*.rgba')
+    alternate={'sunskip':'race','court':'doubles'}.get(name)
+    if alternate:
+        labels+='|'+{'race':'Four gliders|Checkpoints|The chase','doubles':'Team serve|In the air|Return volley'}[alternate]
+    for i in range(7 if alternate else 4):
+        capture=alternate if i>3 else name
+        shot,=Path('.work',capture+'-shots').glob(str(i-3 if i>3 else i)+'-*.rgba')
         w,h=map(int,shot.stem.split('-')[1:])
         frame=Image.frombytes('RGBA',(w,h),shot.read_bytes()).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
         file=f'screenshot-{i}.png' if i else 'title.png'

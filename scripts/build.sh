@@ -2,10 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export SDK=${SDK:-../wasmcart-raylib}
-export VERSION=1.1.0
-if (( $# == 0 )); then set -- road rainbow rink keyout brine moth sunskip court doubles race reef circuit; fi
+export VERSION=1.2.0
+if (( $# == 0 )); then set -- road rainbow rink keyout brine moth sunskip court reef circuit; fi
 for NAME; do
-  case "$NAME" in road|rainbow|rink|keyout) VERSION=1.0.0;; *) VERSION=1.1.0;; esac
+  case "$NAME" in road|rainbow|rink|keyout) VERSION=1.0.0;; *) VERSION=1.2.0;; esac
   export NAME WIDTH=800 HEIGHT=450 PLAYERS=1 AUTHOR=monteslu TITLE DESCRIPTION ASSETS=games/$NAME
   export CPPFLAGS=-fno-exceptions
   controls=dpad,a,b,start
@@ -22,18 +22,20 @@ for NAME; do
       controls=dpad,a,b WIDTH=490 HEIGHT=500 ASSETS=''; files=(ports/keyout/src/*.cpp);;
     brine) TITLE='Brine & Brass'; DESCRIPTION='Salvage pearls from a glowing reef and surface before your air runs out.';;
     moth) TITLE='Mothlight'; DESCRIPTION='Rotate the branches and awaken every lantern in a twilight garden.';;
-    sunskip) TITLE=Sunskip; DESCRIPTION='Fly a low altitude slalom through a floating archipelago.';;
-    court) TITLE='Comet Court'; DESCRIPTION='Jump and dash to return a blazing comet against a friend or the computer.'; PLAYERS=2;;
-    doubles) TITLE='Comet Court Doubles'; DESCRIPTION='Team up in pairs for a first-to-seven volley with charged team returns.'; PLAYERS=4;;
-    race) TITLE='Sunskip Racing'; DESCRIPTION='Race four gliders through a split-screen island course. Catch boost rings to outrun the pack.'; PLAYERS=4;;
+    sunskip) TITLE=Sunskip; DESCRIPTION='Fly the solo slalom or race four gliders in split screen.'; PLAYERS=4;;
+    court) TITLE='Comet Court'; DESCRIPTION='Play singles or team up in doubles. First to seven wins.'; PLAYERS=4;;
     reef) TITLE='Reef Raiders'; DESCRIPTION='Grab pearls, disrupt rival divers and bank the richest haul before sunset.'; PLAYERS=4;;
     circuit) TITLE='Circuit Panic'; DESCRIPTION='Dodge live circuits, jump the current and survive a shrinking electrical arena.'; PLAYERS=4;;
     *) echo "Unknown game $NAME" >&2; exit 1;;
   esac
   if [[ "$ASSETS" == games/* ]]; then
     mkdir -p ".work/assets/$NAME"
-    cp games/light.fs "$ASSETS/theme.ogg" ports/rink/assets/fonts/russo* ".work/assets/$NAME/"
-    if [[ "$NAME" == race || "$NAME" == sunskip ]]; then cp games/horizon.fs ".work/assets/$NAME/"; fi
+    cp games/light.fs games/bloom.fs "$ASSETS/theme.ogg" ports/rink/assets/fonts/russo* ".work/assets/$NAME/"
+    scene=$ASSETS/scene.jpg
+    if [[ $NAME == reef ]]; then scene=games/brine/scene.jpg; fi
+    if [[ -f $scene ]]; then cp "$scene" ".work/assets/$NAME/"; fi
+    if [[ -f "$ASSETS/match.ogg" ]]; then cp "$ASSETS/match.ogg" ".work/assets/$NAME/"; fi
+    if [[ "$NAME" == sunskip ]]; then cp games/horizon.fs games/sunskip/flight.{vs,fs} ".work/assets/$NAME/"; fi
     ASSETS=.work/assets/$NAME
   fi
   "$SDK/scripts/cart.sh" "${files[@]}"
