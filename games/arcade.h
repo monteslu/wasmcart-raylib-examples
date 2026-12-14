@@ -1,6 +1,7 @@
 #pragma once
 #include "raylib.h"
 #include "raymath.h"
+#include "wc_party.h"
 #include <math.h>
 #include <stdlib.h>
 
@@ -22,6 +23,7 @@
 static Font font;
 static Music music;
 static Sound tones[12];
+static bool replaying;
 static int best, score, tick, age;
 static enum { TITLE, PLAY, PAUSE, END } mode;
 static const char *result;
@@ -67,6 +69,7 @@ static void spray(Vector2 p, Color c, int count) {
         sparks[next++ % 160] = (Spark){p, V(s * cosf(a), s * sinf(a)), c, 20 + i % 16};
     }
 }
+#include "scenery.h"
 static void finish(const char *reason) {
     mode = END;
     result = reason;
@@ -77,6 +80,28 @@ static void finish(const char *reason) {
     }
     ping(4);
 }
+#ifdef PARTY
+static WcParty party;
+static int device(int i) { return party.device[i]; }
+static bool human(int i) { return device(i) != WC_CPU; }
+static bool primary(int i) { return wcPress(device(i), A, KEY_SPACE); }
+static bool secondary(int i) { return wcPress(device(i), B, KEY_X); }
+static Vector2 direction(int i) { return V(wcAxis(device(i), false), wcAxis(device(i), true)); }
+#endif
+static void controls(int y) {
+#ifdef MOTH_GAME
+    wcHint(190, y, 28, WC_DPAD, "", MOVE);
+#else
+    wcGlyph(WC_STICK, 133, y, 29, "");
+    wcHint(200, y, 28, WC_DPAD, "", MOVE);
+#endif
+    wcHint(360, y, 28, WC_SOUTH, "", PRIMARY);
+    wcHint(565, y, 28, WC_EAST, "", SECONDARY);
+}
+#ifdef PARTY
+static void standings(void);
+#endif
+#include "menus.h"
 static void reset(void);
 static void step(void);
 static void render(void);
@@ -84,6 +109,7 @@ int main(void) {
     InitWindow(800, 450, NAME);
     SetTargetFPS(60);
     InitAudioDevice();
+    lightInit();
     font = LoadFontEx("russo_one_regular.ttf", 64, NULL, 0);
     SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);
     music = LoadMusicStream("theme.ogg");
@@ -103,19 +129,38 @@ int main(void) {
         }
         tones[i] = LoadSoundFromWave((Wave){6000, 24000, 16, 1, sample});
     }
+#ifdef PARTY
+    wcPartyReset(&party, 4);
+#endif
     reset();
     while (!WindowShouldClose()) {
         UpdateMusicStream(music);
-        bool start = pressed(START, KEY_ENTER), action = pressed(A, KEY_SPACE);
+#ifdef PARTY
+        bool start = wcAnyPress(START, KEY_ENTER), action = wcAnyPress(A, KEY_SPACE),
+             back = wcAnyPress(B, KEY_X);
+        bool launch = mode == TITLE && wcLobbyUpdate(&party);
+        if ((mode == PLAY || mode == PAUSE) && wcMissing(&party) >= 0) {
+            BeginDrawing();
+            ClearBackground(INK);
+            wcReconnect(&party);
+            EndDrawing();
+            continue;
+        }
+#else
+        bool start = pressed(START, KEY_ENTER), action = pressed(A, KEY_SPACE),
+             back = pressed(B, KEY_X);
+        bool launch = start || action;
+#endif
         age++;
-        if (mode == END && age > 28 && (start || action)) {
+        if (mode == END && age > 28 && back) {
             mode = TITLE;
             age = 0;
             reset();
-        } else if (mode == TITLE && (start || action)) {
+        } else if ((mode == TITLE && launch) || (mode == END && age > 28 && (action || start))) {
             for (int i = 0; i < 160; i++)
                 sparks[i].life = 0;
             score = tick = age = 0;
+            replaying = mode == END;
             mode = PLAY;
             reset();
             ping(7);
@@ -124,15 +169,31 @@ int main(void) {
         } else if (mode == PAUSE) {
             if (start || action)
                 mode = PLAY;
-            else if (pressed(B, KEY_X)) {
+            else if (back) {
                 mode = TITLE;
+                age = 0;
                 reset();
             }
         } else if (mode == PLAY) {
             tick++;
             step();
         }
+#ifdef PARTY
+        if (mode == TITLE) {
+            if (age == 0)
+                wcPartyReset(&party, 4);
+            BeginDrawing();
+            ClearBackground(INK);
+            joinScene();
+            EndDrawing();
+            continue;
+        }
+#endif
         BeginDrawing();
+#ifdef RACE_GAME
+        prepareViews();
+#endif
+        BeginTextureMode(world);
         ClearBackground(INK);
         render();
         for (int i = 0; i < 160; i++) {
@@ -146,23 +207,9 @@ int main(void) {
                 s->v = Vector2Scale(s->v, .94f);
             }
         }
-        if (mode != PLAY) {
-            DrawRectangle(0, 0, 800, 450, Fade(INK, .35f));
-            pill(83, 110, 634, 230, Fade(INK, .9f));
-            text(mode == TITLE ? NAME : mode == PAUSE ? "PAUSED" : result, 400, 130, 52, MILK);
-            text(mode == TITLE   ? RULE
-                 : mode == PAUSE ? "A   RESUME        B   TITLE"
-                                 : TextFormat("SCORE   %d      BEST   %d", score, best),
-                 400, 203, 21, SEA);
-            text(mode == TITLE   ? KEYS
-                 : mode == PAUSE ? "ENTER / START"
-                                 : "A    RETURN TO TITLE",
-                 400, 241, 17, MILK);
-            if (mode == TITLE) {
-                text(PROMPT, 400, 286, 23, SUN);
-                text(TextFormat("BEST    %d", best), 400, 365, 17, WHITE);
-            }
-        }
+        EndTextureMode();
+        composite();
+        overlay();
         EndDrawing();
     }
     CloseAudioDevice();

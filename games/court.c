@@ -1,8 +1,13 @@
+#define STYLE 3
+#define COURT_GAME
 #define NAME "COMET COURT"
 #define RULE "Drop the comet on their half. First to seven."
-#define KEYS "LEFT / RIGHT   run       A   jump       B   power dash"
-#define PROMPT "A    VS CPU          START    TWO PLAYERS"
+#define MOVE "Run"
+#define PRIMARY "Jump"
+#define SECONDARY "Power dash"
+#define PROMPT "Play CPU"
 #include "arcade.h"
+#include "skyline.h"
 typedef struct {
     Vector2 p, v;
     int points, cool;
@@ -26,7 +31,10 @@ static void serve(int i) {
     wait = 49;
 }
 static void reset(void) {
-    duo = pressed(START, KEY_ENTER);
+    if (mode != PLAY)
+        duo = false;
+    else if (!replaying)
+        duo = pressed(START, KEY_ENTER);
     score = 0;
     side[0].points = side[1].points = 0;
     serve(0);
@@ -139,28 +147,7 @@ static void step(void) {
     }
 }
 static void render(void) {
-    DrawRectangleGradientV(0, 0, 800, 450, C(111033), C(862378));
-    float t = GetTime();
-    for (int i = 0; i < 135; i++)
-        DrawCircle(i * 97 % 800, i * 1559 % 375, 1 + .7f * sinf(t * 3 + i), Fade(MILK, .6f));
-    glow(420, 184, 192, ROSE);
-    for (int i = 0; i < 17; i++) {
-        float y = i * 10 - 80, w = sqrtf(88 * 88 - y * y);
-        DrawRectangle(420 - w, 185 + y, 2 * w, 10 - i * .38f, ColorLerp(SUN, ROSE, i / 16.f));
-    }
-    for (int i = 0; i < 42; i++) {
-        int h = 41 + (i * 139) % 109;
-        DrawRectangle(i * 20, 385 - h, 19, h, C(241947));
-        for (int j = 0; j < h - 10; j += 10)
-            DrawRectangle(i * 20 + 4, 393 - h + j, 11, 3, (i + j) % 3 ? C(513170) : C(b0398c));
-    }
-    DrawRectangle(0, 385, 800, 65, INK);
-    for (int i = 0; i <= 20; i++)
-        line(V(i * 40, 385), V(i * 60 - 200, 450), 1, C(613971));
-    for (int i = 0; i < 4; i++)
-        DrawRectangle(0, 385 + i * i * 7, 800, 1, C(613971));
-    pill(394, 265, 12, 124, MILK);
-    glow(400, 265, 25, MILK);
+    skyline();
     for (int i = 0; i < 2; i++) {
         Runner r = side[i];
         Color c = i ? ROSE : SEA;

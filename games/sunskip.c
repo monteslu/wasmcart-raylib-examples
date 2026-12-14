@@ -1,7 +1,10 @@
+#define STYLE 2
 #define NAME "SUNSKIP"
 #define RULE "Thread 36 rings. Chain hits to repair your glider."
-#define KEYS "D-PAD   steer      A   boost      B   air brake"
-#define PROMPT "A    LAUNCH"
+#define MOVE "Steer"
+#define PRIMARY "Boost"
+#define SECONDARY "Brake"
+#define PROMPT "Launch"
 #include "arcade.h"
 #define P(x, y, z) ((Vector3){x, y, z})
 static float path, x, y, roll, climb, fuel;
@@ -63,35 +66,12 @@ static void step(void) {
         }
     }
 }
-static void island(float cx, float z, float s, int i) {
-    float h = (i % 5 + 1) * 1.2f;
-    DrawCylinderEx(P(cx, -2, z), P(cx, h, z), s * .45f, s, 7, C(97516a));
-    DrawCylinderEx(P(cx, h, z), P(cx, h + 1, z), s, s * .88f, 7, C(ffb55d));
-    DrawCylinderEx(P(cx, h + 1, z), P(cx, h + 1.5f, z), s * .88f, s * .81f, 7, C(68c692));
-    for (int j = 0; j < 3; j++) {
-        float a = cx + s * .45f * cosf(j * 2), b = z + s * .45f * sinf(j * 2), top = h + 4 + j * 1.5f;
-        DrawCylinderEx(P(a, h + 1, b), P(a, top, b), .3f, .16f, 5, C(5a4763));
-        DrawCylinderEx(P(a, h + 2, b), P(a, top + 2, b), 1.6f, 0, 6, j == 0 ? C(1e737a) : C(329c83));
-    }
-}
+#include "island.h"
 static void render(void) {
-    DrawRectangleGradientV(0, 0, 800, 250, C(504889), C(ffac85));
-    DrawRectangle(0, 245, 800, 205, C(259fb2));
-    glow(566, 123, 154, SUN);
-    DrawCircle(566, 123, 53, C(fff2b0));
-    for (int i = 0; i < 24; i++) {
-        int cx = (i * 223) % 920 - 53, cy = 75 + i * 83 % 111;
-        DrawEllipse(cx, cy, 25 + i % 7 * 11, 3 + i % 6, Fade(MILK, .45f));
-    }
+    horizon(800, 450, path, y, x);
     Camera3D cam = {P(x, y + 2, 10 - path), P(x, y - .7f, -14 - path), P(0, 1, 0), dash ? 67 : 58,
                     CAMERA_PERSPECTIVE};
     BeginMode3D(cam);
-    DrawPlane(P(0, 0, -path - 100), (Vector2){800, 300}, C(2da7b6));
-    for (int j = 0; j < 120; j++) {
-        int i = j + (int)(path / 3) * 3;
-        DrawCube(P(i * 31 % 65 - 32, .01f, -(i / 3) * 3), 1 + i % 5, .02f, .18f,
-                 i % 4 ? C(49bec2) : C(a3e1d2));
-    }
     for (int j = 0; j < 25; j++) {
         int i = (int)(path / 14) + j;
         island((i % 2 ? 1 : -1) * (22 + i * 13 % 21), -14 * i, 4 + i % 5, i);
@@ -106,19 +86,7 @@ static void render(void) {
         }
         DrawCube(P(r.x, .04f, r.z), 7, .08f, .4f, SUN);
     }
-    Vector3 nose = P(x, y + .65f * climb, -path - 1.8f), tail = P(x, y, -path + .6f);
-    for (int i = -1; i <= 1; i += 2) {
-        Vector3 tip = P(x + i * 2.35f, y - .72f * i * roll, -path + .93f);
-        Vector3 mid = Vector3Lerp(nose, tip, .7f);
-        DrawTriangle3D(nose, mid, tail, MILK);
-        DrawTriangle3D(nose, tail, mid, MILK);
-        DrawTriangle3D(tail, mid, tip, ROSE);
-        DrawTriangle3D(tail, tip, mid, ROSE);
-        DrawCylinderEx(tip, P(tip.x - roll * .4f, tip.y, tip.z + (dash ? 4 : 1.2f)), .06f, .01f, 5,
-                       dash ? SUN : MILK);
-    }
-    DrawCylinderEx(tail, nose, .32f, .05f, 7, C(ef4f34));
-    DrawSphereEx(P(x, y + .17f, -path - .26f), .24f, 5, 8, INK);
+    glider(x, y, path, roll, climb, ROSE, dash > 0);
     EndMode3D();
     Vector3 target = ring(gate);
     float dx = target.x - x, dy = target.y - y;

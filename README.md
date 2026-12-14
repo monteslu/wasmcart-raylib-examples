@@ -1,12 +1,34 @@
 # WASMCart raylib examples
 
-[![Eight cartridges](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml/badge.svg)](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml)
+[![Raylib cartridges](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml/badge.svg)](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml)
 
-Four original games in C and four public-domain games ported from C and C++. Each builds as a standalone [WASMCart](https://wasmcart.org) cartridge with [wasmcart-raylib](https://github.com/wasmcart/wasmcart-raylib) and raylib 6.2.
+Eight original games in C and four public-domain games ported from C and C++. Each builds as a standalone [WASMCart](https://wasmcart.org) cartridge with [wasmcart-raylib](https://github.com/wasmcart/wasmcart-raylib) and raylib 6.2.
 
-**[Download the eight cartridges](https://github.com/monteslu/wasmcart-raylib-examples/releases/latest)**. Open a `.wasc` file in a GLES-capable WASMCart player. With Node 24 and a desktop display, try `npx --yes --package wasmcart@0.46.1 wasmcart-play brine.wasc` from your downloads folder.
+**[Download the eight originals](https://github.com/monteslu/wasmcart-raylib-examples/releases/latest)**. Open a `.wasc` file in a GLES-capable WASMCart player. With Node 24 and a desktop display, try `npx --yes --package wasmcart@0.46.1 wasmcart-play brine.wasc` from your downloads folder.
 
-## Originals
+## Local multiplayer for one to four players
+
+| [Comet Court Doubles](games/doubles.c) | [Sunskip Racing](games/race.c) |
+|---|---|
+| ![Four players volleying under a neon sky](art/doubles/screenshot-3.png) | ![Four independent glider views](art/race/screenshot-2.png) |
+| [Reef Raiders](games/reef.c) | [Circuit Panic](games/circuit.c) |
+| ![Four divers banking glowing pearls](art/reef/screenshot-2.png) | ![Players evading an electric rail](art/circuit/screenshot-1.png) |
+
+**Read the filled dot on the diamond.** South is the bottom face button and East is the one on the right. These are physical positions regardless of the letters or symbols printed on your controller.
+
+* Press South to join, East to leave, then Start on a joined controller to play. Seats fill in join order. The game supplies CPU opponents and teammates for open seats.
+* One person can join on the keyboard with Space. Use the arrows to move, Space for South, X for East and Enter for Start.
+* If a controller drops out, play stops. Reconnect it on the same host port or press East on another pad to let a CPU finish that seat's match.
+* Start pauses. South resumes and East goes back to the title. After the result, South starts a rematch with the same seats and East returns to the lobby.
+
+### Pick a match
+
+* **Comet Court Doubles** — P1 and P3 play P2 and P4. Move left and right, jump with South and charge a smash with East. A backcourt touch sets up the front player. A teammate's return powers up the comet. Gravity builds during long rallies. First team to seven wins.
+* **Sunskip Racing** — Beat the other three gliders across 30 gates. Fly through a ring to refuel. Missing one costs distance. South spends 35 fuel on a boost. Hold East to brake. Each human has a camera. Two players share the screen in columns and three get a standings panel in the fourth quadrant. The results show rank and rings hit.
+* **Reef Raiders** — Bring pearls to the dock marked with your color and number. South dashes and East pulses nearby rivals to steal cargo. Dashing protects you briefly. Gold pearls count twice. Six units weigh you down but pay a 30 gold bonus when banked together. Only banked gold counts after 60 seconds.
+* **Circuit Panic** — Dodge rails as the arena contracts. South jumps, East dashes, and a gold pickup shields you. Three hits eliminate you for the round. Survive longest or have the most health at lockdown. A tie replays the round. Win three rounds to take the match.
+
+## Solo and two-player originals
 
 | [Brine & Brass](games/brine.c) | [Sunskip](games/sunskip.c) |
 |---|---|
@@ -14,14 +36,16 @@ Four original games in C and four public-domain games ported from C and C++. Eac
 | [Mothlight](games/moth.c) | [Comet Court](games/court.c) |
 | ![Turning branches in a garden](art/moth/screenshot-2.png) | ![A volley over a neon city](art/court/screenshot-3.png) |
 
-Use the D-pad or arrows, **A** or Space, **B** or X, and **Start** or Enter. Press Start to pause, then A to resume or B to return to the title. Finished runs save a personal best in the cart's save storage.
+Use the same physical positions and keyboard controls as above. Press South to begin. Finished runs save a personal best in the cart's save storage.
 
-* **Brine & Brass** — Dive through five reefs. Press A for a burst of speed and B to stun the jellyfish. Return to the striped buoy to bank pearls and refill your tank. Delivering multiple pearls together earns a bonus. Running out of air costs a life and drops your unbanked cargo.
-* **Sunskip** — Steer through 36 rings. Up climbs. A boosts for double points and B slows the glider. Both consume fuel. Five consecutive hits repair a point of hull damage. The reticle turns mint when you are lined up.
-* **Mothlight** — Connect all flowers to the red root in 12 gardens. Move the moth and press A to rotate a tile. Tap B to undo. Hold B to find a tile that differs from the generated solution. You can solve it any way that connects the whole garden.
-* **Comet Court** — Choose A for a CPU match or Start for a local match on two controllers. Move left or right, jump with A and dash with B to hit a faster return. Land the comet on the other half seven times. Player two can also use A/D to move, W to jump and S to dash. The score tracks Mint's points and rally bonuses.
+* **Brine & Brass** — Dive through five reefs. Press South for a burst of speed and East to stun the jellyfish. Return to the striped buoy to bank pearls and refill your tank. Delivering multiple pearls together earns a bonus. Running out of air costs a life and drops your unbanked cargo.
+* **Sunskip** — Steer through 36 rings. Up climbs. South boosts for double points and East slows the glider. Both consume fuel. Five consecutive hits repair a point of hull damage. The reticle turns mint when you are lined up.
+* **Mothlight** — Connect all flowers to the red root in 12 gardens. Move the moth with the D-pad and press South to rotate a tile. Tap East to undo. Hold East to find a tile that differs from the generated solution. Any layout that connects the whole garden wins.
+* **Comet Court** — Choose South for a CPU match or Start for a local match on two controllers. Move left or right, jump with South and dash with East. Land the comet on the other half seven times. Player two can also use A/D to move, W to jump and S to dash. The score tracks Mint's points and rally bonuses.
 
 ## Ports
+
+The four original ports remain available from the [1.0.0 release](https://github.com/monteslu/wasmcart-raylib-examples/releases/tag/v1.0.0). Their controls and graphics are unchanged.
 
 | [What the Road Brings](ports/road) | [Rink Slider](ports/rink) |
 |---|---|
@@ -30,7 +54,7 @@ Use the D-pad or arrows, **A** or Space, **B** or X, and **Start** or Enter. Pre
 | ![A field of neon triangles](art/rainbow/screenshot-2.png) | ![A letter paddle and colored bricks](art/keyout/screenshot-1.png) |
 
 * **[What the Road Brings](https://github.com/Captain4LK/what_the_road_brings)** by [Lukas Holzbeierlein (Captain4LK)](https://github.com/Captain4LK) — Confirm Play and the track with A or Enter. Race three laps of Dream-Land. Steer with left/right, accelerate with A or Up and brake with B or Down. Start or Enter pauses.
-* **[Rink Slider](https://github.com/douglasselias/rink-slider)** by [Douglas S. Elias](https://github.com/douglasselias) — Pick two to four players and the number of computer opponents. Pass one controller between human turns. Walk on adjacent tiles with the D-pad or WASD. A or Space selects the platform under you. Slide it in a direction until it stops. Finish a slide on the center X to win. Start or Enter pauses.
+* **[Rink Slider](https://github.com/douglasselias/rink-slider)** by [Douglas S. Elias](https://github.com/douglasselias) — Pick two to four players. Pass one controller between human turns. Walk on adjacent tiles with the D-pad or WASD. A or Space selects the platform under you. Slide it in a direction until it stops. Finish a slide on the center X to win. Start or Enter pauses.
 * **[Rainbow Bullet](https://github.com/Bigfoot71/Rainbow-Bullet)** by [Bigfoot71](https://github.com/Bigfoot71) — Move left/right and hold A or Space to fire. Start or P pauses. The best score survives a restart on hosts with saves.
 * **[Keyout](https://github.com/7Games/keyout)** by [svn (7Games)](https://github.com/7Games) — Type two different letters or move the gold cursor with the D-pad and choose each letter with A. A paddle joins the two letters and disappears on contact. B or Backspace clears it. A sloped paddle sends the ball sideways.
 
@@ -42,7 +66,7 @@ Use Node 24, Git, Bash, Python 3, a C compiler and the [SDK prerequisites](https
 
 ```sh
 git clone https://github.com/wasmcart/wasmcart-raylib.git .sdk
-git -C .sdk checkout 3e052f4cc3e0d7526ebe232228d9711e7d2ff1e6
+git -C .sdk checkout 39d02e5abf26c8a68791d6701ad0989b6dd56244
 export SDK="$PWD/.sdk"
 (cd "$SDK" && npm ci && npm run build)
 scripts/build.sh
@@ -55,6 +79,8 @@ Without `SDK`, the scripts use a sibling checkout at `../wasmcart-raylib`. For a
 
 Start with [the shared loop](games/arcade.h). It handles the title, pause and results screens, sound, particles and save files. Each original supplies `reset`, `step` and `render` functions. Simulation runs at 60 steps per second. Mothlight demonstrates tree generation and a flood fill, Sunskip uses a perspective camera and 3D geometry, and Comet Court reads two controllers. The [build script](scripts/build.sh) demonstrates packaging C, C++ and embedded versus file-based assets.
 
+The four larger multiplayer examples use the SDK's [wc_party.h](https://github.com/wasmcart/wasmcart-raylib/blob/39d02e5abf26c8a68791d6701ad0989b6dd56244/platform/wc_party.h) for seating and input. [Sunskip Racing](games/race.c) renders independent cameras to textures before compositing. [horizon.fs](games/horizon.fs) draws sky, mountains and water. [light.fs](games/light.fs) adds glow, underwater caustics and color grading before the menus are drawn.
+
 ## Tests and art
 
 ```sh
@@ -62,6 +88,6 @@ Start with [the shared loop](games/arcade.h). It handles the title, pause and re
 scripts/test.sh
 ```
 
-The [workflow](.github/workflows/carts.yml) builds every cart and uploads the eight binaries. Rule tests exercise win conditions and save calls with a stub host. Node drives the packed games through GLES, checks their manifests and audio, captures the title and three gameplay frames per game and checks player two in Comet Court. Chromium runs separate WebGL2 startup and input checks. Full playthroughs are outside the automated suite.
+The [workflow](.github/workflows/carts.yml) builds every cart and uploads all twelve binaries. Rule tests exercise win conditions and save calls with a stub host. Node drives the packed games through GLES, checks their manifests and audio, captures the title and three gameplay frames per game and checks player two in Comet Court. Chromium runs separate WebGL2 startup and input checks. The four new games run 12 simulated CPU matches each plus packed four-pad tests for joining, reconnecting, CPU substitution and restarting. The flight and garden scripts play through Sunskip and Mothlight via the Node host and inspect the resulting saves.
 
-After testing, `python3 scripts/art.py` uses Pillow to package the captured frames and draw the collection artwork. To regenerate the original synthesized tracks and effects, use `python3 scripts/audio.py` with NumPy and FFmpeg installed. Rebuild to include updated assets.
+After testing, `python3 scripts/art.py` uses Pillow to package the captured frames and draw the originals’ artwork. To regenerate the original synthesized tracks and effects, use `python3 scripts/audio.py` with NumPy and FFmpeg installed. Rebuild to include updated assets.

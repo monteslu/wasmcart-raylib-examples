@@ -6,7 +6,7 @@ This directory contains the WASMCart port. Build it from the root with `scripts/
 
 ## Play
 
-Pick two to four players and the number of computer opponents. Pass one controller between human turns. Walk on adjacent tiles with the D-pad or WASD. A or Space selects the platform under you. Slide it in a direction until it stops. Finish a slide on the center X to win. Start or Enter pauses.
+Pick two to four players. Pass one controller between human turns. Walk on adjacent tiles with the D-pad or WASD. A or Space selects the platform under you. Slide it in a direction until it stops. Finish a slide on the center X to win. Start or Enter pauses.
 
 ## Port and credits
 

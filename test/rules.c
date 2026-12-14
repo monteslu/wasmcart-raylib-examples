@@ -7,6 +7,8 @@
 #undef main
 
 static int button, saved;
+bool IsGamepadAvailable(int pad) { return true; }
+int GetRandomValue(int min, int max) { return min + rand() % (max - min + 1); }
 bool IsKeyPressed(int key) { return false; }
 bool IsKeyDown(int key) { return false; }
 bool IsGamepadButtonPressed(int pad, int key) { return !pad && key == button; }
@@ -24,9 +26,24 @@ bool CheckCollisionCircleRec(Vector2 p, float radius, Rectangle r) {
            radius;
 }
 int main(void) {
+#ifdef PARTY
+    wcPartyReset(&party, 4);
+#endif
     reset();
     mode = PLAY;
-#if defined(MOTH)
+#ifdef PARTY
+    // CPU-only simulations keep controller input out of the outcome.
+    for (int run = 0; run < 12; run++) {
+        reset();
+        mode = PLAY;
+        for (tick = 1; tick < 18000 && mode == PLAY; tick++)
+            step();
+        printf("%s round %d in %d ticks, score %d\n", NAME, run, tick, score);
+        assert(mode == END && score > 0);
+    }
+    assert(saved == best);
+    return 0;
+#elif defined(MOTH)
     for (int level = 0; level < 12; level++) {
         assert(stage == level);
         for (int i = 0; i < side * side; i++) {

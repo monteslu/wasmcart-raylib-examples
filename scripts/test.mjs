@@ -26,7 +26,12 @@ assert(
 );
 assert(manifest.controls.includes("a"));
 mkdirSync(".work/" + name + "-shots", { recursive: true });
+const multi = ["reef", "race", "doubles", "circuit"].includes(name);
 const frames = {
+  reef: [14, 75, 179, 272],
+  race: [14, 139, 239, 350],
+  doubles: [14, 73, 131, 237],
+  circuit: [14, 89, 179, 294],
   road: [5, 260, 390, 510],
   rink: [5, 74, 105, 230],
   keyout: [5, 60, 208, 380],
@@ -97,7 +102,28 @@ function buttons(i) {
 let sound = false,
   prev;
 for (let i = 0; i <= frames.at(-1); i++) {
-  const fr = h.runFrame([{ connected: true, buttons: buttons(i) }]);
+  const pads = multi
+    ? Array.from({ length: 4 }, (_, k) => {
+        let input = i === 9 ? 1 : i === 20 && k === 0 ? 64 : 0;
+        if (i > 22) {
+          const x = k % 2 ? 1024 : 2048,
+            y = k < 2 ? 512 : 256;
+          if (name === "race")
+            input = i === 199 ? 1 : i > 230 && i < 250 ? x | y : 0;
+          else if (name === "reef")
+            input =
+              (i % 180 < 90 ? x : x ^ 3072) |
+              (i % 95 < 50 ? y : y ^ 768) |
+              (i % 92 === 0 ? 1 : i === 115 ? 2 : 0);
+          else
+            input =
+              (i % 116 < 60 ? x : x ^ 3072) |
+              (i % 76 === 14 + k * 4 ? 1 : i % 106 === 40 ? 2 : 0);
+        }
+        return { connected: true, buttons: input };
+      })
+    : [{ connected: true, buttons: buttons(i) }];
+  const fr = h.runFrame(pads);
   assert(fr.audio.length === 1600 && fr.audio.every(Number.isFinite));
   if (fr.audio?.some((x) => Math.abs(x) > 0.0001)) sound = true;
   if (!frames.includes(i)) continue;
@@ -144,7 +170,12 @@ if (name === "court") {
     for (let y = 326; y < 381; y++)
       for (let x = 433; x < 780; x++) {
         const k = 4 * ((ht - 1 - y) * w + x);
-        if (buf[k] === 255 && buf[k + 1] === 86 && buf[k + 2] === 119) {
+        if (
+          buf[k] > 192 &&
+          buf[k + 1] < 145 &&
+          buf[k + 2] > 75 &&
+          buf[k + 2] < 180
+        ) {
           sum += x;
           count++;
         }
@@ -154,4 +185,53 @@ if (name === "court") {
   const before = pinkX();
   for (let j = 0; j < 17; j++) frame(0, 2048);
   assert(pinkX() > before + 40, "player two did not move right");
+}
+if (multi) {
+  assert.equal(manifest.players, 4);
+  const pads = (connected, button = 0) =>
+    Array.from({ length: 4 }, (_, i) => ({
+      connected: i !== 3 || connected,
+      buttons: i === 0 ? button : 0,
+    }));
+  function capture() {
+    const raw = Buffer.alloc(w * ht * 4);
+    const read = () =>
+      gl.readPixels(0, 0, w, ht, gl.RGBA, gl.UNSIGNED_BYTE, raw);
+    if (!h.withRenderedFrame?.(read)) read();
+    assert.equal(gl.getError(), 0);
+    return raw;
+  }
+  // A missing fourth port should suspend a running match. The reconnect prompt is static.
+  for (let i = 0; i < 3; i++) h.runFrame(pads(false));
+  const missing = capture();
+  h.runFrame(pads(false));
+  assert(
+    capture().equals(missing),
+    "simulation continued without the fourth pad",
+  );
+  for (let i = 0; i < 3; i++) h.runFrame(pads(true));
+  assert(!capture().equals(missing), "the fourth pad could not reconnect");
+  for (let i = 0; i < 3; i++) h.runFrame(pads(false));
+  h.runFrame(pads(false, 2));
+  for (let i = 0; i < 3; i++) h.runFrame(pads(false));
+  assert(!capture().equals(missing), "CPU substitution failed");
+  // Return to the lobby, then launch again with only the last physical port.
+  for (const button of [64, 0, 2, 0, 0]) h.runFrame(pads(true, button));
+  const single = (b) =>
+    h.runFrame([{}, {}, {}, { connected: true, buttons: b }]);
+  single(1);
+  single(0);
+  single(64);
+  single(0);
+  single(0);
+  h.runFrame(pads(false));
+  h.runFrame(pads(false));
+  const singleMissing = capture();
+  single(0);
+  single(0);
+  assert(!capture().equals(singleMissing), "single-pad restart did not resume");
+  console.log(
+    name,
+    "four seats, reconnect, CPU replacement and one-pad restart OK",
+  );
 }

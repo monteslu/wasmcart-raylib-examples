@@ -1,6 +1,6 @@
 # Provenance
 
-The four originals, port changes, audio generator, new music, launcher designs and tools are under the [MIT license](LICENSE). Each port retains its upstream license and author. Every `ports/*/UPSTREAM` records the source URL and commit. Only files needed for these builds are vendored.
+The eight originals, port changes, audio generator, new music, launcher designs and tools are under the [MIT license](LICENSE). Each port retains its upstream license and author. Every `ports/*/UPSTREAM` records the source URL and commit. Only files needed for these builds are vendored.
 
 ## What the Road Brings
 

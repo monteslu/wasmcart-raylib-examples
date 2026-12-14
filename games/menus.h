@@ -1,0 +1,119 @@
+#pragma once
+static Color accent(void) {
+    Color palette[] = {WHITE, C(6fffe0), C(ffbb76), C(ff88ae), C(b897ff), C(ffe194)};
+    return palette[STYLE];
+}
+static void label(const char *str, int x, int y, int maxWidth, int size, Color c) {
+    while (MeasureTextEx(font, str, size, 1).x > maxWidth && size > 10)
+        size--;
+    text(str, x, y, size, c);
+}
+static void panel(int x, int y, int w, int h, Color color) {
+    Rectangle box = {x, y, w, h};
+    DrawRectangleRounded(box, .15f, 8, Fade(INK, .91f));
+    DrawRectangleRoundedLinesEx(box, .15f, 8, 1, Fade(color, .42f));
+}
+static void marquee(const char *title, int y, int maximum) {
+    int px = 64;
+    while (MeasureTextEx(font, title, px, 1).x > maximum)
+        px--;
+    text(title, 400, y + 4, px, INK);
+    text(title, 400, y + 1, px, accent());
+    text(title, 400, y - 1, px, WHITE);
+}
+static void controlBar(int y) {
+    panel(66, y - 24, 668, 49, accent());
+    controls(y);
+}
+#ifdef PARTY
+static void joinScene(void) {
+    float t = GetTime();
+    DrawRectangleGradientV(0, 0, 800, 450, ColorLerp(INK, accent(), .24f), C(080c20));
+    glow(400, 50, 420, Fade(accent(), .35f));
+    for (int i = 0; i < 140; i++) {
+        float x = (i * 179) % 800, y = fmodf(i * 53 + t * (5 + i % 7), 450);
+        DrawCircle(x, y, i % 3 == 1 ? 1.5f : .8f, Fade(accent(), .5f));
+    }
+    for (int j = -9; j < 10; j++)
+        line(V(400 + j * 29, 246), V(400 + j * 104, 450), 1, Fade(accent(), .21f));
+    for (int j = 0; j < 10; j++)
+        DrawRectangle(0, 248 + j * j * 2, 800, 1, Fade(accent(), .18f));
+    marquee(NAME, 13, 697);
+    label(RULE, 400, 87, 735, 19, MILK);
+    for (int i = 0; i < 4; i++) {
+        int x = 130 + i * 180, d = device(i);
+        Color c = wcColor(i);
+        panel(x - 81, 127, 162, 145, c);
+        if (human(i))
+            DrawRectangleRoundedLinesEx((Rectangle){x - 81, 127, 162, 145}, .15f, 8, 2, c);
+        glow(x, 176, 54, c);
+        float y = 174 + 4 * sinf(2.8f * t + i);
+        for (int j = -1; j <= 1; j += 2)
+            DrawEllipse(x + 12 * j, y + 19, 9, 5, c);
+        DrawCircle(x, y, 24, c);
+        pill(x - 18, y - 12, 36, 22, INK);
+        for (int j = -1; j <= 1; j += 2)
+            pill(x + j * 8 - 2, y - 6, 5, 10, MILK);
+        text(TextFormat("P%d", i + 1), x - 54, 139, 16, c);
+        text(d == WC_KEYBOARD ? "KEYBOARD"
+             : d == WC_CPU    ? "CPU"
+                              : TextFormat("PAD %d", d + 1),
+             x, 211, 20, MILK);
+        text(human(i) ? "READY" : "OPEN SEAT", x, 242, 14, c);
+    }
+    wcHint(180, 305, 31, WC_SOUTH, "", "Join");
+    wcHint(398, 305, 31, WC_EAST, "", "Leave");
+    wcHint(614, 305, 30, WC_START, "", "Play");
+    wcHint(180, 343, 23, WC_KEY, "Space", "Join");
+    wcHint(398, 343, 23, WC_KEY, "X", "Leave");
+    wcHint(614, 343, 23, WC_KEY, "Enter", "Play");
+    if (wcSeat(&party, WC_KEYBOARD) >= 0) {
+        panel(66, 379, 668, 49, accent());
+        wcHint(183, 403, 23, WC_KEY, "Arrows", MOVE);
+        wcHint(375, 403, 23, WC_KEY, "Space", PRIMARY);
+        wcHint(577, 403, 23, WC_KEY, "X", SECONDARY);
+    } else
+        controlBar(403);
+}
+#endif
+static void overlay(void) {
+    if (mode == PLAY)
+        return;
+    DrawRectangle(0, 0, 800, 450, Fade(INK, .47f));
+    if (mode == TITLE) {
+        DrawRectangleGradientV(0, 0, 800, 126, INK, Fade(INK, 0));
+        DrawRectangleGradientV(0, 211, 800, 239, Fade(INK, 0), INK);
+        marquee(NAME, 47, 715);
+        panel(98, 130, 604, 41, accent());
+        label(RULE, 400, 140, 575, 20, accent());
+        panel(66, 226, 668, 100, accent());
+        controls(253);
+        wcHint(185, 297, 23, WC_KEY, "Arrows", MOVE);
+        wcHint(360, 297, 23, WC_KEY, "Space", PRIMARY);
+        wcHint(565, 297, 23, WC_KEY, "X", SECONDARY);
+#ifdef COURT_GAME
+        wcHint(276, 361, 30, WC_SOUTH, "", PROMPT);
+        wcHint(515, 361, 30, WC_START, "", "Two players");
+#else
+        wcHint(400, 361, 32, WC_SOUTH, "", PROMPT);
+#endif
+        text(TextFormat("BEST   %06d", best), 400, 403, 16, accent());
+    } else {
+        panel(83, 92, 634, 266, accent());
+        marquee(mode == PAUSE ? "PAUSED" : result, 121, 584);
+        if (mode == PAUSE) {
+            wcHint(282, 232, 32, WC_SOUTH, "", "Resume");
+            wcHint(518, 232, 32, WC_EAST, "", "Title");
+            wcHint(282, 293, 25, WC_KEY, "Space", "Resume");
+            wcHint(518, 293, 25, WC_KEY, "X", "Title");
+        } else {
+#ifdef PARTY
+            standings();
+#else
+            text(TextFormat("SCORE   %d       BEST   %d", score, best), 400, 210, 21, accent());
+#endif
+            wcHint(270, 303, 28, WC_SOUTH, "", "Rematch");
+            wcHint(525, 303, 28, WC_EAST, "", "Title");
+        }
+    }
+}

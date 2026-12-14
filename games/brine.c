@@ -1,7 +1,10 @@
+#define STYLE 1
 #define NAME "BRINE & BRASS"
 #define RULE "Collect pearls and return to the striped buoy."
-#define KEYS "D-PAD   pilot      A   jet      B   stun pulse"
-#define PROMPT "A    DIVE"
+#define MOVE "Pilot"
+#define PRIMARY "Jet"
+#define SECONDARY "Stun pulse"
+#define PROMPT "Dive"
 #include "arcade.h"
 
 static Vector2 boat, vel, pearl[10], pulse;
@@ -135,20 +138,12 @@ static void step(void) {
 }
 static void render(void) {
     float t = GetTime();
-    DrawRectangleGradientV(0, 0, 800, 450, C(15a6ae), C(121436));
-    for (int i = 0; i < 11; i++) {
-        float x = i * 96 + 18 * sinf(t + i);
-        DrawTriangle(V(x, 46), V(x - 180, 450), V(x + 50, 46), Fade(SEA, .06f));
-    }
-    for (int i = 0; i < 92; i++) {
-        int x = i * 193 % 826, y = 429 - (int)(t * (9 + i % 18) + i * 61) % 365;
-        DrawCircleLines(x, y, 1 + i % 4, Fade(SEA, .32f));
-    }
-    for (int i = 0; i < 17; i++) {
-        float x = fmodf(i * 177 + t * (17 + i % 4), 860) - 20, y = 125 + i * 73 % 270 + 6 * sinf(t + i);
-        DrawEllipse(x, y, 10, 4, Fade(INK, .33f));
-        DrawTriangle(V(x - 8, y), V(x - 17, y - 5), V(x - 17, y + 5), Fade(INK, .33f));
-    }
+    ocean();
+    Color tint[] = {SEA, C(647bf9), C(b551d3), C(ff654c), C(292785)};
+    if (level)
+        DrawRectangle(0, 0, 800, 450, Fade(tint[level], .18f));
+    if (hurt)
+        DrawRectangleGradientV(0, 0, 800, 450, Fade(ROSE, hurt / 360.f), Fade(ROSE, 0));
     for (int i = 0; i < 6; i++) {
         Rectangle r = i == 5 ? (Rectangle){0, 422, 800, 60} : shelf[i];
         pill(r.x, r.y, r.width, r.height, C(10213f));
@@ -194,6 +189,13 @@ static void render(void) {
         for (int i = 0; i < 7; i++)
             DrawCircle(x - face * (25 + i * 6), y + 4 * sinf(t * 7 + i), 3 - i * .3f,
                        Fade(SEA, 1 - i * .145f));
+        for (int i = 0; i < 5; i++) {
+            Vector2 end1 = V(x + face * 142, y - 48 + i * 10),
+                    end2 = V(x + face * 142, y + 48 - i * 10);
+            DrawTriangle(V(x, y), end1, end2, Fade(SUN, .036f));
+            DrawTriangle(V(x, y), end2, end1, Fade(SUN, .036f));
+        }
+        DrawEllipse(x - face * 27, y, 3, 9 + 4 * sinf(t * 27), C(eb7849));
         DrawRectangle(x - 6, y - 20, 12, 12, INK);
         DrawCircle(x, y - 20, 4, ROSE);
         DrawEllipse(x, y, 25, 16, INK);
@@ -211,8 +213,8 @@ static void render(void) {
     pill(420, 13, 165 * Clamp((float)air / tank, 0, 1), 15, air < 350 ? ROSE : SEA);
     text(TextFormat("x%d     %06d", lives, score), 689, 10, 19, MILK);
     DrawRectangle(0, 421, 800, 29, INK);
-    text(jet ? "JET ..." : "A  JET", 80, 426, 15, jet ? GRAY : SEA);
-    text(sonar ? "PULSE ..." : "B  PULSE", 707, 426, 15, sonar ? GRAY : SEA);
+    wcHint(80, 435, 22, WC_SOUTH, "", jet ? "Jet ..." : "Jet");
+    wcHint(707, 435, 22, WC_EAST, "", sonar ? "Pulse ..." : "Pulse");
     text(notice                   ? "TANK UPGRADED"
          : air < 350              ? "LOW AIR  /  SURFACE"
          : cargo + bank >= goal() ? "RETURN TO BUOY"

@@ -13,6 +13,10 @@ catalog = {
     'rink': ('RINK SLIDER', 'Ice strategy', '545979', 'ffcf21', 'Select a tile|Slide across the ice|Next move'),
     'rainbow': ('RAINBOW BULLET', 'Neon arcade', '443ba3', 'fe577d', 'First wave|Starlight|Crossfire'),
     'keyout': ('KEYOUT', 'Keyboard breaker', '185ba8', '49edff', 'Letter pair|New paddle|Next life'),
+    'doubles': ('COMET COURT DOUBLES','Team volleyball','962164','ffce70','Team serve|In the air|Return volley'),
+    'reef': ('REEF RAIDERS','Salvage scramble','007694','6afbe4','Pearl rush|Return to base|Dock defense'),
+    'race': ('SUNSKIP RACING','Island grand prix','d75246','67ffee','Four gliders|Checkpoints|The chase'),
+    'circuit': ('CIRCUIT PANIC','Grid survival','40308c','71ffe9','Electric rails|Dodge the surge|Lockdown'),
 }
 ink = '#11152e'
 white = '#fff6de'
@@ -115,10 +119,45 @@ def symbol(name, accent):
         disk(238,289,20,white)
         for x,y in [(119,350),(355,288)]:
             rect(x-23,y-23,46,46,'#ffb640')
+    if name == 'race':
+        for i in range(6):
+            d.arc((119,96,397,374),start=i*60+3,end=i*60+58,fill=accent if i%2 else red,width=18)
+        for x, y, c in [(178,320,white),(331,249,accent)]:
+            poly(c,(x-91,y+38),(x,y-77),(x+91,y+38),(x,y+7))
+            poly(red,(x,y-53),(x+18,y+16),(x,y+63),(x-18,y+16))
+    if name == 'doubles':
+        for j,(x,y,c) in enumerate([(159,249,teal),(337,307,red)]):
+            disk(x,y,71,c)
+            rect(x-49,y-24,98,47,ink,19)
+            for u in (-16,16):
+                rect(x+u-5,y-13,10,26,white)
+        poly(red,(144,139),(303,104),(325,159))
+        disk(301,133,49,accent)
+        disk(301,133,30,white)
+    if name == 'reef':
+        for x,y,c in [(153,170,red),(246,124,white),(359,155,accent)]:
+            disk(x,y,26,c)
+            disk(x-8,y-9,8,white)
+        rect(114,217,283,147,'#ed7747',29)
+        for x in (152,331):
+            rect(x,217,28,147,'#ffcd62')
+        rect(114,275,283,15,ink)
+        disk(256,283,43,accent)
+        disk(256,283,24,white)
+    if name == 'circuit':
+        for i in range(2):
+            for j in range(7):
+                x=75+j*60
+                d.line((x,152+i*211,x+30,182+i*211,x+60,152+i*211),red,10)
+        d.regular_polygon((256,256,110),6,fill=accent)
+        d.regular_polygon((256,256,91),6,fill=ink)
+        poly(white,(277,182),(199,266),(248,266),(231,338),(318,242),(268,242))
     return im
 
 
 for index,(name,(title,genre,shade,accent,labels)) in enumerate(catalog.items(),1):
+    if name in ('road','keyout','rainbow','rink'):
+        continue
     shade,accent='#'+shade,'#'+accent
     dest=Path('art')/name
     dest.mkdir(exist_ok=True,parents=True)

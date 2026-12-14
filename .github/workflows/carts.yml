@@ -1,4 +1,4 @@
-name: Eight cartridges
+name: Raylib cartridges
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: wasmcart/wasmcart-raylib
-          ref: 3e052f4cc3e0d7526ebe232228d9711e7d2ff1e6
+          ref: 39d02e5abf26c8a68791d6701ad0989b6dd56244
           path: .sdk
       - uses: actions/setup-node@v7
         with:
@@ -27,7 +27,7 @@ jobs:
           npx playwright install --with-deps chromium
           sudo apt-get install -y libegl1 libgles2 libgl1-mesa-dri
           npm run build
-      - name: Pack all eight cartridges
+      - name: Pack cartridges
         run: scripts/build.sh
       - name: Check gameplay rules, Node GLES and Chromium WebGL2
         run: scripts/test.sh

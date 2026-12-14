@@ -1,4 +1,4 @@
-"""Render eight loop arrangements and arcade cues with additive synthesis."""
+"""Render twelve loop arrangements and arcade cues with additive synthesis."""
 from pathlib import Path
 import subprocess
 import numpy as np
@@ -63,6 +63,10 @@ for style, args in enumerate([
     ('ports/rink/assets/sfx', 42, 98, [3,8,10,0], [7,-1,3,7,-1,10,12,-1,15,12,-1,10,-1,7,-1,-1]),
     ('ports/road/assets/data/music', 36, 140, [0,0,8,10], [0,7,0,3,7,10,12,7,0,7,0,5,10,14,15,10]),
     ('ports/road/assets/data/music/menu', 39, 108, [0,5,10,3], [3,7,-1,5,3,-1,0,-1,7,-1,10,7,-1,12,-1,-1]),
+    ('games/doubles', 38, 136, [3,5,0,10], [7,3,0,-1,5,7,10,-1,12,10,-1,5,7,3,5,-1]),
+    ('games/reef', 40, 105, [0,5,3,10], [3,-1,7,3,5,7,10,-1,14,12,-1,7,3,0,7,-1]),
+    ('games/race', 45, 153, [0,8,10,5], [0,3,7,12,15,7,10,-1,3,7,10,12,14,10,7,5]),
+    ('games/circuit', 36, 160, [0,7,5,10], [12,0,-1,7,12,0,3,-1,10,0,7,5,3,10,7,0]),
 ]):
     tune(*args, style)
 

@@ -1,7 +1,11 @@
+#define STYLE 5
+#define MOTH_GAME
 #define NAME "MOTHLIGHT"
-#define RULE "Connect every bloom to the golden root."
-#define KEYS "D-PAD   move      A   turn      B   undo      hold B   hint"
-#define PROMPT "A    ENTER THE GARDEN"
+#define RULE "Connect every bloom to the red root."
+#define MOVE "Move"
+#define PRIMARY "Turn"
+#define SECONDARY "Undo / hold for hint"
+#define PROMPT "Enter garden"
 #include "arcade.h"
 
 enum { N = 49 };
@@ -134,19 +138,12 @@ static void step(void) {
     }
 }
 static void render(void) {
-    DrawRectangleGradientV(0, 0, 800, 450, C(211938), C(163d47));
+    gardenSky(GetTime());
     float t = GetTime();
     for (int i = 0; i < 120; i++) {
         float x = (i * i * 31 + i * 137) % 800, y = (i * 73) % 450 + 6 * sinf(t + i);
         glow(x, y, 9, SUN);
         DrawCircle(x, y, 1.4f + sinf(i + t), MILK);
-    }
-    for (int i = 0; i < 30; i++) {
-        float x = i % 2 ? 800 - i * 6 : i * 6;
-        for (int j = 0; j < 7; j++) {
-            float y = 450 - j * (14 + i % 4 * 7);
-            DrawEllipse(x + 15 * sinf(i + j * .6f), y, 14, 24, i % 3 ? C(13505a) : C(10616a));
-        }
     }
     int s = size();
     for (int i = 0; i < side * side; i++) {
@@ -161,6 +158,12 @@ static void render(void) {
                 line(p, end, 8, INK);
                 line(p, end, 4, color);
             }
+        if (active)
+            for (int d = 0; d < 4; d++)
+                if (cell[i] & (1 << d)) {
+                    float a = fmodf(t * .9f + i * .63f, 1) * s * .5f;
+                    DrawCircle(p.x + dx[d] * a, p.y + dy[d] * a, 2.3f, MILK);
+                }
         DrawCircleV(p, 11, INK);
         if (active)
             glow(p.x, p.y, s * .64f, SUN);
@@ -184,8 +187,10 @@ static void render(void) {
     text(TextFormat("GARDEN  %02d / 12", stage + 1), 146, 16, 20, MILK);
     text(TextFormat("%d / %d   LIT", lightCount, side * side), 400, 16, 21, SUN);
     text(TextFormat("TURNS   %d", moves), 664, 16, 20, MILK);
-    text(solved       ? "GARDEN COMPLETE"
-         : hold >= 32 ? "TURN THIS TILE  /  HOLD AGAIN TO CHECK"
-                      : "A   TURN       B   UNDO       HOLD B   HINT",
-         400, 418, 16, SEA);
+    if (solved || hold >= 32)
+        text(solved ? "GARDEN COMPLETE" : "TURN THIS TILE  /  HOLD AGAIN TO CHECK", 400, 418, 16, SEA);
+    else {
+        wcHint(280, 427, 26, WC_SOUTH, "", "Turn");
+        wcHint(485, 427, 26, WC_EAST, "", "Undo / hold for hint");
+    }
 }

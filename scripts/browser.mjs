@@ -29,6 +29,10 @@ let browser;
 try {
   browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
   for (const name of [
+    "race",
+    "circuit",
+    "reef",
+    "doubles",
     "brine",
     "court",
     "moth",
@@ -39,7 +43,15 @@ try {
     "keyout",
   ]) {
     const page = await browser.newPage();
-    page.on("console", (m) => console.log(m.text()));
+    const errors = [];
+    page.on("console", (m) => {
+      if (
+        /compile FAILED|failed to compile|INVALID_OPERATION|failed to link/i.test(
+          m.text(),
+        )
+      )
+        errors.push(m.text());
+    });
     await page.goto("http://127.0.0.1:" + server.address().port + "/");
     await page.evaluate(async (name) => {
       const { CartHostWeb } = await import("/node_modules/wasmcart/web.js");
@@ -62,9 +74,15 @@ try {
       h.setFixedStep(1000 / 60);
       let sound = false;
       for (let i = 0; i < 50; i++) {
-        const { audio } = h.runFrame([
-          { connected: true, buttons: i === 6 || i === 20 ? 1 : 0 },
-        ]);
+        const multi = ["race", "circuit", "reef", "doubles"].includes(name);
+        const { audio } = h.runFrame(
+          multi
+            ? Array.from({ length: 4 }, (_, k) => ({
+                connected: true,
+                buttons: i === 6 ? 1 : i === 20 && !k ? 64 : i > 25 ? 2048 : 0,
+              }))
+            : [{ connected: true, buttons: i === 6 || i === 20 ? 1 : 0 }],
+        );
         sound ||= audio.some((x) => Math.abs(x) > 0.0001);
       }
       const frame = new Uint8Array(w * t * 4);
@@ -74,6 +92,7 @@ try {
       if (gl.getError() || new Set(frame).size < 5 || !sound)
         throw Error("Bad GL or silent cart " + name);
     }, name);
+    if (errors.length) throw Error(name + " " + errors.join(" "));
     await page.close();
     console.log("Chromium OK", name);
   }
