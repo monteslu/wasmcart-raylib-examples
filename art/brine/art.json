@@ -1,0 +1,21 @@
+{
+  "icon": "icon.png",
+  "logo": "logo.png",
+  "title": "title.png",
+  "cover": "cover.png",
+  "background": "background.jpg",
+  "screenshots": [
+    {
+      "path": "screenshot-1.png",
+      "label": "Below the buoy"
+    },
+    {
+      "path": "screenshot-2.png",
+      "label": "Pearl run"
+    },
+    {
+      "path": "screenshot-3.png",
+      "label": "Jellyfish crossing"
+    }
+  ]
+}

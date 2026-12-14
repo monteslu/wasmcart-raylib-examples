@@ -1,0 +1,38 @@
+name: Eight cartridges
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  games:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SDK: .sdk
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: wasmcart/wasmcart-raylib
+          ref: 3e052f4cc3e0d7526ebe232228d9711e7d2ff1e6
+          path: .sdk
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: .sdk/package-lock.json
+      - name: Build raylib and install the reference hosts
+        working-directory: .sdk
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y libegl1 libgles2 libgl1-mesa-dri
+          npm run build
+      - name: Pack all eight cartridges
+        run: scripts/build.sh
+      - name: Check gameplay rules, Node GLES and Chromium WebGL2
+        run: scripts/test.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wasmcart-raylib-examples
+          path: dist/*.wasc
+          if-no-files-found: error

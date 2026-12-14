@@ -1,0 +1,21 @@
+{
+  "icon": "icon.png",
+  "logo": "logo.png",
+  "title": "title.png",
+  "cover": "cover.png",
+  "background": "background.jpg",
+  "screenshots": [
+    {
+      "path": "screenshot-1.png",
+      "label": "Starting grid"
+    },
+    {
+      "path": "screenshot-2.png",
+      "label": "First lap"
+    },
+    {
+      "path": "screenshot-3.png",
+      "label": "Leaving town"
+    }
+  ]
+}

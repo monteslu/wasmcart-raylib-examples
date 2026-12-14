@@ -1,0 +1,348 @@
+# General data
+
+[set_laps 3]
+[set_music 1]
+
+# Town section
+
+[add_road 0 0 96 0 0]
+[add_road 4 4 88 -65536 0]
+[add_road 0 0 64 0 0]
+[add_sprite 70 24 -131072 2]
+
+set segments_used [get_segments_used]
+
+[add_sprite 5 13 -196606 0]
+[add_sprite 10 13 -152916 0]
+[add_sprite 15 13 -152916 0]
+[add_sprite 20 13 -218451 0]
+[add_sprite 30 13 -174761 0]
+[add_sprite 35 13 -196606 0]
+[add_sprite 40 11 -109226 0]
+[add_sprite 45 11 -218451 0]
+[add_sprite 50 13 -109226 0]
+[add_sprite 55 12 -65536 0]
+[add_sprite 60 11 -152916 0]
+[add_sprite 65 12 -218451 0]
+[add_sprite 70 13 -218451 0]
+[add_sprite 75 11 -196606 0]
+[add_sprite 80 12 -196606 0]
+[add_sprite 85 12 -174761 0]
+[add_sprite 90 12 -87381 0]
+[add_sprite 95 11 -218451 0]
+[add_sprite 100 11 -87381 0]
+[add_sprite 105 11 -240296 0]
+[add_sprite 110 13 -174761 0]
+[add_sprite 115 12 -109226 0]
+[add_sprite 120 12 -65536 0]
+[add_sprite 125 12 -196606 0]
+[add_sprite 130 11 -87381 0]
+[add_sprite 135 11 -131071 0]
+[add_sprite 140 12 -131071 0]
+[add_sprite 145 11 -174761 0]
+[add_sprite 150 11 -65536 0]
+[add_sprite 155 11 -196606 0]
+[add_sprite 160 11 -87381 0]
+[add_sprite 165 11 -174761 0]
+[add_sprite 170 11 -240296 0]
+[add_sprite 175 11 -152916 0]
+[add_sprite 180 11 -196606 0]
+[add_sprite 185 12 -174761 0]
+[add_sprite 190 12 -218451 0]
+[add_sprite 195 13 -196606 0]
+[add_sprite 200 11 -152916 0]
+[add_sprite 205 13 -196606 0]
+[add_sprite 210 11 -87381 0]
+[add_sprite 215 13 -196606 0]
+[add_sprite 220 13 -65536 0]
+[add_sprite 230 11 -65536 0]
+[add_sprite 235 11 -218451 0]
+[add_sprite 240 12 -174761 0]
+[add_sprite 245 12 -218451 0]
+[add_sprite 250 11 -131071 0]
+
+[add_sprite 3 10 109226 0]
+[add_sprite 8 9 131071 0]
+[add_sprite 13 9 65536 0]
+[add_sprite 18 8 152916 0]
+[add_sprite 23 10 109226 0]
+[add_sprite 28 10 152916 0]
+[add_sprite 33 9 196606 0]
+[add_sprite 38 9 240296 0]
+[add_sprite 43 8 87381 0]
+[add_sprite 48 8 196606 0]
+[add_sprite 53 9 109226 0]
+[add_sprite 58 9 196606 0]
+[add_sprite 63 8 131071 0]
+[add_sprite 68 9 87381 0]
+[add_sprite 73 9 65536 0]
+[add_sprite 78 10 218451 0]
+[add_sprite 83 10 109226 0]
+[add_sprite 88 10 218451 0]
+[add_sprite 93 8 218451 0]
+[add_sprite 98 8 109226 0]
+[add_sprite 103 9 174761 0]
+[add_sprite 108 8 240296 0]
+[add_sprite 113 9 196606 0]
+[add_sprite 118 10 240296 0]
+[add_sprite 123 10 240296 0]
+[add_sprite 128 9 65536 0]
+[add_sprite 133 8 218451 0]
+[add_sprite 138 9 196606 0]
+[add_sprite 143 9 152916 0]
+[add_sprite 148 9 65536 0]
+[add_sprite 153 10 218451 0]
+[add_sprite 158 9 152916 0]
+[add_sprite 163 8 152916 0]
+[add_sprite 168 10 65536 0]
+[add_sprite 173 9 196606 0]
+[add_sprite 178 8 65536 0]
+[add_sprite 183 8 174761 0]
+[add_sprite 188 8 87381 0]
+[add_sprite 193 8 109226 0]
+[add_sprite 198 10 65536 0]
+[add_sprite 203 8 131071 0]
+[add_sprite 208 10 131071 0]
+[add_sprite 213 8 152916 0]
+[add_sprite 218 8 65536 0]
+[add_sprite 223 10 196606 0]
+[add_sprite 228 10 152916 0]
+[add_sprite 233 9 152916 0]
+[add_sprite 238 8 65536 0]
+[add_sprite 243 9 87381 0]
+[add_sprite 248 10 65536 0]
+
+# Wells
+[add_sprite 30 7 87381 0]
+[add_sprite 246 7 -87381 0]
+
+# Barrels
+[add_sprite 34 6 -87381 0]
+[add_sprite 35 6 -87381 0]
+[add_sprite 35 6 -109226 0]
+[add_sprite 0 6 87381 0]
+[add_sprite 1 6 87381 0]
+[add_sprite 1 6 109226 0]
+[add_sprite 228 6 87381 0]
+[add_sprite 229 6 87381 0]
+[add_sprite 229 6 109226 0]
+
+for {set i 0} {$i < 256} {inc i} {
+   if [expr ($i % 12) == 0] {
+      [add_sprite $i 5 65536 0]
+   }
+   if [expr (($i + 6) % 12) == 0] {
+      [add_sprite $i 5 -65536 0]
+   }
+}
+
+[add_stripe 24 27]
+[add_stripe 224 227]
+
+# Graveyard section
+
+[add_road 4 4 56 -131072 0]
+[add_road 0 0 16 0 0]
+[add_road 4 4 112 0 52428800]
+[add_road 4 4 128 131072 0]
+[add_road 0 0 64 0 0]
+[add_road 4 4 112 0 -52428800]
+[add_road 4 4 48 0 52428800]
+[add_road 4 4 56 -32768 0]
+[add_road 4 4 48 0 -52428800]
+[add_road 4 4 48 0 52428800]
+[add_road 4 4 56 -32768 0]
+[add_road 4 4 48 0 -52428800]
+
+set start $segments_used
+set segments_used [get_segments_used]
+
+[add_sprite [expr $start + 80 + 112 + 96] 24 1 2]
+for {set i $start} {$i < $segments_used} {inc i} {
+   for { set x 0} {$x < 7} {inc x} {
+      if [expr ([rand]%2) == 0] {
+         [add_sprite $i [expr 14 +  ([rand]%5)] [expr 65536 * ($x + 2)] 0]
+      }
+      if [expr ([rand]%2) == 0] {
+         [add_sprite $i [expr 14 +  ([rand]%5)] -[expr 65536 * ($x + 2)] 0]
+      }
+   }
+
+   if [expr ($i % 12) == 0] {
+      [add_sprite $i 19 65536 1]
+   } {
+      [add_sprite $i 3 65536 1]
+   }
+   if [expr (($i + 6) % 12) == 0] {
+      [add_sprite $i 19 -65536 1]
+   } {
+      [add_sprite $i 3 -65536 1]
+   }
+   if [expr ($i % 32) == 0] {
+      [add_sprite $i 24 491520 2]
+   }
+
+   [add_sprite $i 3 [expr 65536 * 9] 0]
+   [add_sprite $i 3 -[expr 65536 * 9] 0]
+}
+
+# Misc section
+
+[add_road 0 0 80 0 0]
+[add_road 4 4 56 -131072 0]
+[add_road 0 0 16 0 0]
+[add_road 4 4 56 131072 0]
+for {set i 0} {$i < 2} {inc i} {
+   [add_road 4 4 32 0 26214400]
+   [add_road 4 4 56 32768 0]
+   [add_road 4 4 32 0 -26214400]
+}
+[add_road 4 4 56 -65536 0]
+[add_road 0 0 16 0 0]
+[add_road 4 4 56 65536 0]
+[add_road 4 4 160 32768 131072000]
+[add_road 0 0 8 0 0]
+[add_road 4 4 160 0 -131072000]
+[add_road 0 0 16 0 0]
+
+set start $segments_used
+set segments_used [get_segments_used]
+[add_sprite [expr $start + 80 + 48] 24 -1 2]
+for { set i $start} {$i < $segments_used} {inc i} {
+   if [expr ([rand]%10) > 5] {
+      [add_sprite $i [expr [rand] % 2] [expr 32768 + 65536*([rand]%6 + 1)] 0]
+   }
+   if [expr ([rand]%10) > 5] {
+      [add_sprite $i [expr [rand] % 2] -[expr 32768 + 65536*([rand]%6 + 1)] 0]
+   }
+   for { set x 0} {$x < 8} {inc x} {
+      [add_sprite $i 3 [expr 65536 * ($x + 1)] 1]
+      [add_sprite $i 3 -[expr 65536 * ($x + 1)] 1]
+   }
+}
+
+# More town
+[add_road 4 4 32 0 26214400]
+[add_road 4 4 120 32768 0]
+[add_road 4 4 32 0 -26214400]
+[add_road 0 0 20 0 0]
+
+set start $segments_used
+set segments_used [get_segments_used]
+
+[add_sprite [expr $start + 0] 8 109226 0]
+[add_sprite [expr $start + 5] 10 218451 0]
+[add_sprite [expr $start + 10] 10 109226 0]
+[add_sprite [expr $start + 15] 10 109226 0]
+[add_sprite [expr $start + 20] 9 218451 0]
+[add_sprite [expr $start + 25] 10 218451 0]
+[add_sprite [expr $start + 30] 10 218451 0]
+[add_sprite [expr $start + 35] 10 65536 0]
+[add_sprite [expr $start + 40] 9 196606 0]
+[add_sprite [expr $start + 45] 8 240296 0]
+[add_sprite [expr $start + 50] 9 87381 0]
+[add_sprite [expr $start + 55] 9 131071 0]
+[add_sprite [expr $start + 60] 10 196606 0]
+[add_sprite [expr $start + 65] 8 240296 0]
+[add_sprite [expr $start + 70] 8 174761 0]
+[add_sprite [expr $start + 75] 10 218451 0]
+[add_sprite [expr $start + 80] 8 131071 0]
+[add_sprite [expr $start + 85] 10 240296 0]
+[add_sprite [expr $start + 90] 9 240296 0]
+[add_sprite [expr $start + 95] 9 240296 0]
+[add_sprite [expr $start + 100] 8 174761 0]
+[add_sprite [expr $start + 105] 10 131071 0]
+[add_sprite [expr $start + 110] 10 65536 0]
+[add_sprite [expr $start + 115] 10 109226 0]
+[add_sprite [expr $start + 120] 9 152916 0]
+[add_sprite [expr $start + 125] 8 109226 0]
+[add_sprite [expr $start + 130] 10 174761 0]
+[add_sprite [expr $start + 135] 9 174761 0]
+[add_sprite [expr $start + 140] 9 240296 0]
+[add_sprite [expr $start + 145] 10 87381 0]
+[add_sprite [expr $start + 150] 8 218451 0]
+[add_sprite [expr $start + 155] 9 109226 0]
+[add_sprite [expr $start + 160] 9 65536 0]
+[add_sprite [expr $start + 165] 8 196606 0]
+[add_sprite [expr $start + 170] 8 109226 0]
+[add_sprite [expr $start + 175] 8 240296 0]
+[add_sprite [expr $start + 180] 9 240296 0]
+[add_sprite [expr $start + 185] 8 196606 0]
+[add_sprite [expr $start + 190] 10 131071 0]
+[add_sprite [expr $start + 195] 10 109226 0]
+[add_sprite [expr $start + 200] 8 65536 0]
+[add_sprite [expr $start + 205] 9 109226 0]
+[add_sprite [expr $start + 210] 9 196606 0]
+[add_sprite [expr $start + 215] 8 174761 0]
+[add_sprite [expr $start + 220] 9 109226 0]
+
+[add_sprite [expr $start + 3] 13 -218451 0]
+[add_sprite [expr $start + 8] 11 -240296 0]
+[add_sprite [expr $start + 13] 13 -152916 0]
+[add_sprite [expr $start + 18] 12 -152916 0]
+[add_sprite [expr $start + 23] 11 -131071 0]
+[add_sprite [expr $start + 28] 11 -218451 0]
+[add_sprite [expr $start + 33] 12 -109226 0]
+[add_sprite [expr $start + 38] 11 -109226 0]
+[add_sprite [expr $start + 43] 12 -87381 0]
+[add_sprite [expr $start + 48] 12 -65536 0]
+[add_sprite [expr $start + 53] 13 -152916 0]
+[add_sprite [expr $start + 58] 13 -131071 0]
+[add_sprite [expr $start + 63] 12 -174761 0]
+[add_sprite [expr $start + 68] 11 -218451 0]
+[add_sprite [expr $start + 73] 12 -152916 0]
+[add_sprite [expr $start + 78] 11 -87381 0]
+[add_sprite [expr $start + 83] 11 -131071 0]
+[add_sprite [expr $start + 88] 11 -65536 0]
+[add_sprite [expr $start + 93] 13 -196606 0]
+[add_sprite [expr $start + 98] 11 -174761 0]
+[add_sprite [expr $start + 103] 12 -240296 0]
+[add_sprite [expr $start + 108] 11 -152916 0]
+[add_sprite [expr $start + 113] 12 -196606 0]
+[add_sprite [expr $start + 118] 13 -87381 0]
+[add_sprite [expr $start + 123] 13 -109226 0]
+[add_sprite [expr $start + 128] 13 -65536 0]
+[add_sprite [expr $start + 133] 12 -65536 0]
+[add_sprite [expr $start + 138] 13 -240296 0]
+[add_sprite [expr $start + 143] 11 -109226 0]
+[add_sprite [expr $start + 148] 13 -196606 0]
+[add_sprite [expr $start + 153] 13 -174761 0]
+[add_sprite [expr $start + 158] 11 -240296 0]
+[add_sprite [expr $start + 163] 11 -196606 0]
+[add_sprite [expr $start + 168] 11 -196606 0]
+[add_sprite [expr $start + 173] 13 -218451 0]
+[add_sprite [expr $start + 178] 12 -109226 0]
+[add_sprite [expr $start + 183] 12 -152916 0]
+[add_sprite [expr $start + 188] 13 -109226 0]
+[add_sprite [expr $start + 193] 12 -240296 0]
+[add_sprite [expr $start + 198] 13 -240296 0]
+[add_sprite [expr $start + 203] 11 -87381 0]
+[add_sprite [expr $start + 208] 12 -174761 0]
+[add_sprite [expr $start + 213] 12 -240296 0]
+[add_sprite [expr $start + 218] 13 -152916 0]
+[add_sprite [expr $start + 223] 11 -65536 0]
+
+[add_sprite [expr $start + 1] 6 -87381 0]
+[add_sprite [expr $start + 2] 6 -87381 0]
+[add_sprite [expr $start + 2] 6 -109226 0]
+[add_sprite [expr $start + 44] 6 87381 0]
+[add_sprite [expr $start + 45] 6 87381 0]
+[add_sprite [expr $start + 45] 6 109226 0]
+
+for { set i $start} {$i < $segments_used} {inc i} {
+   if [expr ($i % 12) == 0] {
+      [add_sprite $i 5 65536 0]
+   }
+   if [expr (($i + 6) % 12) == 0] {
+      [add_sprite $i 5 -65536 0]
+   }
+}
+
+# Cars
+
+set segments_used [get_segments_used]
+for { set i 0} {$i < $segments_used} {inc i} {
+   if [ expr ([rand] % 20) == 0] {
+      [add_car $i [expr 1 + ([rand] % 4)] [expr ((1-([rand] % 3))*32768)] 0 [ULK_fixed_mul [expr 128+[rand]%129] $CAR_MAX_SPEED]]
+   }
+}

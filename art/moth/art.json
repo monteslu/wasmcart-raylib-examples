@@ -1,0 +1,21 @@
+{
+  "icon": "icon.png",
+  "logo": "logo.png",
+  "title": "title.png",
+  "cover": "cover.png",
+  "background": "background.jpg",
+  "screenshots": [
+    {
+      "path": "screenshot-1.png",
+      "label": "Golden root"
+    },
+    {
+      "path": "screenshot-2.png",
+      "label": "Branch rotation"
+    },
+    {
+      "path": "screenshot-3.png",
+      "label": "Twilight garden"
+    }
+  ]
+}

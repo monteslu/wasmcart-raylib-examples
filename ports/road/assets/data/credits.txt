@@ -1,0 +1,15 @@
+
+                            Made by
+                           Captain4LK
+
+                        With assets from
+                       Ansimuz (Graphics)
+                     WASMCart port (Music)
+                      devurandom (Graphics)
+                      drummyfish (Graphics)
+                    Kenney (Graphics/Sounds)
+                          NXRT (Sounds)
+                         surt (Graphics)
+                         qubodup (Sounds)
+
+         Full credits can be found in README/Game page
