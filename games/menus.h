@@ -90,6 +90,26 @@ static void joinScene(void) {
 static void overlay(void) {
     if (mode == PLAY)
         return;
+#ifdef CIRCUIT_GAME
+    if (mode == PAUSE) {
+        DrawRectangle(0, 0, 800, 450, Fade(INK, .65f));
+        panel(54, 29, 692, 392, accent());
+        text("HOW TO PLAY", 400, 48, 36, WHITE);
+        text("Survive the moving lines. Win three rounds.", 400, 97, 22, SEA);
+        wcHint(162, 150, 28, WC_DPAD, "", "Move");
+        wcHint(366, 150, 28, WC_SOUTH, "", "Jump");
+        wcHint(570, 150, 28, WC_EAST, "", "Dash");
+        text("Arrows move    /    Space jumps    /    X dashes", 400, 179, 17, MILK);
+        text("Jump just before a line reaches you. Dash through it or shove a rival.", 400, 221, 17,
+             WHITE);
+        text("Three dots are your health. Stars count round wins.", 400, 250, 17, WHITE);
+        text("Colored bar = jump ready when full. White bar = dash.", 400, 279, 17, WHITE);
+        text("Gold + shields you. Mint II slows the lines and refills both bars.", 400, 308, 17, SUN);
+        wcHint(241, 372, 28, WC_SOUTH, "", "Resume / Space");
+        wcHint(546, 372, 28, WC_EAST, "", "Title / X");
+        return;
+    }
+#endif
     DrawRectangle(0, 0, 800, 450, Fade(INK, .47f));
     if (mode == TITLE) {
         DrawRectangleGradientV(0, 0, 800, 126, INK, Fade(INK, 0));

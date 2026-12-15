@@ -1,4 +1,4 @@
-import { progress } from "./save.mjs";
+import { progress, prepareReplay } from "./save.mjs";
 import { resolve } from "node:path";
 const { CartHost } = await import(
   resolve(
@@ -9,7 +9,7 @@ const { CartHost } = await import(
 import assert from "node:assert/strict";
 const h = new CartHost();
 await h.load("dist/sunskip.wasc", {});
-h.setFixedStep(1000 / 60);
+prepareReplay(h);
 const frame = (buttons) => h.runFrame([{ connected: true, buttons }]);
 frame(0);
 frame(0);

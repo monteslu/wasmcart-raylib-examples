@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { progress } from "./save.mjs";
+import { progress, prepareReplay } from "./save.mjs";
 const { CartHost } = await import(
   resolve(
     process.env.SDK || "../wasmcart-raylib",
@@ -10,7 +10,7 @@ const { CartHost } = await import(
 );
 const h = new CartHost();
 await h.load("dist/brine.wasc", {});
-h.setFixedStep(1000 / 60);
+prepareReplay(h);
 const frame = (buttons) => h.runFrame([{ connected: true, buttons }]);
 // Replay only button states from the waypoint pilot in rules.c.
 // The packed WASM runs independently of the native simulation.

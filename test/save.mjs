@@ -15,3 +15,15 @@ export function progress(host) {
   }
   return values;
 }
+
+// The score replays drive 13,000+ frames of input. On CI's software renderer,
+// skip fragment shading for these save-only tests. The separate GLES capture
+// tests and WebGL2 tests always render and read back the full-size frames.
+export function prepareReplay(host) {
+  host.setFixedStep(1000 / 60);
+  if (process.env.WC_LOGIC_REPLAY === "1") {
+    const gl = host.getGlContext();
+    gl.enable(gl.RASTERIZER_DISCARD);
+    assert.equal(gl.getError(), 0);
+  }
+}

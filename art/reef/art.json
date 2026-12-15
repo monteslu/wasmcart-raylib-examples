@@ -2,8 +2,8 @@
   "icon": "icon.png",
   "logo": "logo.png",
   "title": "title.png",
-  "cover": "cover.png",
   "background": "background.jpg",
+  "cover": "cover.jpg",
   "screenshots": [
     {
       "path": "screenshot-1.png",

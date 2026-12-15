@@ -139,21 +139,22 @@ def symbol(name, accent):
     return im
 
 
-for index,(name,(title,genre,shade,accent,labels)) in enumerate(catalog.items(),1):
+for name,(title,genre,shade,accent,labels) in catalog.items():
     if name in ('road','keyout','rainbow','rink'):
         continue
     shade,accent='#'+shade,'#'+accent
     dest=Path('art')/name
     dest.mkdir(exist_ok=True,parents=True)
-    spec={k:k+'.png' for k in ('icon','logo','title','cover')}
+    spec={k:k+'.png' for k in ('icon','logo','title')}
     spec['background']='background.jpg'
+    spec['cover']='cover.jpg'
     spec['screenshots']=[]
     alternate={'sunskip':'race','court':'doubles'}.get(name)
     if alternate:
         labels+='|'+{'race':'Four gliders|Checkpoints|The chase','doubles':'Team serve|In the air|Return volley'}[alternate]
     for i in range(7 if alternate else 4):
         capture=alternate if i>3 else name
-        shot,=Path('.work',capture+'-shots').glob(str(i-3 if i>3 else i)+'-*.rgba')
+        shot,=Path('.work',capture+'-shots').glob(str(i-3 if i>3 else i)+'-1920-1080.rgba')
         w,h=map(int,shot.stem.split('-')[1:])
         frame=Image.frombytes('RGBA',(w,h),shot.read_bytes()).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
         file=f'screenshot-{i}.png' if i else 'title.png'
@@ -161,18 +162,15 @@ for index,(name,(title,genre,shade,accent,labels)) in enumerate(catalog.items(),
         if i:
             spec['screenshots'].append(dict(path=file,label=labels.split('|')[i-1]))
     (dest/'art.json').write_text(json.dumps(spec,indent=2)+'\n')
+    # The illustrated covers are standalone source assets, separate from the generated icons.
+    with Image.open(dest/'cover.jpg') as cover:
+        assert cover.width >= 600 and cover.width*3 == cover.height*2
     glyph=symbol(name,accent)
-    for key,w,h,x,y,s in [('icon',512,512,0,0,512),('cover',600,900,44,171,512),
+    for key,w,h,x,y,s in [('icon',512,512,0,0,512),
                          ('background',1920,1080,990,91,900)]:
         art=painting(w,h,shade)
         badge=glyph.resize((s,s),Image.Resampling.LANCZOS)
         art.paste(badge,(x,y),badge)
-        if key=='cover':
-            d=ImageDraw.Draw(art)
-            lettering(d,(300,79),f'RAYLIB    /    {index:02}',25,white,520)
-            lettering(d,(300,704),title,78,white,550)
-            lettering(d,(300,787),genre.upper(),24,accent,550)
-            d.line((254,841,346,841),accent,5)
         art.save(dest/spec[key],quality=93)
     logo=Image.new('RGBA',(1280,240))
     lettering(ImageDraw.Draw(logo),(640,120),title,188,white,1260)

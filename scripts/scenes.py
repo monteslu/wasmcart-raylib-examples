@@ -1,4 +1,4 @@
-"""Bake original layered scenery at double resolution. Run with NumPy and Pillow."""
+"""Bake original layered scenery at triple resolution for 1080p output. Run with NumPy and Pillow."""
 from pathlib import Path
 import math as m
 import random
@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from PIL.ImageColor import getrgb
 
-S=2
+S=3
 W,H=800*S,450*S
 rng=random.Random(27183)
 rand=rng.uniform
@@ -67,7 +67,7 @@ def blur(r):
 def save(name):
     pix=np.array(canvas).astype(float)
     grain=np.random.default_rng(74).normal(0,1.7,(H,W,1))
-    out=Image.fromarray(np.clip(pix+grain,0,255).astype(np.uint8)).resize((1200,675),Image.Resampling.LANCZOS)
+    out=Image.fromarray(np.clip(pix+grain,0,255).astype(np.uint8)).resize((1920,1080),Image.Resampling.LANCZOS)
     out.save(Path('games')/name/'scene.jpg',quality=93,subsampling=0)
 
 def branch(x,y,angle,length,depth,wood,leaves,coral=False):

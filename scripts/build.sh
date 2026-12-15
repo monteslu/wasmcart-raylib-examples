@@ -2,11 +2,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export SDK=${SDK:-../wasmcart-raylib}
-export VERSION=1.4.0
+export VERSION=1.5.0
 if (( $# == 0 )); then set -- road rainbow rink keyout brine moth sunskip court reef circuit; fi
 for NAME; do
-  case "$NAME" in road|rainbow|rink|keyout) VERSION=1.0.0;; *) VERSION=1.4.0;; esac
-  export NAME WIDTH=800 HEIGHT=450 PLAYERS=1 AUTHOR=monteslu TITLE DESCRIPTION ASSETS=games/$NAME
+  case "$NAME" in road|rainbow|rink|keyout) VERSION=1.0.0;; *) VERSION=1.5.0;; esac
+  export NAME WIDTH=1920 HEIGHT=1080 PLAYERS=1 AUTHOR=monteslu TITLE DESCRIPTION ASSETS=games/$NAME
   export CPPFLAGS=-fno-exceptions
   controls=dpad,a,b,start
   files=(games/$NAME.c)
@@ -14,7 +14,7 @@ for NAME; do
     road) TITLE='What the Road Brings'; AUTHOR=Captain4LK; DESCRIPTION='Race the clock through the hills. Hit the boost strips and stay on the asphalt.'
       WIDTH=640 HEIGHT=480 ASSETS=ports/road/assets
       files=(ports/road/src/*.c);;
-    rainbow) TITLE='Rainbow Bullet'; AUTHOR=Bigfoot71; DESCRIPTION='Weave between waves and hold fire to chase a new high score.'
+    rainbow) WIDTH=800 HEIGHT=450 TITLE='Rainbow Bullet'; AUTHOR=Bigfoot71; DESCRIPTION='Weave between waves and hold fire to chase a new high score.'
       controls=dpad,a,start ASSETS=ports/rainbow/assets; files=(ports/rainbow/src/*.c);;
     rink) TITLE='Rink Slider'; AUTHOR='Douglas Elias'; DESCRIPTION='Slide a platform onto the center square before your rivals do. Play hotseat or challenge the computer.'
       controls=dpad,a,start WIDTH=1280 HEIGHT=720 ASSETS=ports/rink/assets; files=(ports/rink/main.cpp);;

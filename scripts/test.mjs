@@ -17,6 +17,8 @@ const gl = h.getGlContext();
 const manifest = h.getManifest();
 assert.equal(manifest.width, w);
 assert.equal(manifest.height, ht);
+if (!["road", "rainbow", "keyout", "rink"].includes(cart))
+  assert.deepEqual([w, ht], [1920, 1080]);
 assert(manifest.art.screenshots.length >= 3);
 if (["court", "sunskip"].includes(cart))
   assert.equal(manifest.art.screenshots.length, 6);
@@ -187,7 +189,10 @@ if (name === "court") {
       count = 0;
     for (let y = 326; y < 381; y++)
       for (let x = 433; x < 780; x++) {
-        const k = 4 * ((ht - 1 - y) * w + x);
+        const k =
+          4 *
+          ((ht - 1 - Math.round((y * ht) / 450)) * w +
+            Math.round((x * w) / 800));
         if (
           buf[k] > 192 &&
           buf[k + 1] < 145 &&

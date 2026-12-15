@@ -113,13 +113,14 @@ static void prepareViews(void) {
         Pilot p = pilots[i];
         Rectangle box = wcView(v, screens, 800, 450);
         int w = box.width, h = box.height;
-        if (view[v].texture.width != w || view[v].texture.height != h) {
+        if (view[v].texture.width != pixels(w) || view[v].texture.height != pixels(h)) {
             if (view[v].id)
                 UnloadRenderTexture(view[v]);
-            view[v] = LoadRenderTexture(w, h);
+            view[v] = LoadRenderTexture(pixels(w), pixels(h));
         }
         BeginTextureMode(view[v]);
         ClearBackground(INK);
+        beginLayout();
         horizon(w, h, p.z, p.y, p.x);
         Camera3D cam = {P(p.x, p.y + 2, 10 - p.z), P(p.x, p.y - 1, -14 - p.z), P(0, 1, 0),
                         p.boost ? 68 : 60, CAMERA_PERSPECTIVE};
@@ -145,6 +146,7 @@ static void prepareViews(void) {
                 aircraft(k);
         EndShaderMode();
         EndMode3D();
+        beginLayout();
         Vector3 r = hoop(p.gate);
         Vector2 guide = V(w * .5f + Clamp((r.x - p.x) * 7, -w * .36f, w * .36f),
                           h * .54f + Clamp((p.y - r.y) * 7, -h * .31f, h * .27f));
@@ -161,14 +163,15 @@ static void prepareViews(void) {
         else if (p.drafting)
             text("DRAFT", w / 2, 35, 18, INK);
         DrawRectangleLinesEx((Rectangle){0, 0, w, h}, 2, wcColor(i));
+        EndMode2D();
         EndTextureMode();
     }
 }
 static void race_render(void) {
     for (int v = 0; v < screens; v++) {
         Rectangle box = wcView(v, screens, 800, 450);
-        int w = box.width, h = box.height;
-        DrawTextureRec(view[v].texture, (Rectangle){0, 0, w, -h}, V(box.x, box.y), WHITE);
+        Texture2D tex = view[v].texture;
+        DrawTexturePro(tex, (Rectangle){0, 0, tex.width, -tex.height}, box, V(0, 0), 0, WHITE);
     }
     if (screens == 3) {
         text("STANDINGS", 600, 250, 23, SUN);

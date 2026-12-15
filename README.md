@@ -8,14 +8,16 @@
 
 ## 6 original cartridges
 
-| Gameplay | Cartridge | Players |
-|---|---|---|
-| [![Flying through island gates](art/sunskip/screenshot-3.png)](games/sunskip.c) | **[Sunskip](games/sunskip.c)**<br>Slalom and split-screen Racing | 1–4 |
-| [![A four-player volley](art/court/screenshot-6.png)](games/court.c) | **[Comet Court](games/court.c)**<br>Singles and Doubles | 1–4 |
-| [![Banking glowing pearls](art/reef/screenshot-3.png)](games/reef.c) | **[Reef Raiders](games/reef.c)**<br>Treasure rush | 1–4 |
-| [![Evading an electric rail](art/circuit/screenshot-1.png)](games/circuit.c) | **[Circuit Panic](games/circuit.c)**<br>Survival | 1–4 |
-| [![Exploring the reef](art/brine/screenshot-2.png)](games/brine.c) | **[Brine & Brass](games/brine.c)**<br>Diving adventure | 1 |
-| [![Turning branches in a garden](art/moth/screenshot-2.png)](games/moth.c) | **[Mothlight](games/moth.c)**<br>Garden puzzles | 1 |
+Select a game below for its illustrated **how-to-play guide**. All six run at 1920 × 1080.
+
+| Cover | Gameplay | How to play | Players |
+|---|---|---|---|
+| [<img src="art/sunskip/cover.jpg" width="132" alt="sunskip cover">](games/sunskip/README.md) | [![Flying through island gates](art/sunskip/screenshot-3.png)](games/sunskip/README.md) | **[Sunskip](games/sunskip/README.md)**<br>Slalom and split-screen Racing | 1–4 |
+| [<img src="art/court/cover.jpg" width="132" alt="court cover">](games/court/README.md) | [![A four-player volley](art/court/screenshot-6.png)](games/court/README.md) | **[Comet Court](games/court/README.md)**<br>Singles and Doubles | 1–4 |
+| [<img src="art/reef/cover.jpg" width="132" alt="reef cover">](games/reef/README.md) | [![Banking glowing pearls](art/reef/screenshot-3.png)](games/reef/README.md) | **[Reef Raiders](games/reef/README.md)**<br>Treasure rush | 1–4 |
+| [<img src="art/circuit/cover.jpg" width="132" alt="circuit cover">](games/circuit/README.md) | [![Evading an electric rail](art/circuit/screenshot-1.png)](games/circuit/README.md) | **[Circuit Panic](games/circuit/README.md)**<br>Survival | 1–4 |
+| [<img src="art/brine/cover.jpg" width="132" alt="brine cover">](games/brine/README.md) | [![Exploring the reef](art/brine/screenshot-2.png)](games/brine/README.md) | **[Brine & Brass](games/brine/README.md)**<br>Diving adventure | 1 |
+| [<img src="art/moth/cover.jpg" width="132" alt="moth cover">](games/moth/README.md) | [![Turning branches in a garden](art/moth/screenshot-2.png)](games/moth/README.md) | **[Mothlight](games/moth/README.md)**<br>Garden puzzles | 1 |
 
 ## Controls
 
@@ -53,6 +55,10 @@ Bring pearls to the dock marked with your color and number. South dashes and Eas
 Watch for the roaming crown six seconds into the match. Carry it back to your own dock for 50 gold, even with empty hands. A pulse steals the crown before ordinary pearls. Expert divers chase the carrier. Remix brings the crown back sooner and raises its value to 80 gold.
 
 ### Circuit Panic
+
+[Open the illustrated Circuit Panic guide](games/circuit/README.md)
+
+Press Space to join and Enter to start, or use the bottom face button and Start on a controller. Look for **YOU**. The arrows at an edge show where a moving line will come from. Wait for the **Jump** prompt, then press Space or the bottom face button to jump in place. If you jump when the arrows first appear, you may land on the line. Pause with Enter or Start for a guide.
 
 Dodge rails as the arena contracts. South jumps, East dashes, and a gold pickup shields you. Three hits eliminate you for the round. Survive longest or have the most health at lockdown. A tie replays the round. Win three rounds to take the match.
 
@@ -108,7 +114,7 @@ Start with [the shared loop](games/arcade.h). It handles the title, pause and re
 
 The four lobby modes use the SDK's [wc_party.h](https://github.com/wasmcart/wasmcart-raylib/blob/39d02e5abf26c8a68791d6701ad0989b6dd56244/platform/wc_party.h) for seating and input. [Sunskip Racing](games/sunskip/race.h) renders independent cameras to textures before compositing. [horizon.fs](games/horizon.fs) draws sky, mountains and water. [flight.fs](games/sunskip/flight.fs) derives surface normals from the geometry for sunlight and rim lighting, then blends distant islands into haze. [island.h](games/island.h) mirrors nearby cliffs, trees and beacons below the waterline. The fragment shader breaks up their reflections with moving ripples.
 
-Each original renders its world at 800 × 450. [bloom.fs](games/bloom.fs) isolates bright pixels and blurs them horizontally and vertically at 200 × 113. [light.fs](games/light.fs) composites that glow with the scene and adds effects such as moving underwater caustics. The games pass positions and colors to the shader each frame so lights track the submarine, divers, comet, moth and players on the circuit floor. Drawing the menus after this pass keeps the button glyphs sharp. [scenes.py](scripts/scenes.py) generates the layered backgrounds offline with Pillow and NumPy. Run it before building to regenerate those textures.
+Each original uses an 800 × 450 coordinate system and rasterizes the world, interface and text at 1920 × 1080. Four-player Sunskip renders four 960 × 540 cameras. [bloom.fs](games/bloom.fs) isolates bright pixels and blurs them horizontally and vertically at 480 × 270. [light.fs](games/light.fs) composites that glow with the scene and adds effects such as moving underwater caustics. The games pass positions and colors to the shader each frame so lights track the submarine, divers, comet, moth and players on the circuit floor. Drawing the menus after this pass keeps the button glyphs sharp. [scenes.py](scripts/scenes.py) generates the layered backgrounds offline with Pillow and NumPy. Run it before building to regenerate those textures.
 
 ## Tests and art
 
@@ -117,6 +123,6 @@ Each original renders its world at 800 × 450. [bloom.fs](games/bloom.fs) isolat
 scripts/test.sh
 ```
 
-The [workflow](.github/workflows/carts.yml) builds every cart and uploads all ten binaries. Rule tests exercise win conditions and save calls with a stub host. Node drives the packed games through GLES, checks their manifests and audio, captures the title and three gameplay frames per mode and checks player two in Comet Court. Chromium runs separate WebGL2 startup and input checks. The four lobby modes run 12 simulated CPU matches per difficulty each (192 matches) plus packed four-pad tests for joining, reconnecting, CPU substitution and restarting. The flight, dive and garden scripts play through Sunskip, Brine & Brass and Mothlight via the Node host and check saved scores and unlocks. The dive test replays the directional and sonar inputs from a native waypoint pilot against the packed cartridge.
+The [workflow](.github/workflows/carts.yml) builds every cart and uploads all ten binaries. Rule tests exercise win conditions and save calls with a stub host. Node drives the packed games through GLES, checks their manifests and audio, captures the title and three gameplay frames per mode and checks player two in Comet Court. Chromium runs separate WebGL2 startup and input checks. The four lobby modes run 12 simulated CPU matches per difficulty each (192 matches) plus packed four-pad tests for joining, reconnecting, CPU substitution and restarting. The flight, dive and garden scripts play through Sunskip, Brine & Brass and Mothlight via the Node host and check saved scores and unlocks. On CI, the three long score replays skip fragment shading with GLES rasterizer discard. The separate screenshot and browser tests render full frames. The dive test replays the directional and sonar inputs from a native waypoint pilot against the packed cartridge.
 
-After testing, `python3 scripts/art.py` uses Pillow to package the captured frames and draw the originals’ artwork. To regenerate the original synthesized tracks and effects, use `python3 scripts/audio.py` with NumPy and FFmpeg installed. Rebuild to include updated assets.
+The illustrated 1024 × 1536 covers are checked in as individual JPEG assets. After testing, `python3 scripts/art.py` uses Pillow to package the captured frames and draw the originals’ artwork. To regenerate the original synthesized tracks and effects, use `python3 scripts/audio.py` with NumPy and FFmpeg installed. Rebuild to include updated assets.

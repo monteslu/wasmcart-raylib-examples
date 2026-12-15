@@ -138,9 +138,10 @@ static void render(void) {
     glider(x, y, path, roll, climb, ROSE, dash > 0);
     EndShaderMode();
     EndMode3D();
+    beginLayout();
     Vector3 target = ring(gate);
     float dx = target.x - x, dy = target.y - y;
-    Vector2 p = GetWorldToScreen(target, cam);
+    Vector2 p = GetWorldToScreenEx(target, cam, 800, 450);
     if (gate < 36) {
         p.x = Clamp(p.x, 35, 765);
         p.y = Clamp(p.y, 70, 374);

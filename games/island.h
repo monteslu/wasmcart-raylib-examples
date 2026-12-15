@@ -7,6 +7,7 @@ static void beginFlight(Camera3D cam) {
         timeLoc = GetShaderLocation(flight, "time");
     }
     float time = GetTime();
+    EndMode2D();
     BeginMode3D(cam);
     BeginShaderMode(flight);
     SetShaderValue(flight, timeLoc, &time, SHADER_UNIFORM_FLOAT);
@@ -66,7 +67,7 @@ static void horizon(int w, int h, float distance, float altitude, float lateral)
         cameraLoc = GetShaderLocation(sky, "camera");
         azLoc = GetShaderLocation(sky, "azimuth");
     }
-    float params[4] = {w, h, distance, altitude};
+    float params[4] = {pixels(w), pixels(h), distance, altitude};
     SetShaderValue(sky, cameraLoc, params, SHADER_UNIFORM_VEC4);
     SetShaderValue(sky, azLoc, &lateral, SHADER_UNIFORM_FLOAT);
     BeginShaderMode(sky);

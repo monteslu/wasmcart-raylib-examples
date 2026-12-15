@@ -2,6 +2,8 @@
 
 The six originals, port changes, audio generator, new music, launcher designs and tools are under the [MIT license](LICENSE). Each port retains its upstream license and author. Every `ports/*/UPSTREAM` records the source URL and commit. Only files needed for these builds are vendored.
 
+The six original cover illustrations were generated with OpenAI image generation. The gameplay screenshots and title screens are frame captures from the cartridges.
+
 ## What the Road Brings
 
 [Lukas Holzbeierlein (Captain4LK)](https://github.com/Captain4LK/what_the_road_brings/tree/3dfca2f10bfa660d5b507fbc1bfb3767b09501fd) released the racer under [CC0](ports/road/COPYING). The [jam build](https://captain4lk.itch.io/what-the-road-brings) supplies the Dream-Land track, images, effects and credits from [racer.data](https://html-classic.itch.zone/html/3628752/racer.data). The source revision matches that release's track format. See [individual asset credits](ports/road/README.md) for the CC0 graphics and sounds. The track menu quotes Edgar Allan Poe. The [LIL interpreter](ports/road/src/lil.c) by Kostas Michalopoulos carries its own zlib-style notice.

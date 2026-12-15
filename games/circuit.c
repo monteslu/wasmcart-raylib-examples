@@ -1,7 +1,8 @@
 #define TIP "Dash into rivals to shove them. Jump to evade a shove."
 #define PARTY
+#define CIRCUIT_GAME
 #define NAME "CIRCUIT PANIC"
-#define RULE "Jump rails or dash into rivals. First to win three rounds takes it."
+#define RULE "Stay alive. Jump over moving lines. Win three rounds. Start for help in play."
 #define MOVE "Move"
 #define PRIMARY "Jump"
 #define SECONDARY "Dash"
@@ -236,7 +237,7 @@ static void render(void) {
         DrawRectangle(col, 414, 54, 3, Fade(SEA, .5f + .45f * sinf(i + t * 3)));
     }
     pill(x, y, w, h, C(10122c));
-    BeginScissorMode(x, y, w, h);
+    BeginScissorMode(pixels(x), pixels(y), pixels(x + w) - pixels(x), pixels(y + h) - pixels(y));
     for (int i = 0; i < 26; i++)
         for (int j = 0; j < 15; j++) {
             float phase = .5f + .5f * sinf(i * .6f + j * .44f - t * 2);
@@ -305,6 +306,27 @@ static void render(void) {
         pill(cx + 21, 39, 54 * (102 - n.dash) / 102, 4, MILK);
         if (!n.life)
             continue;
+        // Teach the first jump when the rail is actually near this player.
+        // A line takes roughly 8 frames to reach the center at this cue.
+        if (human(i) && !breakTime && roundNo == 1 && elapsed < 600) {
+            bool cue = false;
+            for (int k = 0; k < 8; k++) {
+                Rail r = rails[k];
+                if (!r.speed || r.warn || n.jump || n.inv || n.dash > 89)
+                    continue;
+                float eta = ((r.vertical ? n.p.x : n.p.y) - r.pos) / (r.speed * (slow ? .4f : 1));
+                if (eta > 3 && eta < 19)
+                    cue = true;
+            }
+            if (cue || elapsed < 90) {
+                int cx = Clamp(n.p.x, 55, 745), cy = n.p.y < 139 ? n.p.y + 48 : n.p.y - 51;
+                pill(cx - 44, cy - 14, 88, 28, INK);
+                if (cue)
+                    wcHint(cx, cy, 21, WC_SOUTH, "", "Jump");
+                else
+                    text(wcHumans(&party) == 1 ? "YOU" : TextFormat("P%d", i + 1), cx, cy - 10, 18, c);
+            }
+        }
         float z = n.jump > 32 ? 33 * sinf(PI * (58 - n.jump) / 26) : 0;
         DrawEllipse(n.p.x, n.p.y + 9, 18, 6, BLACK);
         n.p.y -= z;
@@ -328,10 +350,18 @@ static void render(void) {
         if (n.inv > 66)
             DrawRing(n.p, 28, 32, 0, 360, 30, SUN);
     }
-    text(slow && !breakTime ? "SLOW TIME"
-         : breakTime        ? (victor < 0 ? "DRAW" : TextFormat("P%d TAKES THE ROUND", victor + 1))
-                            : TextFormat("LOCKDOWN   /   %02d", (1859 - elapsed) / 60),
-         400, 419, 19, MILK);
+    if (roundNo == 1 && !breakTime && elapsed < 720) {
+        const char *tips[] = {"Arrows warn where the line starts. Jump as it reaches you.",
+                              "Three hits knock you out. The last player standing wins.",
+                              "Gold shields you. Mint slows every line.",
+                              "Dash into rivals to push them. Jump to dodge a push."};
+        label(tips[elapsed / 180], 340, 419, 650, 18, MILK);
+        text(TextFormat("%02d", (1859 - elapsed) / 60), 742, 417, 22, SUN);
+    } else
+        text(slow && !breakTime ? "SLOW TIME"
+             : breakTime        ? (victor < 0 ? "DRAW" : TextFormat("P%d TAKES THE ROUND", victor + 1))
+                                : TextFormat("LOCKDOWN   /   %02d", (1859 - elapsed) / 60),
+             400, 419, 19, MILK);
 }
 
 static void standings(void) {

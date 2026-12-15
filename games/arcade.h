@@ -20,6 +20,11 @@
 #define U GAMEPAD_BUTTON_LEFT_FACE_UP
 #define D GAMEPAD_BUTTON_LEFT_FACE_DOWN
 
+// Gameplay and layout use logical units. Raylib rasterizes geometry and text
+// directly into the full-resolution targets, including each split-screen view.
+enum { SCREEN_W = 1920, SCREEN_H = 1080 };
+static int pixels(int units) { return (units * SCREEN_W + 400) / 800; }
+static void beginLayout(void) { BeginMode2D((Camera2D){.zoom = SCREEN_W / 800.f}); }
 static Font font;
 static Music music;
 static Sound tones[12];
@@ -166,11 +171,11 @@ static void reset(void);
 static void step(void);
 static void render(void);
 int main(void) {
-    InitWindow(800, 450, NAME);
+    InitWindow(SCREEN_W, SCREEN_H, NAME);
     SetTargetFPS(60);
     InitAudioDevice();
     lightInit();
-    font = LoadFontEx("russo_one_regular.ttf", 64, NULL, 0);
+    font = LoadFontEx("russo_one_regular.ttf", 128, NULL, 0);
     SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);
     music = LoadMusicStream("theme.ogg");
     PlayMusicStream(music);
@@ -249,7 +254,11 @@ int main(void) {
         if (matchMode && (mode == PLAY || mode == PAUSE) && wcMissing(&party) >= 0) {
             BeginDrawing();
             ClearBackground(INK);
+            BeginMode2D((Camera2D){.offset = V(SCREEN_W / 2, SCREEN_H / 2),
+                                   .target = V(SCREEN_W / 2, SCREEN_H / 2),
+                                   .zoom = SCREEN_W / 800.f});
             wcReconnect(&party);
+            EndMode2D();
             EndDrawing();
             continue;
         }
@@ -301,7 +310,9 @@ int main(void) {
                 wcPartyReset(&party, 4);
             BeginDrawing();
             ClearBackground(INK);
+            beginLayout();
             joinScene();
+            EndMode2D();
             EndDrawing();
             continue;
         }
@@ -313,6 +324,7 @@ int main(void) {
 #endif
         BeginTextureMode(world);
         ClearBackground(INK);
+        beginLayout();
         render();
         for (int i = 0; i < 160; i++) {
             Spark *s = sparks + i;
@@ -325,9 +337,12 @@ int main(void) {
                 s->v = Vector2Scale(s->v, .94f);
             }
         }
+        EndMode2D();
         EndTextureMode();
         composite();
+        beginLayout();
         overlay();
+        EndMode2D();
         EndDrawing();
     }
     CloseAudioDevice();

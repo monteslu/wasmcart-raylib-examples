@@ -60,10 +60,10 @@ static void lightInit(void) {
     haloLoc = GetShaderLocation(optics, "halo");
     int style = STYLE;
     SetShaderValue(optics, GetShaderLocation(optics, "scene"), &style, SHADER_UNIFORM_INT);
-    world = LoadRenderTexture(800, 450);
+    world = LoadRenderTexture(SCREEN_W, SCREEN_H);
     SetTextureFilter(world.texture, TEXTURE_FILTER_BILINEAR);
     for (int i = 0; i < 2; i++) {
-        highlights[i] = LoadRenderTexture(200, 113);
+        highlights[i] = LoadRenderTexture(SCREEN_W / 4, SCREEN_H / 4);
         SetTextureFilter(highlights[i].texture, TEXTURE_FILTER_BILINEAR);
     }
 }
@@ -77,7 +77,7 @@ static void composite(void) {
         BeginTextureMode(highlights[i]);
         BeginShaderMode(blur);
         SetShaderValue(blur, deltaLoc, &delta, SHADER_UNIFORM_VEC2);
-        blit(i ? highlights[0].texture : world.texture, 200, 113);
+        blit(i ? highlights[0].texture : world.texture, SCREEN_W / 4, SCREEN_H / 4);
         EndShaderMode();
         EndTextureMode();
     }
@@ -88,7 +88,7 @@ static void composite(void) {
     SetShaderValueV(optics, wavesLoc, waves, SHADER_UNIFORM_VEC4, 4);
     SetShaderValueV(optics, huesLoc, hues, SHADER_UNIFORM_VEC4, 4);
     SetShaderValueTexture(optics, haloLoc, highlights[1].texture);
-    blit(world.texture, 800, 450);
+    blit(world.texture, SCREEN_W, SCREEN_H);
     EndShaderMode();
 }
 static void backdrop(void) {

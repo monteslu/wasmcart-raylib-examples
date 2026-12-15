@@ -59,9 +59,10 @@ try {
       const canvas = document.createElement("canvas");
       const [w, t] = {
         road: [640, 480],
+        rainbow: [800, 450],
         rink: [1280, 720],
         keyout: [490, 500],
-      }[name] || [800, 450];
+      }[name] || [1920, 1080];
       canvas.width = w;
       canvas.height = t;
       const gl = canvas.getContext("webgl2", {
