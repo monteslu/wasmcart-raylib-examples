@@ -1,3 +1,4 @@
+import { progress } from "./save.mjs";
 import { resolve } from "node:path";
 const { CartHost } = await import(
   resolve(
@@ -34,7 +35,7 @@ for (let g = 0; g < 36; g++) {
   }
 }
 for (let i = 0; i < 5; i++) frame(0);
-const bytes = Buffer.from(h.getSaveData());
-console.log("frames", count, "save", bytes.subarray(0, 18));
-assert.equal(bytes.readInt32LE(14), 180 * (1 + 2 + 3 + 4 + 5 * 32) + 2500);
-console.log("full clear, perfect chain");
+const save = progress(h);
+assert.equal(save.record, 180 * (1 + 2 + 3 + 4 + 5 * 32) + 2500);
+assert.equal(save.medals, 2);
+console.log("frames", count, "full clear, perfect chain", save);

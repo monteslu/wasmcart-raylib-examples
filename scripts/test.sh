@@ -9,3 +9,4 @@ done
 node scripts/browser.mjs
 node test/flight.mjs
 node test/gardens.mjs
+node test/dive.mjs

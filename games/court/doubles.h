@@ -38,7 +38,11 @@ static void doubles_step(void) {
         bool up = primary(i), smash = secondary(i);
         if (!human(i)) {
             float goal = orb.x + speed.x * 4 +
-                         fminf(65, 10 + hits * 7) * sinf(serveDrift * 50 + hits * 14 + i * 19);
+                         fminf(80, (difficulty == EASY     ? 43
+                                    : difficulty == EXPERT ? 3
+                                                           : 10) +
+                                       hits * 7) *
+                             sinf(serveDrift * 50 + hits * 14 + i * 19);
             if (sign < 0)
                 goal = 800 - goal;
             goal = i >= 2 ? Clamp(goal, 208, 364) : Clamp(goal, 36, 204);
@@ -46,7 +50,7 @@ static void doubles_step(void) {
                 goal = 800 - goal;
             dx = Clamp((goal - j->p.x) * .105f, -1, 1);
             up = fabsf(orb.x - j->p.x) < 49 && orb.y > 178 && speed.y > 2;
-            smash = up && i >= 2;
+            smash = up && i >= 2 && difficulty != EASY;
         }
         if (j->cool)
             j->cool--;
@@ -73,7 +77,7 @@ static void doubles_step(void) {
     for (int k = 29; k; k--)
         tail[k] = tail[k - 1];
     tail[0] = orb;
-    speed.y += .227f + fminf(.19f, .013f * hits);
+    speed.y += (difficulty == REMIX ? gravity(hits) : .227f) + fminf(.19f, .013f * hits);
     orb = Vector2Add(orb, speed);
     if (orb.x < 14 || orb.x > 786) {
         speed.x *= -1;
@@ -114,6 +118,8 @@ static void doubles_step(void) {
         // A normal backcourt hit sets up the teammate nearest the net.
         speed = V(s * (spike ? 8.4f : i < 2 ? 2.45f : 4.25f) + aim, spike ? -7.25f : -9.8f);
         orb.y = j.p.y - 40;
+        if (!spike && human(i))
+            speed = shot(speed, direction(i).y, i % 2, orb);
         power = spike ? 32 : 0;
         spray(orb, wcColor(i), spike ? 42 : 19);
         ping(spike ? 11 : 5);
@@ -126,7 +132,7 @@ static void doubles_step(void) {
         ping(10);
         spray(orb, wcColor(scorer), 53);
         if (points[scorer] == 7)
-            finish(scorer ? "P2 + P4 WIN" : "P1 + P3 WIN");
+            finish(scorer ? "P2 + P4 WIN" : "P1 + P3 WIN", human(scorer) || human(scorer + 2));
         else
             doubles_serve(scorer);
     }

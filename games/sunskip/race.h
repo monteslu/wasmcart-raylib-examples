@@ -2,12 +2,15 @@
 typedef struct {
     float x, y, z, bank, climb, gas;
     int gate, boost, hits, flash;
+    bool drafting, star;
 } Pilot;
 static Pilot pilots[4];
 static int screens, viewer[4], variant;
 static RenderTexture2D view[4];
 static Vector3 hoop(int k) {
-    return P(8 * sinf(k * .97f + variant * .1f) * fminf(k, 1), 6 + 3 * sinf(k * 1.56f), -40 - k * 35);
+    float sway = difficulty == REMIX ? 2 * sinf(tick * .037f + k) : 0;
+    return P(sway + 8 * sinf(k * .97f + variant * .1f) * fminf(k, 1), 6 + 3 * sinf(k * 1.56f),
+             -40 - k * 35);
 }
 static void race_reset(void) {
     screens = 0;
@@ -33,16 +36,31 @@ static void race_step(void) {
         return;
     }
     int winner = -1;
+    // Sample all wakes together so port order cannot give an extra frame of draft.
+    for (int i = 0; i < 4; i++) {
+        Pilot *p = &pilots[i];
+        p->drafting = false;
+        for (int j = 0; j < 4; j++) {
+            Pilot q = pilots[j];
+            float gap = q.z - p->z;
+            if (gap > 2 && gap < 23 && hypotf(q.x - p->x, q.y - p->y) < 3.1f)
+                p->drafting = true;
+        }
+    }
     for (int i = 0; i < 4; i++) {
         Pilot *p = pilots + i;
         Vector3 r = hoop(p->gate);
         Vector2 m = direction(i);
         bool boost = primary(i), brake = wcHeld(device(i), B, KEY_X);
         if (!human(i)) {
-            float drift = (4.45f + i * .39f) * sinf(variant * .08f + i * 45 + p->gate * 3.72f);
+            float drift = ((difficulty == EASY     ? 6.1f
+                            : difficulty == EXPERT ? 3.3f
+                                                   : 4.45f) +
+                           i * .39f) *
+                          sinf(variant * .08f + i * 45 + p->gate * 3.72f);
             m = V(Clamp((r.x + drift - p->x) * .22f, -.79f, .79f),
                   Clamp((p->y - r.y) * .18f, -.8f, .8f));
-            boost = p->gas >= 65;
+            boost = p->gas >= (difficulty == EXPERT ? 40 : 65);
         }
         if (p->flash)
             p->flash--;
@@ -54,7 +72,7 @@ static void race_step(void) {
             if (human(i))
                 ping(6);
         }
-        p->gas = fminf(100, p->gas + .045f);
+        p->gas = fminf(100, p->gas + (p->drafting ? .32f : .045f));
         p->bank = Lerp(p->bank, m.x, .22f);
         p->climb = Lerp(p->climb, -m.y, .19f);
         p->x = Clamp(p->x + .31f * p->bank, -17, 17);
@@ -62,7 +80,9 @@ static void race_step(void) {
         p->z += (.47f + .003f * p->gate) * (p->boost ? 1.77f : brake ? .6f : 1);
         if (p->z >= -r.z) {
             if (hypotf(r.x - p->x, r.y - p->y) < 3.9f) {
-                p->gas = fminf(100, p->gas + 24);
+                Vector3 target = bonus(r, p->gate);
+                p->star = golden(p->gate) && hypotf(p->x - target.x, p->y - target.y) < 1.04f;
+                p->gas = fminf(100, p->gas + (p->star ? 50 : 24));
                 p->hits++;
                 p->flash = 22;
                 if (human(i))
@@ -79,7 +99,7 @@ static void race_step(void) {
     if (winner >= 0) {
         static const char *w[] = {"P1 WINS", "P2 WINS", "P3 WINS", "P4 WINS"};
         score = pilots[winner].hits * 100 + fmaxf(0, 3000 - tick);
-        finish(w[winner]);
+        finish(w[winner], human(winner));
     }
 }
 static void aircraft(int k) {
@@ -106,10 +126,11 @@ static void prepareViews(void) {
         beginFlight(cam);
         for (int j = 0; j < 10; j++) {
             int k = (int)(p.z / 17) + j;
-            island((k % 2 ? -1 : 1) * (20 + k * 7 % 13), -k * 17, 4 + k % 4, k, j<6);
+            island((k % 2 ? -1 : 1) * (20 + k * 7 % 13), -k * 17, 4 + k % 4, k, j < 6);
         }
         for (int j = p.gate; j < 30 && j < p.gate + 5; j++) {
             Vector3 r = hoop(j);
+            coin(r, j);
             for (int k = 0; k < 20; k++) {
                 float a = k * PI / 10, b = a + PI / 10;
                 DrawCylinderEx(P(r.x + 4 * cosf(a), r.y + 4 * sinf(a), r.z),
@@ -136,7 +157,9 @@ static void prepareViews(void) {
         if (tick < 121)
             text(TextFormat("%d", 3 - (tick - 1) / 40), w / 2, h / 2 - 40, 48, WHITE);
         else if (p.flash)
-            text("+ FUEL", w / 2, 35, 18, INK);
+            text(p.star ? "STAR +50" : "+ FUEL", w / 2, 35, 18, INK);
+        else if (p.drafting)
+            text("DRAFT", w / 2, 35, 18, INK);
         DrawRectangleLinesEx((Rectangle){0, 0, w, h}, 2, wcColor(i));
         EndTextureMode();
     }

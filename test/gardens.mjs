@@ -1,3 +1,4 @@
+import { progress } from "./save.mjs";
 import { resolve } from "node:path";
 const { CartHost } = await import(
   resolve(
@@ -67,6 +68,18 @@ for (let stage = 0; stage < 12; stage++) {
   }
   for (let j = 0; j < 87; j++) frame(0);
 }
-const save = Buffer.from(h.getSaveData());
-console.log("frames", count, "score", save.readInt32LE(14));
-assert(save.readInt32LE(14) >= 1200);
+const save = progress(h);
+console.log("frames", count, save);
+assert(save.record >= 1200);
+assert.equal(save.garden, 11);
+assert.equal(save.stars, 4095);
+assert.equal(save.medals, 2);
+// Restart with the real packed save and select another garden.
+const restored = new CartHost();
+await restored.load("dist/moth.wasc", {
+  saveData: Buffer.from(h.getSaveData()),
+});
+restored.setFixedStep(1000 / 60);
+const tap = (b) => restored.runFrame([{ connected: true, buttons: b }]);
+for (const b of [0, 0, 2048, 0, 1, 0]) tap(b);
+assert.deepEqual(progress(restored), save);

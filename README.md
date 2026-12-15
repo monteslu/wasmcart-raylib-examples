@@ -12,12 +12,14 @@
 |---|---|---|
 | [![Flying through island gates](art/sunskip/screenshot-3.png)](games/sunskip.c) | **[Sunskip](games/sunskip.c)**<br>Slalom and split-screen Racing | 1–4 |
 | [![A four-player volley](art/court/screenshot-6.png)](games/court.c) | **[Comet Court](games/court.c)**<br>Singles and Doubles | 1–4 |
-| [![Banking glowing pearls](art/reef/screenshot-2.png)](games/reef.c) | **[Reef Raiders](games/reef.c)**<br>Treasure rush | 1–4 |
+| [![Banking glowing pearls](art/reef/screenshot-3.png)](games/reef.c) | **[Reef Raiders](games/reef.c)**<br>Treasure rush | 1–4 |
 | [![Evading an electric rail](art/circuit/screenshot-1.png)](games/circuit.c) | **[Circuit Panic](games/circuit.c)**<br>Survival | 1–4 |
 | [![Exploring the reef](art/brine/screenshot-2.png)](games/brine.c) | **[Brine & Brass](games/brine.c)**<br>Diving adventure | 1 |
 | [![Turning branches in a garden](art/moth/screenshot-2.png)](games/moth.c) | **[Mothlight](games/moth.c)**<br>Garden puzzles | 1 |
 
 ## Controls
+
+**Use Up or Down on the title or lobby screen to choose Easy, Arcade or Expert.** Arcade is the default. Complete the adventure or win a match with a human player to earn a medal and unlock Remix in that cartridge. Each mode and difficulty tracks its own best score and medal. Existing personal bests count toward Arcade. Start pauses play and shows a gameplay tip.
 
 Sunskip and Comet Court each ship as one cartridge. Use left or right on the title screen to select Slalom or Racing, Singles or Doubles. Each mode has its own music and record.
 
@@ -32,10 +34,14 @@ Sunskip and Comet Court each ship as one cartridge. Use left or right on the tit
 
 ### Sunskip
 
+Look for a gold star off to one side of every third ring, starting at gate two. Fly through it for extra fuel. It also pays 400 points in Slalom. Easy slows Slalom and makes CPU racers less accurate. Expert starts Slalom with three hull points and speeds up the course. Remix makes gates move in both modes.
+
 * **Slalom** — Steer through 36 rings. Up climbs. South boosts for double points and East slows the glider. Both consume fuel. Five consecutive hits repair a point of hull damage. The reticle turns mint when you are lined up.
-* **Racing** — Beat the other three gliders across 30 gates. Fly through a ring to refuel. Missing one costs distance. South spends 35 fuel on a boost. Hold East to brake. Each human has a camera. Two players share the screen in columns and three get a standings panel in the fourth quadrant. The results show rank and rings hit.
+* **Racing** — Beat the other three gliders across 30 gates. Fly through a ring to refuel. Missing one costs distance. Follow close behind another glider to refill your boost in its slipstream. Watch for DRAFT. South spends 35 fuel on a boost. Hold East to brake. Each human has a camera. Two players share the screen in columns and three get a standings panel in the fourth quadrant. The results show rank and rings hit.
 
 ### Comet Court
+
+Hold Up on contact to lob over a player guarding the net. Hold Down to drop the ball short against a deep defender. A smash takes priority over aiming. On Expert, the Singles CPU watches your position and chooses its return. Remix changes gravity every touch.
 
 * **Singles** — Choose South for a CPU match or Start for a local match on two controllers. Move left or right, jump with South and dash with East. Land the comet on the other half seven times. Player two can also use A/D to move, W to jump and S to dash. The score tracks Mint's points and rally bonuses.
 * **Doubles** — P1 and P3 play P2 and P4. Move left and right, jump with South and charge a smash with East. A backcourt touch sets up the front player. A teammate's return powers up the comet. Gravity builds during long rallies. First team to seven wins.
@@ -44,17 +50,25 @@ Sunskip and Comet Court each ship as one cartridge. Use left or right on the tit
 
 Bring pearls to the dock marked with your color and number. South dashes and East pulses nearby rivals to steal cargo. Dashing protects you briefly. Gold pearls count twice. The gold segments around your diver show your cargo. Six units weigh you down but pay a 30 gold bonus when banked together. Only banked gold counts after 60 seconds.
 
+Watch for the roaming crown six seconds into the match. Carry it back to your own dock for 50 gold, even with empty hands. A pulse steals the crown before ordinary pearls. Expert divers chase the carrier. Remix brings the crown back sooner and raises its value to 80 gold.
+
 ### Circuit Panic
 
 Dodge rails as the arena contracts. South jumps, East dashes, and a gold pickup shields you. Three hits eliminate you for the round. Survive longest or have the most health at lockdown. A tie replays the round. Win three rounds to take the match.
+
+Dash into a grounded rival to shove them toward a rail. Jump or dash to avoid getting pushed. The mint pause icon slows all rails and refreshes the collector’s jump and dash. Expert opponents hunt for shoves. In Remix each rail turns purple and sweeps back once after a warning.
 
 ### Brine & Brass
 
 Dive through five reefs. Press South for a burst of speed and East to stun the jellyfish. Return to the striped buoy to bank pearls and refill your tank. Delivering multiple pearls together earns a bonus. Running out of air costs a life and drops your unbanked cargo.
 
+A bubbling AIR vent refills a low tank and resets both abilities. It takes eight seconds to recharge. Bring the deep chest to the buoy for 750 points and an extra life, up to five. From reef three, watch for a ray crossing the dashed line. A jet or stun pulse protects you. Easy gives more air and fewer jellyfish. Expert cuts the air supply and adds a jellyfish. Remix mirrors the pearl layout and strengthens currents.
+
 ### Mothlight
 
 Connect all flowers to the red root in 12 gardens. Move the moth with the D-pad and press South to rotate a tile. Tap East to undo. Hold East to find a tile that differs from the generated solution. Any layout that connects the whole garden wins.
+
+Use Left and Right on the title screen to start at any unlocked garden for the chosen difficulty. Match or beat par without hints for a permanent perfect mark and 150 extra points. Easy starts with a 3 × 3 board. Expert starts at 6 × 6. Each difficulty has 12 layouts for 48 total. In Remix the tiles marked CCW rotate counterclockwise.
 
 ## 4 ports
 
@@ -103,6 +117,6 @@ Each original renders its world at 800 × 450. [bloom.fs](games/bloom.fs) isolat
 scripts/test.sh
 ```
 
-The [workflow](.github/workflows/carts.yml) builds every cart and uploads all ten binaries. Rule tests exercise win conditions and save calls with a stub host. Node drives the packed games through GLES, checks their manifests and audio, captures the title and three gameplay frames per mode and checks player two in Comet Court. Chromium runs separate WebGL2 startup and input checks. The four lobby modes run 12 simulated CPU matches each plus packed four-pad tests for joining, reconnecting, CPU substitution and restarting. The flight and garden scripts play through Sunskip and Mothlight via the Node host and inspect the resulting saves.
+The [workflow](.github/workflows/carts.yml) builds every cart and uploads all ten binaries. Rule tests exercise win conditions and save calls with a stub host. Node drives the packed games through GLES, checks their manifests and audio, captures the title and three gameplay frames per mode and checks player two in Comet Court. Chromium runs separate WebGL2 startup and input checks. The four lobby modes run 12 simulated CPU matches per difficulty each (192 matches) plus packed four-pad tests for joining, reconnecting, CPU substitution and restarting. The flight, dive and garden scripts play through Sunskip, Brine & Brass and Mothlight via the Node host and check saved scores and unlocks. The dive test replays the directional and sonar inputs from a native waypoint pilot against the packed cartridge.
 
 After testing, `python3 scripts/art.py` uses Pillow to package the captured frames and draw the originals’ artwork. To regenerate the original synthesized tracks and effects, use `python3 scripts/audio.py` with NumPy and FFmpeg installed. Rebuild to include updated assets.

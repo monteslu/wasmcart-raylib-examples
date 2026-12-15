@@ -36,6 +36,41 @@ static Music matchTheme;
 #endif
 #endif
 static int best, score, tick, age;
+enum { EASY, ARCADE, EXPERT, REMIX };
+static int difficulty = ARCADE, medals;
+static bool earned;
+static const char *tiers[] = {"EASY", "ARCADE", "EXPERT", "REMIX"};
+static const char *records[] = {"easy", "record", "expert", "remix"};
+#ifdef MODE_PICKER
+static const char *matchRecords[] = {"match-easy", "match-record", "match-expert", "match-remix"};
+#endif
+#ifdef MOTH_GAME
+static int firstGarden, unlocked, perfect;
+static const char *starsKey[] = {"stars-easy", "stars", "stars-expert", "stars-remix"};
+static const char *checkpoints[] = {"garden-easy", "garden", "garden-expert", "garden-remix"};
+#endif
+static int readNumber(const char *key) {
+    int bytes = 0, value = 0;
+    unsigned char *save = LoadFileData(key, &bytes);
+    if (save) {
+        if (bytes == sizeof value)
+            __builtin_memcpy(&value, save, sizeof value);
+        UnloadFileData(save);
+    }
+    return value;
+}
+static void readRecords(void) {
+    best = readNumber(records[difficulty]);
+#ifdef MODE_PICKER
+    matchBest = readNumber(matchRecords[difficulty]);
+#endif
+#ifdef MOTH_GAME
+    unlocked = Clamp(readNumber(checkpoints[difficulty]), 0, 11);
+    perfect = readNumber(starsKey[difficulty]);
+    firstGarden = 0;
+#endif
+}
+
 static enum { TITLE, PLAY, PAUSE, END } mode;
 static const char *result;
 static bool pressed(int button, int key) {
@@ -81,7 +116,7 @@ static void spray(Vector2 p, Color c, int count) {
     }
 }
 #include "scenery.h"
-static void finish(const char *reason) {
+static void finish(const char *reason, bool cleared) {
     mode = END;
     result = reason;
     age = 0;
@@ -89,13 +124,19 @@ static void finish(const char *reason) {
     if (matchMode) {
         if (score > matchBest) {
             matchBest = score;
-            SaveFileData("match-record", &matchBest, sizeof matchBest);
+            SaveFileData(matchRecords[difficulty], &matchBest, sizeof matchBest);
         }
     } else
 #endif
         if (score > best) {
         best = score;
-        SaveFileData("record", &best, sizeof best);
+        SaveFileData(records[difficulty], &best, sizeof best);
+    }
+    int badge = 1 << (difficulty + (matchMode ? 4 : 0));
+    earned = cleared && !(medals & badge);
+    if (earned) {
+        medals |= badge;
+        SaveFileData("medals", &medals, sizeof medals);
     }
     ping(4);
 }
@@ -133,19 +174,10 @@ int main(void) {
     SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);
     music = LoadMusicStream("theme.ogg");
     PlayMusicStream(music);
-    int bytes = 0;
-    unsigned char *save = LoadFileData("record", &bytes);
-    if (save && bytes == sizeof best)
-        best = *(int *)save;
-    if (save)
-        UnloadFileData(save);
+    medals = readNumber("medals") & 255;
+    readRecords();
 #ifdef MODE_PICKER
     matchTheme = LoadMusicStream("match.ogg");
-    save = LoadFileData("match-record", &bytes);
-    if (save && bytes == sizeof matchBest)
-        matchBest = *(int *)save;
-    if (save)
-        UnloadFileData(save);
 #endif
     short sample[6000];
     for (int i = 0; i < 12; i++) {
@@ -161,6 +193,22 @@ int main(void) {
 #endif
     reset();
     while (!WindowShouldClose()) {
+        if (mode == TITLE) {
+            int change = wcAnyPress(D, KEY_DOWN) - wcAnyPress(U, KEY_UP);
+            if (change) {
+                int count = medals ? 4 : 3;
+                difficulty = (difficulty + count + change) % count;
+                readRecords();
+                ping(4 + difficulty);
+            }
+#ifdef MOTH_GAME
+            int jump = pressed(R, KEY_RIGHT) - pressed(L, KEY_LEFT);
+            if (jump) {
+                firstGarden = (firstGarden + jump + unlocked + 1) % (unlocked + 1);
+                ping(3);
+            }
+#endif
+        }
 #ifdef MODE_PICKER
         UpdateMusicStream(matchMode ? matchTheme : music);
 #else

@@ -31,10 +31,10 @@ assert(manifest.controls.includes("a"));
 mkdirSync(".work/" + name + "-shots", { recursive: true });
 const multi = ["reef", "race", "doubles", "circuit"].includes(name);
 const frames = {
-  reef: [14, 75, 179, 272],
+  reef: [14, 75, 179, 410],
   race: [14, 139, 239, 350],
   doubles: [14, 73, 131, 237],
-  circuit: [14, 89, 179, 294],
+  circuit: [14, 89, 179, 225],
   road: [5, 260, 390, 510],
   rink: [5, 74, 105, 230],
   keyout: [5, 60, 208, 380],
@@ -84,7 +84,15 @@ function buttons(i) {
         }[i] || 0
       );
     case "brine":
-      return i < 90 ? 512 : i < 156 ? 2048 : i < 220 ? 512 : 1024;
+      return i === 133
+        ? 2
+        : i < 90
+          ? 512
+          : i < 156
+            ? 2048
+            : i < 220
+              ? 512
+              : 1024;
     case "moth":
       return i % 10 ? 0 : [1, 2048, 1, 512, 1, 1024, 1, 256][(i / 10) % 8];
     case "court":

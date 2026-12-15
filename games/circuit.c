@@ -1,6 +1,7 @@
+#define TIP "Dash into rivals to shove them. Jump to evade a shove."
 #define PARTY
 #define NAME "CIRCUIT PANIC"
-#define RULE "Jump rails. Grab gold shields. Survive three rounds to win."
+#define RULE "Jump rails or dash into rivals. First to win three rounds takes it."
 #define MOVE "Move"
 #define PRIMARY "Jump"
 #define SECONDARY "Dash"
@@ -10,18 +11,38 @@
 
 typedef struct {
     Vector2 p, v;
-    int life, jump, dash, inv, won;
+    int life, jump, dash, inv, won, pushed;
 } Node;
 typedef struct {
     float pos, speed;
     int warn;
-    bool vertical;
+    bool vertical, returning;
 } Rail;
 static Node nodes[4];
 static Rail rails[8];
 static int elapsed, breakTime, victor;
 static float inset;
-static bool charged;
+static bool charged, freeze;
+static int slow, roundNo;
+static Vector2 pickup;
+static bool airborne(Node n) { return n.jump > 32; }
+static void shove(int i) {
+    Node *a = &nodes[i];
+    if (a->dash <= 89 || airborne(*a))
+        return;
+    for (int j = 0; j < 4; j++) {
+        Node *b = &nodes[j];
+        if (i == j || !b->life || airborne(*b) || b->inv || b->pushed || b->dash > 89)
+            continue;
+        Vector2 delta = Vector2Subtract(b->p, a->p);
+        if (Vector2Length(delta) > 47 || Vector2DotProduct(delta, a->v) <= 0)
+            continue;
+        b->v = Vector2Scale(Vector2Normalize(delta), 11);
+        b->pushed = 10;
+        spray(b->p, wcColor(i), 18);
+        ping(7);
+    }
+}
 static void newRound(void) {
     for (int i = 0; i < 4; i++)
         nodes[i] = (Node){.p = V(i % 2 ? 608 : 192, i < 2 ? 152 : 318), .life = 3, .won = nodes[i].won};
@@ -29,11 +50,13 @@ static void newRound(void) {
         rails[i] = (Rail){0};
     inset = elapsed = breakTime = 0;
     charged = false;
+    slow = 0;
+    roundNo++;
 }
 static void reset(void) {
     for (int i = 0; i < 4; i++)
         nodes[i].won = 0;
-    score = 0;
+    score = roundNo = 0;
     newRound();
 }
 static void step(void) {
@@ -43,12 +66,17 @@ static void step(void) {
         return;
     }
     elapsed++;
+    if (slow)
+        slow--;
     inset = Clamp((elapsed - 300) * .064f, 0, 139);
     int interval = elapsed < 420 ? 106 : elapsed < 840 ? 78 : elapsed < 1200 ? 59 : 43;
+    interval += difficulty == EASY ? 22 : difficulty == EXPERT ? -7 : 0;
     if (elapsed % interval == 1) {
         for (int k = 0; k < 8; k++)
             if (!rails[k].speed) {
                 bool vert = GetRandomValue(0, 1), rev = GetRandomValue(0, 1);
+                if (difficulty == REMIX)
+                    vert = (elapsed / interval) % 2;
                 rails[k] = (Rail){rev ? (vert ? 800 : 450) : 0,
                                   (rev ? -1 : 1) * (4 + fminf(3, elapsed * .0021f)), 39, vert};
                 ping(2);
@@ -63,12 +91,24 @@ static void step(void) {
             r->warn--;
             continue;
         }
-        r->pos += r->speed;
-        if (r->pos < 0 || r->pos > (r->vertical ? 800 : 450))
-            r->speed = 0;
+        r->pos += r->speed * (slow ? .4f : 1);
+        if (r->pos < 0 || r->pos > (r->vertical ? 800 : 450)) {
+            if (difficulty == REMIX && !r->returning) {
+                r->pos = Clamp(r->pos, 0, r->vertical ? 800 : 450);
+                r->returning = true;
+                r->speed *= -1;
+                r->warn = 30;
+                ping(3);
+            } else
+                r->speed = 0;
+        }
     }
-    if (elapsed % 395 == 200)
+    if (elapsed % 395 == 200) {
         charged = true;
+        int wave = elapsed / 395 + roundNo - 1;
+        freeze = wave % 2;
+        pickup = V(400 + (wave % 3 - 1) * (145 - inset), 238 + ((wave / 2) % 3 - 1) * 36);
+    }
     int alive = 0;
     for (int i = 0; i < 4; i++) {
         Node *n = nodes + i;
@@ -78,16 +118,36 @@ static void step(void) {
         Vector2 move = direction(i);
         if (!human(i)) {
             move = V(sinf(elapsed * .026f + i * 2), cosf(elapsed * .034f + i * 3));
+            if (charged && difficulty != EASY)
+                move = Vector2Normalize(Vector2Subtract(pickup, n->p));
+            if (difficulty == EXPERT && !n->dash)
+                for (int j = 0; j < 4; j++) {
+                    Vector2 delta = Vector2Subtract(nodes[j].p, n->p);
+                    if (i != j && nodes[j].life && !airborne(nodes[j]) && Vector2Length(delta) < 87) {
+                        move = Vector2Normalize(delta);
+                        dash = true;
+                        break;
+                    }
+                }
             for (int k = 0; k < 8; k++) {
                 Rail r = rails[k];
                 if (!r.speed || r.warn)
                     continue;
-                float eta = ((r.vertical ? n->p.x : n->p.y) - r.pos) / r.speed;
-                if (eta > 0 && eta < 10 + i && elapsed % 7 == i) {
+                float eta = ((r.vertical ? n->p.x : n->p.y) - r.pos) / (r.speed * (slow ? .4f : 1));
+                if (eta > 0 && eta < 10 + i &&
+                    elapsed % (difficulty == EASY     ? 15
+                               : difficulty == EXPERT ? 5
+                                                      : 7) ==
+                        i) {
                     jump = true;
                     dash = n->jump > 0;
                 }
             }
+        }
+        if (n->pushed) {
+            n->pushed--;
+            move = V(0, 0);
+            jump = dash = false;
         }
         if (n->inv)
             n->inv--;
@@ -105,7 +165,8 @@ static void step(void) {
             ping(9);
             spray(n->p, wcColor(i), 19);
         }
-        n->v = Vector2Lerp(n->v, Vector2Scale(Vector2ClampValue(move, 0, 1), 4.4f), .17f);
+        n->v = n->pushed ? Vector2Scale(n->v, .94f)
+                         : Vector2Lerp(n->v, Vector2Scale(Vector2ClampValue(move, 0, 1), 4.4f), .17f);
         n->p = Vector2Add(n->p, n->v);
         n->p.x = Clamp(n->p.x, 44 + inset * 2, 756 - inset * 2);
         n->p.y = Clamp(n->p.y, 84 + inset, 395 - inset);
@@ -120,9 +181,12 @@ static void step(void) {
                 spray(n->p, wcColor(i), 32);
             }
         }
-        if (n->life && charged && Vector2Distance(n->p, V(400, 238)) < 30) {
+        if (n->life && charged && Vector2Distance(n->p, pickup) < 30) {
             charged = false;
-            n->inv = 152;
+            if (freeze)
+                slow = 144;
+            else
+                n->inv = 152;
             n->dash = n->jump = 0;
             ping(11);
             spray(n->p, SUN, 30);
@@ -132,6 +196,9 @@ static void step(void) {
             victor = i;
         }
     }
+    for (int i = 0; i < 4; i++)
+        if (nodes[i].life)
+            shove(i);
     if (alive <= 1 || elapsed >= 1800) {
         if (alive > 1) {
             int high = 0;
@@ -153,7 +220,7 @@ static void step(void) {
             ping(11);
             static const char *w[] = {"P1 WINS", "P2 WINS", "P3 WINS", "P4 WINS"};
             if (nodes[victor].won == 3)
-                finish(w[victor]);
+                finish(w[victor], human(victor));
         }
     }
 }
@@ -183,7 +250,7 @@ static void render(void) {
         Rail r = rails[i];
         if (!r.speed)
             continue;
-        Color c = r.vertical ? ROSE : SUN;
+        Color c = r.returning ? C(a780ff) : r.vertical ? ROSE : SUN;
         if (r.warn) {
             int n = (r.speed > 0 ? 1 : -1);
             for (int k = 0; k < 13; k++) {
@@ -216,10 +283,11 @@ static void render(void) {
         }
     }
     if (charged) {
-        glow(400, 238, 57, SUN);
-        DrawPoly(V(400, 238), 4, 19, tick * 2, SUN);
-        DrawPoly(V(400, 238), 4, 15, tick * 2, INK);
-        text("+", 400, 224, 24, SUN);
+        Color color = freeze ? SEA : SUN;
+        glow(pickup.x, pickup.y, 57, color);
+        DrawPoly(pickup, 4, 21, tick * 2, color);
+        DrawPoly(pickup, 4, 17, tick * 2, INK);
+        text(freeze ? "II" : "+", pickup.x, pickup.y - 12, 21, color);
     }
     EndScissorMode();
     DrawRectangleLinesEx((Rectangle){x, y, w, h}, 3, SEA);
@@ -260,8 +328,9 @@ static void render(void) {
         if (n.inv > 66)
             DrawRing(n.p, 28, 32, 0, 360, 30, SUN);
     }
-    text(breakTime ? (victor < 0 ? "DRAW" : TextFormat("P%d TAKES THE ROUND", victor + 1))
-                   : TextFormat("LOCKDOWN   /   %02d", (1859 - elapsed) / 60),
+    text(slow && !breakTime ? "SLOW TIME"
+         : breakTime        ? (victor < 0 ? "DRAW" : TextFormat("P%d TAKES THE ROUND", victor + 1))
+                            : TextFormat("LOCKDOWN   /   %02d", (1859 - elapsed) / 60),
          400, 419, 19, MILK);
 }
 

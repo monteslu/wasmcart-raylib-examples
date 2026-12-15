@@ -1,3 +1,4 @@
+#define TIP "Meet par without hints to earn a perfect garden."
 #define STYLE 5
 #define MOTH_GAME
 #define NAME "MOTHLIGHT"
@@ -12,6 +13,9 @@ enum { N = 49 };
 static int side, stage, root, cursor, cell[N], answer[N], lit[N], history[4096], moves, hold, hints,
     solved, lightCount;
 static unsigned seed;
+static int par;
+static bool reverseTile(int i) { return difficulty == REMIX && (i + stage) % 3 == 0; }
+
 static float bloomSize[N];
 static const int dx[] = {0, 1, 0, -1}, dy[] = {-1, 0, 1, 0};
 
@@ -20,6 +24,9 @@ static int neighbor(int k, int d) {
     return x < 0 || x >= side || y < 0 || y >= side ? -1 : y * side + x;
 }
 static int turn(int m) { return (m * 2 & 15) | (m >> 3); }
+static int rotateTile(int i, int m, bool undo) {
+    return (reverseTile(i) != undo) ? turn(turn(turn(m))) : turn(m);
+}
 static void illuminate(void) {
     int queue[N] = {root};
     for (int i = 0; i < side * side; i++)
@@ -42,10 +49,11 @@ static unsigned pick(int n) {
     return (seed >> 8) % n;
 }
 static void garden(void) {
-    side = 4 + stage / 3;
+    side = difficulty == EASY ? 3 + stage / 4 : difficulty == EXPERT ? 6 + stage / 6 : 4 + stage / 3;
+    par = 0;
     root = cursor = side / 2 * side + side / 2;
     moves = hold = hints = solved = 0;
-    seed = 1123 + stage * 813;
+    seed = 1123 + stage * 813 + (difficulty - ARCADE) * 9973u;
     for (int i = 0; i < N; i++)
         answer[i] = 0;
     // Grow one tree, then rotate individual tiles so each board has a solution.
@@ -63,11 +71,19 @@ static void garden(void) {
         cell[i] = answer[i];
         for (int j = pick(4); j; j--)
             cell[i] = turn(cell[i]);
+        for (int m = cell[i]; m != answer[i]; m = rotateTile(i, m, false))
+            par++;
+    }
+    // Ensure even the small boards need a turn before they can be completed.
+    if (!par) {
+        cell[0] = turn(cell[0]);
+        for (int m = cell[0]; m != answer[0]; m = rotateTile(0, m, false))
+            par++;
     }
     illuminate();
 }
 static void reset(void) {
-    stage = 0;
+    stage = firstGarden;
     garden();
 }
 static int size(void) { return 350 / side; }
@@ -81,7 +97,7 @@ static void step(void) {
     if (solved) {
         if (++solved == 82) {
             if (stage == 11)
-                finish("FULL BLOOM");
+                finish("FULL BLOOM", true);
             else {
                 stage++;
                 garden();
@@ -114,7 +130,7 @@ static void step(void) {
     } else {
         if (hold && hold < 32 && moves) {
             cursor = history[--moves];
-            cell[cursor] = turn(turn(turn(cell[cursor])));
+            cell[cursor] = rotateTile(cursor, cell[cursor], true);
             ping(3);
         }
         hold = 0;
@@ -125,7 +141,7 @@ static void step(void) {
             return;
         }
         history[moves++] = cursor;
-        cell[cursor] = turn(cell[cursor]);
+        cell[cursor] = rotateTile(cursor, cell[cursor], false);
         ping(5);
     }
     int old = lightCount;
@@ -136,6 +152,15 @@ static void step(void) {
     }
     if (lightCount == side * side) {
         solved = 1;
+        if (stage >= unlocked && stage < 11) {
+            unlocked = stage + 1;
+            SaveFileData(checkpoints[difficulty], &unlocked, sizeof unlocked);
+        }
+        if (moves <= par && !hints) {
+            perfect |= 1 << stage;
+            SaveFileData(starsKey[difficulty], &perfect, sizeof perfect);
+            score += 150;
+        }
         score += 100 + fmaxf(0, side * side * 6 - moves - 15 * hints);
         for (int i = 0; i < side * side; i++)
             spray(pos(i), SUN, 5);
@@ -195,6 +220,8 @@ static void render(void) {
             DrawCircleV(p, 4.8f, INK);
             DrawCircleV(p, 3.3f, active ? MILK : C(577587));
         }
+        if (reverseTile(i))
+            text("CCW", p.x - s * .28f, p.y - s * .4f, 10, ROSE);
         if (i == cursor) {
             DrawRectangleRoundedLinesEx((Rectangle){p.x - s / 2 + 3, p.y - s / 2 + 1, s - 6, s - 6},
                                         .34, 6, 3, SEA);
@@ -212,9 +239,11 @@ static void render(void) {
     }
     text(TextFormat("GARDEN  %02d / 12", stage + 1), 146, 16, 20, MILK);
     text(TextFormat("%d / %d   LIT", lightCount, side * side), 400, 16, 21, SUN);
-    text(TextFormat("TURNS   %d", moves), 664, 16, 20, MILK);
+    text(TextFormat("TURNS %d   PAR %d", moves, par), 664, 16, 20, MILK);
     if (solved || hold >= 32)
-        text(solved ? "GARDEN COMPLETE" : "TURN THIS TILE  /  HOLD AGAIN TO CHECK", 400, 418, 16, SEA);
+        text(solved ? (moves <= par && !hints ? "PERFECT   +150" : "GARDEN COMPLETE")
+                    : "TURN THIS TILE  /  HOLD AGAIN TO CHECK",
+             400, 418, 16, SEA);
     else {
         wcHint(280, 427, 26, WC_SOUTH, "", "Turn");
         wcHint(485, 427, 26, WC_EAST, "", "Undo / hold for hint");

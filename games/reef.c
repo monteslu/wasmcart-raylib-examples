@@ -1,6 +1,7 @@
+#define TIP "Snatch the crown and bring it home. A rival pulse can steal it."
 #define PARTY
 #define NAME "REEF RAIDERS"
-#define RULE "Bank pearls at your colored dock. Pulse nearby rivals to steal their cargo."
+#define RULE "Bank pearls and the gold crown at your dock. Pulse to steal."
 #define MOVE "Dive"
 #define PRIMARY "Dash"
 #define SECONDARY "Pulse"
@@ -13,6 +14,15 @@ typedef struct {
     int cargo, bank, dash, charge, stun;
 } Diver;
 static Diver divers[4];
+static int carrier, crownWait;
+static Vector2 crown;
+static int bounty(void) { return difficulty == REMIX ? 80 : 50; }
+static void spawnCrown(void) {
+    carrier = -1;
+    crown = V(400, 246);
+    spray(crown, SUN, 30);
+    ping(11);
+}
 static Vector2 gems[18];
 static int respawn[18], timeLeft, roundSeed;
 static Vector2 dock(int i) { return V(i % 2 ? 744 : 56, i < 2 ? 91 : 394); }
@@ -23,6 +33,8 @@ static void place(int k) {
 }
 static void reset(void) {
     score = 0;
+    carrier = -1;
+    crownWait = 360;
     timeLeft = 60 * 60;
     roundSeed = GetRandomValue(0, 314);
     for (int i = 0; i < 4; i++)
@@ -31,6 +43,10 @@ static void reset(void) {
         place(k);
 }
 static void step(void) {
+    if (crownWait > 0 && !--crownWait)
+        spawnCrown();
+    if (!crownWait && carrier < 0)
+        crown = V(400 + 107 * sinf(tick * .017f), 246 + 72 * cosf(tick * .023f));
     for (int k = 0; k < 18; k++)
         if (respawn[k] && !--respawn[k])
             place(k);
@@ -48,10 +64,22 @@ static void step(void) {
                         min = dist;
                     }
                 }
-            move = Vector2Scale(Vector2Normalize(Vector2Subtract(target, d->p)), .79f);
+            if (!crownWait && timeLeft > 180 && difficulty != EASY) {
+                if (carrier < 0 && (i % 2 || difficulty == EXPERT))
+                    target = crown;
+                else if (carrier >= 0 && carrier != i && !d->charge && difficulty == EXPERT)
+                    target = divers[carrier].p;
+            }
+            if (carrier == i)
+                target = home;
+            move = Vector2Scale(Vector2Normalize(Vector2Subtract(target, d->p)),
+                                difficulty == EASY     ? .61f
+                                : difficulty == EXPERT ? .95f
+                                                       : .79f);
             burst = Vector2Distance(d->p, target) > 170;
             for (int j = 0; j < 4; j++)
-                if (i != j && divers[j].cargo && Vector2Distance(d->p, divers[j].p) < 73)
+                if (i != j && (divers[j].cargo || carrier == j) &&
+                    Vector2Distance(d->p, divers[j].p) < 73)
                     pulse = true;
         }
         if (d->charge)
@@ -79,7 +107,11 @@ static void step(void) {
                     continue;
                 r->v = Vector2Scale(Vector2Normalize(Vector2Subtract(r->p, d->p)), 9);
                 r->stun = 20;
-                if (r->cargo > 0 && d->cargo < 6) {
+                if (carrier == j) {
+                    carrier = i;
+                    spray(d->p, SUN, 24);
+                    ping(10);
+                } else if (r->cargo > 0 && d->cargo < 6) {
                     r->cargo--;
                     d->cargo++;
                     spray(r->p, SUN, 18);
@@ -98,7 +130,17 @@ static void step(void) {
                 ping(d->cargo + 4);
                 spray(d->p, MILK, 10);
             }
-        if (d->cargo && Vector2Distance(d->p, home) < 43) {
+        if (!crownWait && carrier < 0 && Vector2Distance(crown, d->p) < 31) {
+            carrier = i;
+            ping(9);
+            spray(crown, SUN, 20);
+        }
+        if ((d->cargo || carrier == i) && Vector2Distance(d->p, home) < 43) {
+            if (carrier == i) {
+                d->bank += bounty();
+                carrier = -1;
+                crownWait = difficulty == REMIX ? 150 : 440;
+            }
             d->bank += d->cargo * 10 + (d->cargo == 6 ? 30 : 0);
             d->cargo = 0;
             spray(home, wcColor(i), 32);
@@ -114,7 +156,7 @@ static void step(void) {
         for (int i = 0; i < 4; i++)
             ties += divers[i].bank == score;
         static const char *win[] = {"P1 WINS", "P2 WINS", "P3 WINS", "P4 WINS"};
-        finish(ties > 1 ? "TIED HAUL" : win[winner]);
+        finish(ties > 1 ? "TIED HAUL" : win[winner], ties == 1 && human(winner));
     }
 }
 static void render(void) {
@@ -176,6 +218,25 @@ static void render(void) {
         text(d.stun ? "X" : TextFormat("%d", i + 1), x, y - 10, 15, MILK);
         for (int j = 0; j < d.cargo; j++)
             DrawCircle(x + 7 * j - (d.cargo - 1) * 3.5f, y - 25, 3, SUN);
+    }
+    if (crownWait > 0 && crownWait <= 120 && timeLeft > crownWait) {
+        pill(317, 60, 166, 25, INK);
+        text(TextFormat("CROWN IN %d", (crownWait + 59) / 60), 400, 63, 17, SUN);
+    }
+    if (!crownWait) {
+        Vector2 pos = carrier < 0 ? crown : Vector2Add(divers[carrier].p, V(0, -36));
+        pos.y = fmaxf(69, pos.y);
+        glow(pos.x, pos.y, 47, SUN);
+        for (int i = -1; i <= 1; i++) {
+            Vector2 peak = V(pos.x + i * 13, pos.y - 12 + abs(i) * 5);
+            line(peak, V(pos.x + i * 7, pos.y + 6), 6, SUN);
+            DrawCircleV(peak, 3, MILK);
+        }
+        line(V(pos.x - 11, pos.y + 6), V(pos.x + 11, pos.y + 6), 5, SUN);
+        if (carrier < 0) {
+            pill(pos.x - 25, pos.y + 12, 50, 19, INK);
+            text(TextFormat("+%d", bounty()), pos.x, pos.y + 13, 15, SUN);
+        }
     }
     text(TextFormat("%02d", (timeLeft + 59) / 60), 400, 12, 28, timeLeft < 600 ? ROSE : MILK);
 }

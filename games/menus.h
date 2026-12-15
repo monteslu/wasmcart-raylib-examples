@@ -21,6 +21,11 @@ static void marquee(const char *title, int y, int maximum) {
     text(title, 400, y + 1, px, accent());
     text(title, 400, y - 1, px, WHITE);
 }
+static void difficultyBar(int y, bool multiplayer) {
+    int badge = 1 << (difficulty + (multiplayer ? 4 : 0));
+    const char *suffix = (medals & badge) ? "CLEARED" : medals ? "REMIX OPEN" : "WIN TO UNLOCK REMIX";
+    label(TextFormat("UP / DOWN    %s     |     %s", tiers[difficulty], suffix), 400, y, 640, 16, MILK);
+}
 static void controlBar(int y) {
     panel(66, y - 24, 668, 49, accent());
     controls(y);
@@ -45,6 +50,7 @@ static void joinScene(void) {
     marquee(NAME, 13, 697);
     label(RULE, 400, 87, 735, 19, MILK);
 #endif
+    difficultyBar(107, true);
     for (int i = 0; i < 4; i++) {
         int x = 130 + i * 180, d = device(i);
         Color c = wcColor(i);
@@ -111,10 +117,17 @@ static void overlay(void) {
             wcHint(400, 351, 32, WC_SOUTH, "", PROMPT);
 #endif
         }
+        difficultyBar(377, matchSelected);
         text(TextFormat("BEST   %06d", matchSelected ? matchBest : best), 400, 403, 16, accent());
 #else
         panel(98, 130, 604, 41, accent());
         label(RULE, 400, 140, 575, 20, accent());
+        difficultyBar(178, false);
+#ifdef MOTH_GAME
+        text(TextFormat("<   START GARDEN   %02d / %02d   >    %s", firstGarden + 1, unlocked + 1,
+                        perfect & (1 << firstGarden) ? "PERFECT" : ""),
+             400, 201, 16, SEA);
+#endif
         panel(66, 226, 668, 100, accent());
         controls(253);
         wcHint(185, 297, 23, WC_KEY, "Arrows", MOVE);
@@ -132,6 +145,7 @@ static void overlay(void) {
         panel(83, 92, 634, 266, accent());
         marquee(mode == PAUSE ? "PAUSED" : result, 121, 584);
         if (mode == PAUSE) {
+            label(TIP, 400, 193, 594, 17, accent());
             wcHint(282, 232, 32, WC_SOUTH, "", "Resume");
             wcHint(518, 232, 32, WC_EAST, "", "Title");
             wcHint(282, 293, 25, WC_KEY, "Space", "Resume");
@@ -143,6 +157,9 @@ static void overlay(void) {
             else
 #endif
                 text(TextFormat("SCORE   %d       BEST   %d", score, best), 400, 210, 21, accent());
+            if (earned)
+                text(difficulty == REMIX ? "REMIX CLEARED" : "MEDAL EARNED   /   REMIX OPEN", 400, 267,
+                     15, SUN);
             wcHint(270, 303, 28, WC_SOUTH, "", "Rematch");
             wcHint(525, 303, 28, WC_EAST, "", "Title");
         }

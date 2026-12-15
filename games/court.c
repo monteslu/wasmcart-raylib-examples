@@ -1,3 +1,4 @@
+#define TIP "Hold down for a drop shot or up for a high lob on contact."
 #define PARTY
 #define MODE_PICKER
 #define SOLO_LABEL "SINGLES"
@@ -6,7 +7,7 @@
 #define STYLE 3
 #define COURT_GAME
 #define NAME "COMET COURT"
-#define RULE "Drop the comet on their half. First to seven."
+#define RULE "First to seven. Hold up to lob or down to drop on contact."
 #define MOVE "Run"
 #define PRIMARY "Jump"
 #define SECONDARY (matchMode ? "Smash" : "Power dash")
@@ -14,10 +15,28 @@
 #include "arcade.h"
 #include "skyline.h"
 
+// Negative input lobs over the defense. A drop falls just beyond the net.
+// Low contacts retain a high enough arc to clear it.
+static Vector2 shot(Vector2 normal, float aim, int side, Vector2 at) {
+    int sign = side ? -1 : 1;
+    if (aim < -.5f)
+        return V(sign * 4.45f, -11.9f);
+    if (aim > .5f) {
+        float dist = fabsf(at.x - 400);
+        return V(sign * Clamp((dist + 80) / 58, 2.4f, 8), at.y < 230 ? -3.2f : -8.1f);
+    }
+    return normal;
+}
+static float gravity(int contacts) {
+    if (difficulty == REMIX)
+        return .18f + .048f * (contacts % 4);
+    return .219f + fminf(.065f, contacts * .004f);
+}
 #include "court/doubles.h"
 typedef struct {
     Vector2 p, v;
     int points, cool;
+    float aim;
 } Runner;
 static Runner side[2];
 static Vector2 ball, v, trail[18];
@@ -28,6 +47,7 @@ static void serve(int i) {
         side[j].p = V(183 + 434 * j, 358);
         side[j].v = V(0, 0);
         side[j].cool = 0;
+        side[j].aim = 0;
     }
     ball = V(side[i].p.x, 119);
     for (int k = 0; k < 18; k++)
@@ -55,10 +75,14 @@ static void run(int i) {
     bool jump, dash;
     float dir;
     if (!i) {
+        r->aim = axis(1);
         dir = axis(0);
         jump = pressed(A, KEY_SPACE);
         dash = pressed(B, KEY_X);
     } else if (duo) {
+        r->aim = IsGamepadButtonDown(1, D)   ? 1
+                 : IsGamepadButtonDown(1, U) ? -1
+                                             : GetGamepadAxisMovement(1, 1);
         dir = (IsGamepadButtonDown(1, R) || IsKeyDown(KEY_D)) -
               (IsGamepadButtonDown(1, L) || IsKeyDown(KEY_A));
         if (!dir)
@@ -66,11 +90,17 @@ static void run(int i) {
         jump = IsGamepadButtonPressed(1, A) || IsKeyPressed(KEY_W);
         dash = IsGamepadButtonPressed(1, B) || IsKeyPressed(KEY_S);
     } else {
-        float target = ball.x > 392 ? ball.x + v.x * 6 + 14 : 590;
+        float lead = difficulty == EXPERT ? 10 : 6;
+        float target = ball.x > 392 ? ball.x + v.x * lead + 14 : 590;
+        if (difficulty == EASY)
+            target += 42 * sinf(tick * .044f);
+        r->aim = difficulty == EXPERT ? (side[0].p.x < 125 ? 1 : side[0].p.x > 285 ? -1 : 0) : 0;
         dir = Clamp((target - r->p.x) * .09f, -1, 1);
         jump = ball.x > 410 && fabsf(ball.x - r->p.x) < 70 && ball.y > 168 && v.y > 1;
-        dash = ball.x > 485 && fabsf(target - r->p.x) > 105 && ball.y > 190;
+        dash = difficulty != EASY && ball.x > 485 && fabsf(target - r->p.x) > 105 && ball.y > 190;
     }
+    if (i && !duo)
+        dir *= difficulty == EASY ? .68f : difficulty == EXPERT ? 1.17f : 1;
     if (r->cool)
         r->cool--;
     if (jump && r->p.y >= 358) {
@@ -107,7 +137,7 @@ static void step(void) {
     for (int i = 17; i > 0; i--)
         trail[i] = trail[i - 1];
     trail[0] = ball;
-    v.y += .219f;
+    v.y += gravity(rally);
     ball = Vector2Add(ball, v);
     if (ball.x < 16 || ball.x > 784) {
         ball.x = Clamp(ball.x, 16, 784);
@@ -143,6 +173,8 @@ static void step(void) {
         v.y = smash ? -6.8f : -9.45f + .08f * r.v.y;
         if (fabsf(v.x) < 2)
             v.x = i ? -3 : 3;
+        if (!smash)
+            v = shot(v, r.aim, i, ball);
         last = i;
         rally++;
         ping(4 + rally % 8);
@@ -156,7 +188,7 @@ static void step(void) {
         spray(ball, SUN, 53);
         ping(11);
         if (side[goal].points == 7)
-            finish(goal ? (duo ? "PINK WINS" : "CPU WINS") : "MINT WINS");
+            finish(goal ? (duo ? "PINK WINS" : "CPU WINS") : "MINT WINS", duo || !goal);
         else
             serve(goal);
     }

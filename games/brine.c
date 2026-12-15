@@ -1,3 +1,4 @@
+#define TIP "Blue vents refill air. Bank the relic for a bonus and an extra life."
 #define STYLE 1
 #define NAME "BRINE & BRASS"
 #define RULE "Collect pearls and return to the striped buoy."
@@ -14,21 +15,38 @@ static Rectangle shelf[] = {{0, 176, 239, 29},
                             {130, 339, 158, 24},
                             {511, 343, 143, 23}};
 static int air, tank, level, jet, sonar, hurt, cargo, bank, lives, face, notice;
+static int relic, ventCool;
+static Vector2 vent(void) { return V(level % 2 ? 72 : 728, 256); }
+static Vector2 treasure(void) { return V(level % 2 ? 524 : 276, 396); }
+static int jellies(void) { return 3 + level + (difficulty == EXPERT) - (difficulty == EASY); }
+// A ray crosses the deep channel after the warning. Sonar or jetting
+// through the pass protects the sub, just as it does against jellyfish.
+static int rayPhase(void) { return tick % 375; }
+static Vector2 rayPos(void) {
+    float x = (rayPhase() - 60) * 5 - 45;
+    return V((tick / 375) % 2 ? 800 - x : x, 307);
+}
+static bool rayActive(void) { return level >= 2 && rayPhase() >= 60 && rayPhase() < 239; }
 static bool found[10], deposited[10];
 static int goal(void) { return 4 + level; }
 static Vector2 jelly(int i) {
-    float t = tick * (.014f + .002f * level);
+    float t = tick * (.014f + .002f * level) *
+              (difficulty == EASY     ? .7f
+               : difficulty == EXPERT ? 1.22f
+                                      : 1);
     return V(100 + i * 100 + 80 * sinf(t + i * 1.9f), 133 + i % 3 * 100 + 42 * cosf(1.4f * t + i * 2));
 }
 static void launch(void) {
     boat = V(400, 80);
     vel = V(0, 0);
     face = 1;
-    air = tank = 1450 + level * 120;
+    air = tank = (difficulty == EASY ? 2050 : difficulty == EXPERT ? 1080 : 1450) + level * 120;
+    if (relic == 1)
+        relic = 0;
     jet = sonar = hurt = cargo = 0;
 }
 static void reef(void) {
-    bank = 0;
+    bank = relic = ventCool = 0;
     launch();
     shelf[0].width = 239 + level * 19;
     shelf[1].x = 547 - level * 18;
@@ -39,7 +57,7 @@ static void reef(void) {
     for (int i = 0; i < 10; i++) {
         found[i] = deposited[i] = false;
         pearl[i] = V(61 + 75 * i, i == 4 ? 198 : i % 3 == 0 ? 392 : i % 3 == 1 ? 131 : 304);
-        if (level % 2)
+        if ((level % 2) != (difficulty == REMIX))
             pearl[i].x = 800 - pearl[i].x;
     }
 }
@@ -49,6 +67,20 @@ static void reset(void) {
     reef();
 }
 static void step(void) {
+    if (ventCool)
+        ventCool--;
+    if (!ventCool && air < tank * .76f && Vector2Distance(boat, vent()) < 32) {
+        ventCool = 480;
+        air = fminf(tank, air + tank * .46f);
+        jet = sonar = 0;
+        spray(boat, SEA, 28);
+        ping(9);
+    }
+    if (!relic && Vector2Distance(boat, treasure()) < 26) {
+        relic = 1;
+        ping(11);
+        spray(boat, SUN, 30);
+    }
     if (jet)
         jet--;
     if (sonar)
@@ -71,8 +103,9 @@ static void step(void) {
         pulse = boat;
         ping(10);
     }
-    vel =
-        Vector2Add(Vector2Scale(vel, .905f), V(.31f * x + .05f * sinf(tick * .025f) * level, .31f * y));
+    vel = Vector2Add(
+        Vector2Scale(vel, .905f),
+        V(.31f * x + (difficulty == REMIX ? .22f : .05f * level) * sinf(tick * .025f), .31f * y));
     for (int i = 0; i < 2; i++) {
         Vector2 trial =
             i ? V(boat.x, Clamp(boat.y + vel.y, 76, 407)) : V(Clamp(boat.x + vel.x, 19, 781), boat.y);
@@ -94,10 +127,12 @@ static void step(void) {
             spray(pearl[i], SUN, 18);
             ping(cargo + 3);
         }
-    for (int i = 0; i < 3 + level; i++)
-        if (!hurt && sonar < 162 && jet < 59 && Vector2Distance(boat, jelly(i)) < 31) {
+    for (int i = -1; i < jellies(); i++)
+        if (!hurt && sonar < 162 && jet < 59 &&
+            (i < 0 ? rayActive() && Vector2Distance(boat, rayPos()) < 34
+                   : Vector2Distance(boat, jelly(i)) < 31)) {
             hurt = 90;
-            air -= 230;
+            air -= difficulty == EASY ? 125 : 230;
             vel.y = -5;
             ping(0);
             spray(boat, ROSE, 28);
@@ -105,6 +140,13 @@ static void step(void) {
     air--;
     if (boat.y < 96 && fabsf(boat.x - 400) < 53) {
         air = tank;
+        if (relic == 1) {
+            relic = 2;
+            score += 750;
+            lives = fminf(5, lives + 1);
+            spray(boat, SUN, 48);
+            ping(11);
+        }
         if (cargo) {
             for (int i = 0; i < 10; i++)
                 deposited[i] = found[i];
@@ -115,7 +157,7 @@ static void step(void) {
             if (bank >= goal()) {
                 if (level == 4) {
                     score += 500 * lives;
-                    finish("REEF RESTORED");
+                    finish("REEF RESTORED", true);
                     return;
                 }
                 level++;
@@ -127,7 +169,7 @@ static void step(void) {
     if (air <= 0) {
         ping(1);
         if (!--lives) {
-            finish("OUT OF AIR");
+            finish("OUT OF AIR", false);
             return;
         }
         // Keep banked pearls and restore the unbanked cargo to the reef.
@@ -144,6 +186,22 @@ static void render(void) {
     Color tint[] = {SEA, C(647bf9), C(b551d3), C(ff654c), C(292785)};
     if (level)
         DrawRectangle(0, 0, 800, 450, Fade(tint[level], .18f));
+    Vector2 ventPos = vent(), chest = treasure();
+    if (!ventCool) {
+        glow(ventPos.x, ventPos.y, 46, SEA);
+        for (int j = 0; j < 10; j++)
+            DrawCircleLines(ventPos.x + 10 * sinf(t * 3 + j),
+                            ventPos.y + 15 - fmodf(t * 28 + j * 7, 55), 2 + j % 4, SEA);
+    }
+    pill(ventPos.x - 20, ventPos.y - 8, 40, 19, INK);
+    text(ventCool ? TextFormat("%d", 1 + ventCool / 60) : "AIR", ventPos.x, ventPos.y - 7, 15,
+         ventCool ? GRAY : SEA);
+    if (!relic) {
+        glow(chest.x, chest.y, 34, SUN);
+        pill(chest.x - 17, chest.y - 12, 34, 24, C(9b442f));
+        line(V(chest.x - 17, chest.y), V(chest.x + 17, chest.y), 4, SUN);
+        star(chest.x, chest.y, 8, WHITE);
+    }
     if (hurt)
         DrawRectangleGradientV(0, 0, 800, 450, Fade(ROSE, hurt / 360.f), Fade(ROSE, 0));
     for (int i = 0; i < 6; i++) {
@@ -171,7 +229,27 @@ static void render(void) {
             DrawCircle(x - 2, y - 2, 6, MILK);
             DrawCircle(x - 4, y - 4, 3, WHITE);
         }
-    for (int i = 0; i < 3 + level; i++) {
+    if (level >= 2 && rayPhase() < 60) {
+        for (int x = 16; x < 800; x += 32)
+            line(V(x, 307), V(x + 14, 307), 2, Fade(ROSE, .6f));
+        pill(340, 294, 120, 24, INK);
+        text((tick / 375) % 2 ? "<<< RAY" : "RAY >>>", 400, 296, 18, ROSE);
+    }
+    if (rayActive()) {
+        Vector2 p = rayPos();
+        int dir = tick / 375 % 2 ? -1 : 1;
+        Color c = sonar >= 162 ? SEA : ROSE;
+        glow(p.x, p.y, 46, c);
+        for (int j = -1; j <= 1; j += 2) {
+            Vector2 wing = V(p.x - dir * 13, p.y + j * (20 + 6 * sinf(tick * .19f)));
+            line(p, wing, 12, C(663669));
+            line(wing, V(p.x + dir * 14, p.y), 3, c);
+        }
+        line(p, V(p.x - dir * 44, p.y + 6 * sinf(tick * .25f)), 3, c);
+        enamel(p.x, p.y, 18, 10, c);
+        DrawCircle(p.x + dir * 11, p.y - 3, 3, INK);
+    }
+    for (int i = 0; i < jellies(); i++) {
         Vector2 p = jelly(i);
         Color c = sonar >= 162 ? SEA : ROSE;
         glow(p.x, p.y, 42, c);
@@ -226,6 +304,7 @@ static void render(void) {
     wcHint(707, 435, 22, WC_EAST, "", sonar ? "Pulse ..." : "Pulse");
     text(notice                   ? "TANK UPGRADED"
          : air < 350              ? "LOW AIR  /  SURFACE"
+         : relic == 1             ? "RELIC   /   RETURN TO BUOY"
          : cargo + bank >= goal() ? "RETURN TO BUOY"
                                   : "",
          400, 426, 16, SUN);
