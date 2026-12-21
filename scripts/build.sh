@@ -28,7 +28,7 @@ for NAME; do
     circuit) TITLE='Circuit Panic'; DESCRIPTION='Pilot a hovercraft, reverse live rails and shove rivals into the current.'; PLAYERS=4;;
     hydro) TITLE='Hydro Rush'; DESCRIPTION='Carve through tropical swells, race through the gates and boost for the finish.';;
     neon) TITLE='Neon Pursuit'; DESCRIPTION='Rob vaults, intercept a drone or steal evidence and decide who gets it in Port Coral.';;
-    wildwood) TITLE='Wildwood'; DESCRIPTION='Rescue four friends and call on their powers to break the curse on Alder.';;
+    wildwood) TITLE='Wildwood'; DESCRIPTION='Play as a fox, hare, badger, owl and fawn to break the curse on Alder.';;
     crystal) TITLE='Crystal Depths'; DESCRIPTION='Wade through drowned ruins, solve shrines and face the vault hydra.';;
     starbreaker) TITLE='Starbreaker'; DESCRIPTION='Fly freely between towers, hunt three squadrons and board the flagship to destroy its reactor.';;
     ironworks) TITLE='Ironworks'; DESCRIPTION='Demolish the foundry with a magnetic cannon and break the rotor core.';;
@@ -55,7 +55,7 @@ for NAME; do
           if [[ -f "$shader" ]]; then cp "$shader" "$ASSET_DIR/"; fi
         done;;
     esac
-    if [[ $NAME == wildwood ]]; then controls=dpad,left_stick,right_stick,a,b,x,y,start; fi
+    if [[ $NAME == wildwood ]]; then controls=dpad,left_stick,right_stick,a,b,x,y,l,start; fi
     if [[ $NAME == starbreaker ]]; then controls=dpad,left_stick,right_stick,a,b,x,y,l,r,start; fi
     if [[ $NAME == neon ]]; then
       controls=dpad,left_stick,right_stick,a,b,x,y,l,r,start

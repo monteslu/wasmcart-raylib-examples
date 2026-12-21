@@ -172,9 +172,9 @@ static void titleForest(float time, Camera3D cam) {
 }
 static void fox(float x, float y, float z, float t) {
     float vx = 0;
-    Color fur = invul && tick % 10 < 4 ? ROSE : Fade(C(e9d5ca), .63f);
+    Color fur = leader < 0 && invul && tick % 10 < 4 ? ROSE : Fade(C(e9d5ca), .63f);
     Color dark = C(3c2934);
-    float leap = height > .08f ? .8f : sinf(t);
+    float leap = y > .08f ? .8f : sinf(t);
     y += .073f * fabsf(leap);
     Vector3 hip = P(x, y + .52f, z + .19f), head = P(x + vx, y + .75f, z - .52f);
     rod(hip, head, .31f, .24f, 9, fur);
@@ -204,7 +204,8 @@ static void fox(float x, float y, float z, float t) {
     rod(head, muzzle, .22f, .074f, 9, fur);
     stone(muzzle, .067f, dark);
     Vector3 scarf = P(head.x, head.y - .10f, head.z + .185f);
-    rod(scarf, Vector3Add(scarf, P(0, .155f, 0)), .374f, .343f, 12, C(eb272c));
+    if (leader < 0)
+        rod(scarf, Vector3Add(scarf, P(0, .155f, 0)), .374f, .343f, 12, C(eb272c));
     Vector3 last = scarf, a = hip;
     for (int k = 1; k <= 10; k++) {
         float q = k * .10f;
@@ -224,7 +225,8 @@ static void fox(float x, float y, float z, float t) {
         a = b;
         Vector3 c = P(scarf.x + .20f + q * (.64f + .16f * sinf(t * .46f + q * 4)),
                       scarf.y + q * (.28f + .21f * sinf(q * 8 + t * .68f)), scarf.z + q * 1.35f);
-        rod(last, c, .075f, .063f, 4, k == 9 ? SUN : C(ff2738));
+        if (leader < 0)
+            rod(last, c, .075f, .063f, 4, k == 9 ? SUN : C(ff2738));
         last = c;
     }
 }
@@ -426,15 +428,24 @@ static void undergrowth(Camera3D cam, float t) {
             float h = .13f + .51f * rand01(k + 44);
             if (lane(v) < 2 || fabsf(fabsf(v.x) - fabsf(v.y)) < 2)
                 h *= .31f;
-            if (v.x * v.y < 0 && fabsf(v.x) > 9 && fabsf(v.y) > 9 && fabsf(v.x) < 27 &&
-                fabsf(v.y) < 27)
-                h *= .31f;
-            for (int j = -2; j <= 2; j++) {
+            float dx = (fabsf(v.x) - 18) * .92f, dz = (fabsf(v.y) - 18) * 1.22f;
+            if (v.x * v.y < 0 && dx * dx + dz * dz < 81)
+                continue;
+            int blades = 2 + (int)(5 * rand01(k + 82));
+            Color grass = ColorLerp(C(358758), C(bdc535), rand01(k + 35));
+            for (int j = 0; j < blades; j++) {
+                unsigned seed = k * 57 + j * 7;
+                float a = rand01(seed + 1) * 2 * PI;
+                float r = .03f + h * rand01(seed + 2) * .67f;
+                float width = .02f + h * .14f * rand01(seed + 3);
+                float reach = h * (.36f + .78f * rand01(seed + 4));
                 Vector3 b = xyz(v, 0);
-                b.z += j * .04f;
-                DrawTriangle3D(Vector3Add(b, P(-.12f, 0, 0)), Vector3Add(b, P(.12f, 0, 0)),
-                               Vector3Add(b, P(j * .19f, h * (1 - j * j * .13f), -.07f)),
-                               wind(C(83b934)));
+                b.x += r * .36f * cosf(a);
+                b.z += r * .36f * sinf(a);
+                Vector3 side = P(width * cosf(a + .82f), 0, width * sinf(a + .82f));
+                Vector3 tip = P(r * cosf(a) + .04f * sinf(t * 2 + v.x), reach, r * sinf(a));
+                DrawTriangle3D(Vector3Subtract(b, side), Vector3Add(b, side), Vector3Add(b, tip),
+                               wind(grass));
             }
             if (h > .29f && rand01(k + 85) > .53f)
                 stone(xyz(v, h), .086f, wind(k % 2 ? MILK : C(ff8082)));
@@ -453,8 +464,11 @@ static void undergrowth(Camera3D cam, float t) {
         x -= 32 * floorf((x - den.x + 16) / 32);
         z -= 32 * floorf((z - den.y + 16) / 32);
         float y = fmodf(t * .56f + 6 * rand01(i + 81), 6);
-        stone(P(x + .53f * sinf(t + i), y, z), .017f + .037f * rand01(i + 53),
-              Fade(i % 3 ? SUN : MILK, .54f));
+        Vector3 mote = P(x + .53f * sinf(t + i), y, z);
+        float fade = Clamp((Vector3Distance(mote, cam.position) - 1.2f) * .6f, 0, 1);
+        if (fade > 0)
+            stone(mote, fade * (.017f + .037f * rand01(i + 53)),
+                  Fade(i % 3 ? SUN : MILK, .54f));
     }
 }
 static void moonGate(Vector2 p, float t) {
@@ -476,6 +490,8 @@ static void moonGate(Vector2 p, float t) {
 static void friendShape(int id, Vector2 p, float t) {
     float run = freed[id] ? Clamp(Vector2Length(speed) * 6, 0, 1) : 0;
     float hop = cast && spell == id ? .64f * sinf(cast * PI / 28) : 0;
+    if (id == leader)
+        hop = height;
     float gait = clockRun + 1.37f * id;
     float y = (float[]){.33f, .31f, 1.09f, .56f}[id] + hop + .035f * sinf(t * 4 + id);
     y += id == 2 ? .126f * sinf(t * 6) : run * (id == 0 ? .21f : .08f) * fabsf(sinf(gait));
@@ -484,17 +500,48 @@ static void friendShape(int id, Vector2 p, float t) {
     orient(p, freed[id] ? heading + Clamp(arrival / 44.f, 0, 1) * PI : PI);
     Vector3 head = P(0, y + (id == 3 ? .53f : .35f), id == 2 ? -.09f : -.35f);
     Vector3 rump = P(0, y, id == 3 ? .31f : .17f);
+    if (id == leader) {
+        Vector3 neck = Vector3Add(head, P(0, -.21f, .07f));
+        Color silk = invul && tick % 10 < 4 ? MILK : C(ff2738);
+        rod(neck, Vector3Add(neck, P(0, .143f, 0)), .32f, .305f, 12, silk);
+        Vector3 last = neck;
+        for (int j = 1; j <= 14; j++) {
+            float u = j / 14.f;
+            Vector3 tail = Vector3Add(neck, P(.48f * sinf(4 * u - t * 6) * u,
+                u * (.32f + .15f * cosf(t * 9 - u * 7)), 1.52f * u));
+            rod(last, tail, .082f, .078f, 5, j == 12 ? SUN : silk);
+            last = tail;
+        }
+    }
     stone(rump, id == 1 ? .36f : .31f, coat);
     rod(rump, P(0, y + .09f, -.24f), .296f, .27f, 9, coat);
     rod(P(0, y, -.24f), head, .232f, .146f, 8, coat);
     stone(head, id == 2 ? .39f : .314f, coat);
+    bool glide = id == 2 && gliding;
+    float flap = glide ? .14f : 1;
+    bool charging = id == 3 && leader == 3 && !height && Vector2LengthSqr(speed) > .27f * .27f;
+    if (charging || glide) {
+        // Wind spills off Wisp's primaries. Fern throws a narrow wake of embers.
+        for (int side = -1; side <= 1; side += 2) {
+            float span = glide ? .92f : .32f;
+            Vector3 edge = P(span * side, y + (glide ? .21f : -.23f), .17f);
+            for (int j = 1; j <= 13; j++) {
+                float u = j / 13.f;
+                Vector3 next = P(side * (span + .28f * u), edge.y + .047f * sinf(t * 16 - u * 7),
+                                 .17f + u * (glide ? 2.1f : 1.53f));
+                rod(edge, next, .026f * (1.1f - u), .026f * (1 - u), 4,
+                    Fade(glide ? SEA : SUN, .54f));
+                edge = next;
+            }
+        }
+    }
     for (int j = -1; j <= 1; j += 2) {
         if (id == 2) {
-            Vector3 elbow = P(j * .54f, y + .27f + .26f * sinf(11 * t), .08f);
+            Vector3 elbow = P(j * .54f, y + .27f + .26f * flap * sinf(11 * t), .08f);
             rod(head, elbow, .239f, .152f, 8, coat);
             for (int f = 0; f < 4; f++)
                 rod(elbow,
-                    P(j * (.95f - .061f * f), y + .21f + .53f * sinf(11 * t - .6f),
+                    P(j * (.95f - .061f * f), y + .21f + .53f * flap * sinf(11 * t - .6f),
                       .03f + f * .129f),
                     .123f, .023f, 6, f % 2 ? dark : coat);
             stone(Vector3Add(head, P(.166f * j, .06f, -.267f)), .184f, MILK);
@@ -638,7 +685,7 @@ static void render(void) {
             v = Vector2Lerp(v, V((i < 2 ? -1 : 1) * (i % 2 ? 2.33f : 1.24f), .93f + .63f * (i % 2)),
                             reunion);
         }
-        if (freed[i] && cast && spell == i && (i == 1 || i == 3))
+        if (leader != i && freed[i] && cast && spell == i && (i == 1 || i == 3))
             v = Vector2Lerp(v, den, sinf(cast * PI / 28));
         partyPosition[i] = v;
     }
@@ -654,7 +701,7 @@ static void render(void) {
         elder(t);
         giftEffects(t);
         for (int i = 0; i < 4; i++) {
-            Vector2 v = partyPosition[i];
+            Vector2 v = leader == i ? den : partyPosition[i];
             if (!caught[i]) {
                 float h = 2.51f + .26f * sinf(t * 2.7f + i);
                 Vector3 center = xyz(wisps[i], h);
@@ -671,7 +718,7 @@ static void render(void) {
                           Fade(SEA, .54f));
                 }
             }
-            if (freed[i] && captain >= 0 && order[captain] == i && !arrival) {
+            if (leader < 0 && freed[i] && captain >= 0 && order[captain] == i && !arrival) {
                 stone(xyz(v, 1.84f + (i == 2 ? .78f : 0) + .17f * sinf(t * 4)), .107f,
                       Fade(SUN, .54f));
             }
@@ -715,8 +762,8 @@ static void render(void) {
                          .54f));
             }
         }
-        orient(den, heading);
-        fox(0, height, 0, clockRun);
+        orient(leader < 0 ? den : partyPosition[leader], heading);
+        fox(0, leader < 0 ? height : 0, 0, clockRun);
         posing = false;
         if (wave) {
             for (int j = 0; j < 48; j++) {

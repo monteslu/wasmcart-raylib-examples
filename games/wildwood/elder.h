@@ -89,6 +89,25 @@ static void elder(float t) {
     }
 }
 static void giftEffects(float t) {
+    if (handoff) {
+        float q = 1 - handoff / 19.f;
+        for (int j = 0; j < 25; j++) {
+            float a = 2.4f * j + 4 * q, r = (.5f + rand01(j + 71)) * q;
+            Vector3 v = Vector3Add(xyz(den, height + .12f + q * (1 + rand01(j + 21))),
+                                   P(r * cosf(a), 0, r * sinf(a)));
+            rod(v, Vector3Add(v, P(-.24f * sinf(a), .135f, .24f * cosf(a))),
+                .09f * (1 - q), 0, 5, Fade(j % 3 ? SUN : MILK, .54f));
+        }
+    }
+    if (slam) {
+        float q = 1 - slam / 23.f;
+        halo(landing, .3f + 4.7f * q, .17f, .117f * (1 - q), SUN);
+        for (int i = 0; i < 32; i++) {
+            float a = 2.4f * i, r = (.7f + 4 * rand01(i + 73)) * q;
+            stone(Vector3Add(xyz(landing, sinf(q * PI) * rand01(i + 51)),
+                             P(r * cosf(a), 0, r * sinf(a))), .19f * (1 - q), C(805044));
+        }
+    }
     for (int i = 0; i < PACK; i++)
         if (shots[i].life) {
             Barb b = shots[i];
@@ -121,6 +140,15 @@ static void giftEffects(float t) {
 static void giftsHUD(void) {
     if (saved && !arrival) {
         int id = order[captain];
+        static const char *traits[] = {"Double jump", "Dive slam", "Glide", "Ram"};
+        pill(17, 280, 184, 33, Fade(INK, .87f));
+        if (leader < 0)
+            text("Hold L1 / F to lead", 109, 289, 14, SEA);
+        else {
+            if (leader != 3)
+                wcGlyph(WC_SOUTH, 36, 296, 21, "");
+            text(traits[leader], 116, 289, 15, SUN);
+        }
         pill(17, 318, 184, 62, Fade(INK, .87f));
         wcGlyph(WC_WEST, 36, 336, 22, "");
         text(gifts[id], 120, 329, 14, rest[id] ? C(aab0b9) : MILK);

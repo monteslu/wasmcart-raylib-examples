@@ -2,7 +2,7 @@
 
 Thorn wolves have scattered four friends and bound Alder, the spirit of the old tree. Choose which friend to reach first, then take the fight back to the clearing where the antlered keepers wait. You can explore the whole valley, turn around, or stop to rest. There is no timer.
 
-![Exploring the valley](../../art/wildwood/screenshot-1.png)
+![Pip leads the fox](../../art/wildwood/screenshot-1.png)
 
 | Action | Controller | Keyboard |
 |---|---|---|
@@ -12,6 +12,7 @@ Thorn wolves have scattered four friends and bound Alder, the spirit of the old 
 | Bark | Right face button | X |
 | Call the selected friend | Left face button | C |
 | Switch friends | Top face button | V |
+| Play as the selected friend | Hold L1 | Hold F |
 | Pause | Start | Enter |
 
 ## Find the cages
@@ -33,6 +34,19 @@ Each rescue grants a permanent benefit for this run and selects that friend for 
 
 For a safer trip, start with Pip. To hunt thorncasters from across the water, go straight to Wisp. Face the direction you want to travel before calling Fern.
 
+## Pass the red scarf
+
+Hold **L1 or F** to take control of your selected friend. The fox falls back into the group. Release to return to the fox, or switch friends while holding the button. You keep your momentum, even in midair. Everyone shares hearts, sunbuds and the bark ring. Leading costs no spell charge.
+
+* **Pip** can jump a second time in the air. Wait until the top of the first leap for maximum height.
+* **Ash** can dive by pressing Leap again in midair. The landing knocks out nearby wolves and damages Alder when the heart is exposed.
+* **Wisp** glides when you hold Leap on the way down. Switch from Pip to Wisp at the top of a double jump to soar across the clearing.
+* **Fern** can run straight through wolves at full speed. Look for the gold trails by her hooves. A side hit can still hurt you.
+
+| Ash strikes the ground | Wisp glides | Fern charges |
+|---|---|---|
+| ![Dive slam](../../art/wildwood/screenshot-2.png) | ![Glide](../../art/wildwood/screenshot-3.png) | ![Charge](../../art/wildwood/screenshot-4.png) |
+
 ## Survive the thorns
 
 Look for blue marks on the cross trails. Leap through the hovering moon wisps for 500 points and up to two hearts each.
@@ -47,7 +61,7 @@ After the fourth rescue, return to the clearing. **Alder’s red armor blocks at
 
 Try calling Ash within striking distance to interrupt the attack and expose the heart. Switch to Wisp for a follow-up strike or call Pip if you’re low on hearts. The attacks come faster below half strength. Breaking the binding earns 2,500 points. Bring everyone to the star between the keepers to finish.
 
-![Calling companions to break the curse on Alder](../../art/wildwood/screenshot-3.png)
+![Calling companions to break the curse on Alder](../../art/wildwood/screenshot-5.png)
 
 Use Up or Down on the title screen to choose difficulty. Complete the rescue to unlock Remix.
 

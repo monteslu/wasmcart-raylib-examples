@@ -20,7 +20,7 @@ def package_3d():
     gallery = {
         'hydro': ('HYDRO RUSH', '3bf6ff', 107, 840, 1780, 'Jump timing|Perfect landing|Sunset finish'),
         'neon': ('NEON PURSUIT', 'ff5293', 58, 528, 991, 'Returning a drone strike|Seafront getaway|Breaking contact'),
-        'wildwood': ('WILDWOOD', 'ffee85', 118, 391, 1960, 'Valley trails|First rescue|Alder unbound'),
+        'wildwood': ('WILDWOOD', 'ffee85', 391, 828, 1390, 'Pip takes the lead|Ash lands a slam|Wisp glides'),
         'crystal': ('CRYSTAL DEPTHS', '75fff5', 79, 780, 1645, "Garden shrine|Starwell prisms|Vault hydra"),
         'starbreaker': ('STARBREAKER', 'ff9564', 20, 247, 918, 'City airspace|Dogfight|Flagship battle'),
         'ironworks': ('IRONWORKS', 'ffb633', 62, 372, 925, 'Smelter|Waterworks|Sky Dock'),
@@ -42,6 +42,7 @@ def package_3d():
         for stage, tick, label in {
             'neon': [('skyjack', 95, 'Helmet view · EMP'), ('skyjack', 511, 'Motorcycle getaway'),
                      ('fence', 330, 'Copying the records'), ('wire', 687, 'Jun at the terminal')],
+            'wildwood': [('wildwood', 1720, 'Fern charges'), ('wildwood', 1850, 'Breaking the binding')],
             'ironworks': [('ironworks', 1330, 'Dynamo'), ('ironworks', 1855, 'Meltdown')],
             'starbreaker': [('starbreaker', 1558, 'Boarding the flagship'), ('starbreaker', 1851, 'The reactor')],
         }.get(name, []):

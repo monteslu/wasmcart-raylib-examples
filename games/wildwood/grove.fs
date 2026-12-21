@@ -54,11 +54,20 @@ void main(){
         float flecks=step(.74,grain);
         c+=flecks*vec3(.28,.19,.01);
         if(pool>0.){
-            float flow=noise(q*vec2(.44,3.1)+t*.37);
+            vec2 shore=q+vec2(1.24*w,.29*noise(q*1.4+t*.36));
+            float flow=noise(shore*vec2(.44,3.1)+t*.37);
             float ripple=noise(vec2(q.x*.78,q.y*5.+flow*2.5)-t*.51);
             float stars=smoothstep(.78,.94,ripple);
             vec3 lake=mix(vec3(.06,.33,.49),vec3(.22,.82,.83),flow);
             lake=mix(lake,vec3(.93,.36,.58),dusk*(.22+.66*flow));
+            // Broken canopy reflections and a narrow line of light on the bank.
+            vec3 reflection=reflect(v,normalize(vec3(.08*(ripple-.5),1.,.14*(flow-.5))));
+            float canopy=leaves(q+reflection.xz*7.+vec2(flow,ripple)*.52);
+            lake=mix(lake,vec3(.03,.16,.23),smoothstep(.48,.85,canopy)*.68);
+            lake+=vec3(.46,.24,.14)*(1.-abs(2.*pool-1.))*(.28+.72*ripple);
+            float distanceToFeet=length(q-pup.xz);
+            float swell=sin(distanceToFeet*8.-t*5.+flow*1.7);
+            lake+=vec3(.32,.74,.88)*smoothstep(.67,.99,swell)*exp(-distanceToFeet*.94-pup.y);
             c=mix(c,lake+stars*vec3(1.,.92,.58),pool);
             sun=mix(sun,.74,pool);
         }

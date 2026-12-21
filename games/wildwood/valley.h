@@ -35,7 +35,15 @@ static void tell(const char *s) {
     notice = 106;
 }
 #include "covenant.h"
+// The leader owns the shared movement state. A handoff never teleports
+// the player to a follower's position or resets the current jump.
+static int leader, handoff, slam;
+static bool hopped, diving, gliding;
+static Vector2 landing;
 static void reset(void) {
+    leader = -1;
+    handoff = slam = 0;
+    hopped = diving = gliding = false;
     pactReset();
     price = (int[]){1, 2, 3, 4}[difficulty];
     hp = (int[]){8, 6, 5, 4}[difficulty];
@@ -120,17 +128,41 @@ static void step(void) {
         return;
     }
     pactStep();
+    if (handoff)
+        handoff--;
+    if (slam)
+        slam--;
+    int nextLeader = saved && down(GAMEPAD_BUTTON_LEFT_TRIGGER_1, KEY_F) ? order[captain] : -1;
+    if (leader != nextLeader) {
+        leader = nextLeader;
+        handoff = 19;
+        diving = false;
+        ping(leader + 6);
+    }
     float view = GetGamepadAxisMovement(0, GAMEPAD_AXIS_RIGHT_X);
     orbit += .049f * (IsKeyDown(KEY_E) - IsKeyDown(KEY_Q) + (fabsf(view) > .2f ? view : 0));
     Vector2 input = Vector2Rotate(Vector2ClampValue(V(axis(0), axis(1)), 0, 1), orbit);
     float top = freed[3] ? .205f : .162f;
+    if (leader == 3)
+        top = .302f;
     speed = Vector2Lerp(speed, Vector2Scale(input, top), .32f);
     if (Vector2LengthSqr(input) > .01f) {
         float diff = atan2f(input.x, -input.y) - heading;
         heading += .31f * atan2f(sinf(diff), cosf(diff));
     }
-    if (pressed(A, KEY_SPACE))
-        queued = 9;
+    if (pressed(A, KEY_SPACE)) {
+        if (height > 0 && leader == 0 && !hopped) {
+            hopped = true;
+            vy = .206f;
+            handoff = 16;
+            ping(10);
+        } else if (height > 0 && leader == 1) {
+            diving = true;
+            queued = 0;
+            vy = -.42f;
+        } else
+            queued = 9;
+    }
     if (queued && height == 0) {
         vy = .212f;
         queued = 0;
@@ -138,10 +170,26 @@ static void step(void) {
     }
     if (queued)
         queued--;
+    gliding = leader == 2 && down(A, KEY_SPACE) && vy < -.021f;
+    if (gliding)
+        vy = -.021f;
     height += vy;
     vy -= .012f;
-    if (height < 0)
+    if (height <= 0 && vy < 0) {
         height = vy = 0;
+        hopped = gliding = false;
+        if (diving) {
+            diving = false;
+            landing = den;
+            slam = 23;
+            ping(1);
+            for (int i = 0; i < PACK; i++)
+                if (wolves[i].hp && Vector2Distance(landing, wolves[i].p) < 5)
+                    strike(wolves + i, 2);
+            if (Vector2Distance(landing, alder) < 6)
+                cutRoots(2);
+        }
+    }
     Vector2 motion = dash ? rush : speed;
     Vector2 next = V(den.x + motion.x, den.y);
     if (freeGround(next))
@@ -211,8 +259,10 @@ static void step(void) {
         float d = Vector2Distance(w->p, den);
         if (w->hit)
             w->hit--;
-        if ((bark && d < barkRadius()) || (dash && d < 2.26f)) {
-            strike(w, dash ? 3 : 1);
+        bool ram = leader == 3 && !height && Vector2LengthSqr(speed) > .27f * .27f && d < 2 &&
+                   Vector2DotProduct(speed, Vector2Subtract(w->p, den)) > 0;
+        if (ram || (bark && d < barkRadius()) || (dash && d < 2.26f)) {
+            strike(w, dash || ram ? 3 : 1);
             continue;
         }
         if (d > 15 || w->hit)
@@ -252,6 +302,8 @@ static void step(void) {
     if (barbStep(bark) || elderStep(bark))
         return;
     if (saved == 4 && !binding && !rescued && Vector2Length(den) < 4.75f) {
+        leader = -1;
+        handoff = 0;
         arrival = 1;
         speed = V(0, 0);
         height = 0;

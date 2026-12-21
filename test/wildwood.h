@@ -81,9 +81,63 @@ static void checkGame(void) {
     mark = den;
     step();
     assert(hp == 3);
+    // A handoff preserves the jump. Once Pip has jumped twice, swapping
+    // back in midair cannot buy another jump. Wisp can slow the descent.
+    reset();
+    pad = 16;
+    taps = 1;
+    step();
+    assert(leader == -1 && height > 0);
+    for (int i = 0; i < 4; i++) {
+        freed[i] = true;
+        order[i] = i;
+    }
+    saved = 4;
+    captain = 0;
+    step();
+    assert(leader == 0 && hopped);
+    pad = 0;
+    taps = 0;
+    step();
+    assert(leader == -1 && hopped);
+    pad = 16;
+    taps = 1;
+    float before = vy;
+    step();
+    assert(leader == 0 && vy < before);
+    captain = 2;
+    taps = 0;
+    pad = 17;
+    height = 2;
+    vy = -.17f;
+    step();
+    assert(leader == 2 && height > 1.97f);
+    captain = 1;
+    pad = 16;
+    taps = 1;
+    wolves[0].p = Vector2Add(den, V(3, 0));
+    step();
+    assert(diving);
+    taps = 0;
+    for (int i = 0; i < 5; i++)
+        step();
+    assert(slam && !wolves[0].hp && !hopped && !height);
+    captain = 3;
+    pad = 16 | 2048;
+    for (int i = 0; i < 9; i++)
+        step();
+    wolves[1].p = Vector2Add(den, V(1.3f, 0));
+    int health = hp;
+    step();
+    assert(leader == 3 && !wolves[1].hp && hp == health);
+    pad = 0;
     FILE *trace = fopen(".work/wildwood-input.txt", "w");
     assert(trace);
-    for (difficulty = EASY; difficulty <= REMIX; difficulty++) {
+    // All four difficulties remain winnable with the fox in front or with handoffs.
+    for (int run = 0; run < 8; run++) {
+        bool handoffs = run >= 4;
+        difficulty = run % 4;
+        int seen = 0;
         reset();
         mode = PLAY;
         assert(!saved && !score && !buds);
@@ -98,12 +152,17 @@ static void checkGame(void) {
             if (way < 5 && Vector2Length(diff) < 1.24f && (k < 0 || freed[k]))
                 way++;
             pad = 2;
+            if (handoffs && saved && !battle && !arrival) {
+                pad |= 16;
+                if (order[captain] == 2 && height > 0)
+                    pad |= 1;
+            }
             taps = 0;
             if (fabsf(diff.x) > .31f)
                 pad |= diff.x > 0 ? 2048 : 1024;
             if (fabsf(diff.y) > .31f)
                 pad |= diff.y > 0 ? 512 : 256;
-            if (tick % 186 == 57)
+            if (tick % 186 == 57 || ((leader == 0 || leader == 1) && tick % 186 == 73))
                 taps = 1;
             if (saved && !arrival && binding) {
                 int selected = order[captain];
@@ -117,15 +176,18 @@ static void checkGame(void) {
                         taps |= 4;
                 }
             }
-            if (difficulty == ARCADE)
+            if (handoffs && difficulty == ARCADE)
                 fprintf(trace, "%d\n", pad | taps);
             step();
+            if (leader >= 0)
+                seen |= 1 << leader;
             if (cast)
                 used |= 1 << spell;
         }
+        assert(seen == (handoffs ? 15 : 0));
         assert(used && battle && !binding);
         assert(freeGround(rescue[0]));
-        assert(mode == END && earned && arrival && saved == 4 && defeated && hp);
+        assert(mode == END && earned == !handoffs && arrival && saved == 4 && defeated && hp);
     }
     fclose(trace);
 }

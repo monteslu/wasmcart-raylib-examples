@@ -7,15 +7,23 @@
   "screenshots": [
     {
       "path": "screenshot-1.png",
-      "label": "Valley trails"
+      "label": "Pip takes the lead"
     },
     {
       "path": "screenshot-2.png",
-      "label": "First rescue"
+      "label": "Ash lands a slam"
     },
     {
       "path": "screenshot-3.png",
-      "label": "Alder unbound"
+      "label": "Wisp glides"
+    },
+    {
+      "path": "screenshot-4.png",
+      "label": "Fern charges"
+    },
+    {
+      "path": "screenshot-5.png",
+      "label": "Breaking the binding"
     }
   ]
 }
