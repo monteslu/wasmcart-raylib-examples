@@ -49,7 +49,7 @@ Select a game below for its illustrated **how-to-play guide**. All six run at 19
 
 | Cover | Gameplay | How to play | Players |
 |---|---|---|---|
-| [<img src="art/sunskip/cover.png" width="132" alt="sunskip cover">](games/sunskip/README.md) | [![Hoisting a survivor](art/sunskip/screenshot-3.png)](games/sunskip/README.md) | **[Sunskip](games/sunskip/README.md)**<br>Helicopter rescue, Slalom and split-screen Racing | 1–4 |
+| [<img src="art/sunskip/cover.png" width="132" alt="sunskip cover">](games/sunskip/README.md) | [![Spraying the fire at the lighthouse](art/sunskip/screenshot-2.png)](games/sunskip/README.md) | **[Sunskip](games/sunskip/README.md)**<br>Fight fires at sea and winch survivors aboard, or fly a glider in Slalom and split-screen Racing | 1–4 |
 | [<img src="art/court/cover.png" width="132" alt="court cover">](games/court/README.md) | [![Starfall dropping behind the net](art/court/screenshot-3.png)](games/court/README.md) | **[Comet Court](games/court/README.md)**<br>Bend the comet mid-flight in Singles or set up a teammate in Doubles | 1–4 |
 | [<img src="art/reef/cover.png" width="132" alt="reef cover">](games/reef/README.md) | [![Burst paints the lagoon gold](art/reef/screenshot-3.png)](games/reef/README.md) | **[Reef Raiders](games/reef/README.md)**<br>Paint the lagoon in Ink Tide or steal the crown in Pearl Raid | 1–4 |
 | [<img src="art/circuit/cover.png" width="132" alt="circuit cover">](games/circuit/README.md) | [![Breaking the Mantis shield](art/circuit/screenshot-5.png)](games/circuit/README.md) | **[Circuit Panic](games/circuit/README.md)**<br>Fight Mantis together or turn the rails against your rivals | 1–4 |
@@ -73,7 +73,7 @@ Use Left or Right on the title screen to switch activities in Sunskip, Brine & B
 
 ### Sunskip
 
-**Rescue** opens on a hospital ship. Fly to the four distress calls in any order. Hold East to hover and South to lower the cable, then release South to lift the survivor. The shoulders adjust altitude. Avoid fires, watch your fuel and return everyone to the ship.
+**Rescue** opens on a hospital ship. Fly to the four distress calls in any order. Hold East to hover and South to lower the cable, then release South to lift the survivor. The shoulders adjust altitude. Hold West or C to spray a fire, then skim open water at 12 meters or lower with the same button held to refill. [Put out all four fires](games/sunskip/README.md#perfect-rescue) and bring everyone home for a Perfect Rescue.
 
 **Glider modes** use the same archipelago. Look for a gold star off to one side of every third ring, starting at gate two. Fly through it for extra fuel. It also pays 400 points in Slalom. Easy slows Slalom and makes CPU racers less accurate. Expert starts Slalom with three hull points and speeds up the course. Remix makes gates move in both modes.
 
@@ -215,6 +215,7 @@ CW_GAME_VIDEO=full node scripts/review.mjs $games
 CW_SKYJACK=1 CW_GAME_VIDEO=full node scripts/review.mjs neon
 CW_JOB=wire CW_GAME_VIDEO=full node scripts/review.mjs neon
 CW_JOB=city CW_GAME_VIDEO=full node scripts/review.mjs neon
+CW_JOB=yard CW_GAME_VIDEO=full node scripts/review.mjs neon
 CW_JOB=press CW_GAME_VIDEO=full node scripts/review.mjs neon
 CW_JOB=gallery CW_GAME_VIDEO=full node scripts/review.mjs neon
 ```
@@ -257,7 +258,7 @@ To regenerate the synthesized tracks and effects, run `python3 scripts/audio.py`
 
 ### Make the one-minute reel
 
-After recording the full runs above, use [showcase.py](scripts/showcase.py) to cut a 1080p60 reel with game audio from all 12 originals. The script reads the Romdev videos in `out/gate/<name>/full.mp4` and writes `dist/showcase.mp4` with FFmpeg. It uses the city, gallery and press recordings for Neon Pursuit.
+After recording the full runs above, use [showcase.py](scripts/showcase.py) to cut a 1080p60 reel with game audio from all 12 originals. The script reads the Romdev videos in `out/gate/<name>/full.mp4` and writes `dist/showcase.mp4` with FFmpeg. It uses the city, yard, gallery and press recordings for Neon Pursuit.
 
 ```sh
 python3 scripts/showcase.py

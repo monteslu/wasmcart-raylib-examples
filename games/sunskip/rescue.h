@@ -10,6 +10,16 @@ static float rope, reserve, phase, heading3, wind, attitude, heightTrim, trimSpe
 static int safe, passenger, damage, secured, nearby, alarm, toast, clockStart;
 static float rescueAge[STATIONS];
 static bool hovering;
+enum { SOAK = 72, CAPACITY = 2 * SOAK };
+static int water, soaked[STATIONS], spraying, quenched, steam[STATIONS], reward;
+static bool filling;
+static float intakeView;
+static Vector3 fireSpot(int i);
+static Vector3 nozzleTarget(int i) {
+    Vector3 point = fireSpot(i);
+    point.y += i == 0 ? 4.3f : .58f;
+    return point;
+}
 static float lateralGap(Vector3 a, Vector3 b) { return hypotf(a.x - b.x, a.z - b.z); }
 static Vector3 incidentPoint(int i) {
     Vector3 p = landing[i];
@@ -31,6 +41,13 @@ static void rescueReset(void) {
     heli = P(0, 11, 43);
     speed3 = cableSpeed = P(0, 0, 0);
     basket = Vector3Add(heli, P(0, -1.49f, 0));
+    intakeView = 0;
+    water = CAPACITY;
+    spraying = -1;
+    filling = false;
+    reward = quenched = 0;
+    for (int i = 0; i < STATIONS; i++)
+        soaked[i] = steam[i] = 0;
     passenger = -1;
     secured = damage = safe = score = nearby = alarm = toast = 0;
     clockStart = difficulty == EASY ? 140 : difficulty == EXPERT ? 58 : 91;
@@ -98,6 +115,47 @@ static void deflect(Vector3 mast, float radius) {
     speed3 =
         Vector3Subtract(speed3, Vector3Scale(normal, fminf(0, Vector3DotProduct(speed3, normal))));
 }
+static int cannonTarget(void) {
+    for (int i = 0; i < STATIONS; i++)
+        if (!(secured & (1 << i)) && soaked[i] < SOAK && Vector3Distance(heli, nozzleTarget(i)) < 26)
+            return i;
+    return -1;
+}
+static bool openWater(void) {
+    Vector3 intake = Vector3Subtract(heli, Vector3Scale(speed3, .25f));
+    for (int i = 0; i <= BASE_SHIP; i++)
+        if (lateralGap(intake, incidentPoint(i)) < (i == 2 ? 48 : 25))
+            return false;
+    return true;
+}
+static void pump(void) {
+    spraying = -1;
+    filling = false;
+    if (reward)
+        reward--;
+    for (int i = 0; i < STATIONS; i++)
+        if (steam[i])
+            steam[i]--;
+    if (!down(GAMEPAD_BUTTON_RIGHT_FACE_LEFT, KEY_C))
+        return;
+    int i = cannonTarget();
+    if (i >= 0 && water) {
+        spraying = i;
+        water--;
+        if (++soaked[i] == SOAK) {
+            steam[i] = 110;
+            reward = 75;
+            score += 600;
+            quenched++;
+            ping(8);
+        }
+    } else if (water < CAPACITY && openWater() && heli.y <= 12) {
+        filling = true;
+        water += water + 2 <= CAPACITY ? 2 : 1;
+        if (water == CAPACITY)
+            ping(6);
+    }
+}
 static void rescueStep(void) {
     phase += 1.f / 60;
     if (toast)
@@ -151,9 +209,11 @@ static void rescueStep(void) {
         heading3 += Clamp(atan2f(sinf(yaw), cosf(yaw)), -.076f, .076f);
     }
     attitude = Lerp(attitude, fminf(1, Vector3Length(speed3) / 22), .08f);
+    pump();
+    intakeView = Lerp(intakeView, filling ? 1 : 0, .074f);
     for (int i = 0; i < STATIONS; i++) {
         Vector3 fire = fireSpot(i);
-        if (!alarm && rescueAge[i] < 3 && lateralGap(heli, fire) < 4.8f &&
+        if (!alarm && soaked[i] < SOAK && rescueAge[i] < 3 && lateralGap(heli, fire) < 4.8f &&
             heli.y < fire.y + 10.2f) {
             alarm = 81;
             ping(0);
@@ -167,6 +227,8 @@ static void rescueStep(void) {
     hoist();
     if (safe == 4 && lateralGap(heli, incidentPoint(BASE_SHIP)) < 8 && Vector3Length(speed3) < 6) {
         score += 1000 + (int)(reserve * 25);
-        finish("ALL ABOARD", true);
+        if (quenched == STATIONS)
+            score += 1200;
+        finish(quenched == STATIONS ? "PERFECT RESCUE" : "ALL ABOARD", true);
     }
 }

@@ -41,6 +41,7 @@ for (const name of ["brine", "sunskip", "circuit"]) {
     assert.equal(save.mantis, 8372);
     assert.equal(h.getManifest().art.screenshots.length, 6);
   } else assert(save["story-record"] > 0);
+  if (name === "sunskip") assert.equal(save["story-record"], 10081);
   assert.equal(save.record, undefined);
   const restored = new CartHost();
   await restored.load("dist/" + name + ".wasc", {

@@ -22,7 +22,7 @@ for NAME; do
       controls=dpad,a,b WIDTH=490 HEIGHT=500 ASSETS=''; files=(ports/keyout/src/*.cpp);;
     brine) TITLE='Brine & Brass'; DESCRIPTION='Evade a leviathan, leave the sub and recover six lost divers from a sunken garden.';;
     moth) TITLE='Mothlight'; DESCRIPTION='Link flowers across twelve gardens or fly silk loops around lilies on four moonlit ponds.';;
-    sunskip) TITLE=Sunskip; DESCRIPTION='Winch survivors to safety, fly a slalom or race four gliders in split screen.'; PLAYERS=4;;
+    sunskip) TITLE=Sunskip; DESCRIPTION='Fight fires and winch survivors aboard, fly a slalom or race four gliders in split screen.'; PLAYERS=4;;
     court) TITLE='Comet Court'; DESCRIPTION='Drop a Starfall mid-flight or set up a teammate for a smash. First to seven wins.'; PLAYERS=4;;
     reef) TITLE='Reef Raiders'; DESCRIPTION='Paint the reef with four ink powers or steal a crown from your rivals.'; PLAYERS=4;;
     circuit) TITLE='Circuit Panic'; DESCRIPTION='Bring down Mantis together or reverse live rails in a hovercraft showdown.'; PLAYERS=4;;
@@ -73,7 +73,7 @@ for NAME; do
     elif [[ -f $scene ]]; then cp "$scene" "$ASSET_DIR/"; fi
     if [[ -f "$ASSETS/match.ogg" ]]; then cp "$ASSETS/match.ogg" "$ASSET_DIR/"; fi
     if [[ $NAME == sunskip ]]; then
-      controls=dpad,left_stick,a,b,l,r,start
+      controls=dpad,left_stick,a,b,x,l,r,start
       cp games/horizon.fs "$ASSETS"/*.{vs,fs} "$ASSETS/story.ogg" "$ASSET_DIR/"
     elif [[ $NAME == brine ]]; then
       controls=dpad,left_stick,a,b,x,y,start

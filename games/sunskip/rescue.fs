@@ -105,7 +105,11 @@ void main() {
         float edge = pow(1. - clamp(abs(dot(v, n)), 0., 1.), 3.);
         float gloss = pow(max(0., dot(r, sun)), 51.);
         float id = floor(255. * tint.a + .5);
-        if (id == 250.) {
+        if (id == 247.) {
+            float mist = noise(pos.xz * 4. + vec2(8. * t, pos.y * 3.));
+            col = mix(vec3(.19, .68, .93), vec3(.97, 1., 1.), mist + edge);
+            alpha = .92;
+        } else if (id == 250.) {
             col = vec3(.93, 1., 1.) * tint.rgb * 1.81;
             alpha = 1.;
         } else if (id == 249.) {

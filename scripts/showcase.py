@@ -6,7 +6,7 @@ import argparse
 # Folder, start in seconds, length in seconds. The two city jobs and the
 # airlock get longer sequences so a cut never skips the change of controls.
 clips = [
-    ('city', 2, 2), ('city', 36, 2), ('gallery', 6, 2), ('gallery', 9, 2), ('press', 7, 2),
+    ('city', 2, 2), ('yard', 4.4, 2), ('gallery', 6, 2), ('gallery', 9, 2), ('press', 7, 2),
     ('court', 1.6, 4),
     ('wildwood', 7.35, 2), ('wildwood', 28.9, 2),
     ('circuit', 18, 4),
@@ -15,7 +15,7 @@ clips = [
     ('reef', 12.8, 4),
     ('ironworks', 8, 2), ('ironworks', 26, 2),
     ('moth', 22.75, 4),
-    ('sunskip', 15, 4),
+    ('sunskip', 1.4, 2), ('sunskip', 17.1, 2),
     ('crystal', 10, 2), ('crystal', 27, 2),
     ('starbreaker', 4, 2), ('starbreaker', 20.5, 4), ('starbreaker', 26, 2),
     ('starbreaker', 31, 2),

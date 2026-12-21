@@ -1,5 +1,6 @@
 #pragma once
 #include "airframe.h"
+#include "cannon.h"
 static void sailor(Vector3 p, float t, bool riding) {
     Color jacket = C(ff8520);
     Vector3 chest = Vector3Add(p, P(0, 1, 0));
@@ -38,6 +39,16 @@ static void cable(float t) {
 }
 static void inferno(int i, Vector3 p, float t) {
     float strength = Clamp(1 - rescueAge[i] / 4, 0, 1);
+    strength *= 1 - (float)soaked[i] / SOAK;
+    if (steam[i] || spraying == i) {
+        float age = steam[i] ? 1 - steam[i] / 110.f : 0;
+        for (int j = 0; j < 22; j++) {
+            float f = fmodf(coastalNoise(19 * j + i) + t * .67f, 1);
+            float a = 6.28f * coastalNoise(23 * j + i);
+            Vector3 q = Vector3Add(p, P(2.7f * cosf(a) + wind * f, 5 * f + age * 6, 2 * sinf(a)));
+            DrawSphereEx(q, .67f + f * 1.9f, 5, 7, Fade(C(c4efff), .44f * (1 - f) * (1 - age)));
+        }
+    }
     if (strength <= 0)
         return;
     for (int k = 0; k < 19; k++) {
@@ -53,7 +64,7 @@ static void inferno(int i, Vector3 p, float t) {
         float f = fmodf(coastalNoise(91 * k) + t * (.22f + .28f * coastalNoise(k + 43)), 1);
         Vector3 a = Vector3Add(
             p, P(5 * (coastalNoise(k + 1) - .5f) + wind * f, f * 11, 6 * coastalNoise(k) - 3));
-        tube3(a, Vector3Add(a, P(.13f, .42f, 0)), .046f, lamp3(SUN));
+        tube3(a, Vector3Add(a, P(.13f, .42f, 0)), .046f * strength, lamp3(SUN));
     }
     for (int k = 0; k < 23; k++) {
         float a = fmodf(.135f * t + coastalNoise(k * 513 + 1), 1.f);
@@ -94,6 +105,48 @@ static void vessel(Vector3 p, bool hospital) {
     tube3(P(x - 8, y + 4, z), P(x - 8, y + 9, z), .12f, INK);
     tube3(P(x - 10, y + 8, z), P(x - 6, y + 8, z), .14f, MILK);
     DrawSphereEx(P(x - 8, y + 9, z), .22f, 4, 7, lamp3(ROSE));
+    if (lateralGap(heli, p) < 88) {
+        // Radar sweep and navigation lights on the bridge wings.
+        float yaw = phase * 2.1f;
+        Vector3 hub = P(x - 8, y + 6.7f, z);
+        Vector3 arm = P(1.48f * cosf(yaw), 0, 1.48f * sinf(yaw));
+        tube3(Vector3Subtract(hub, arm), Vector3Add(hub, arm), .16f, MILK);
+        for (int s = -1; s <= 1; s += 2) {
+            float w = z + s * 4.09f;
+            box3(P(x - 8, y + 2.44f, w), 6.68f, .14f, .19f, INK);
+            for (int j = -2; j <= 2; j++)
+                box3(P(x - 8 + 1.47f * j, y + 3.1f, w), .11f, 1.26f, .1f, MILK);
+            box3(P(x - 5, y + 4.15f, w), .51f, .24f, .27f, lamp3(s > 0 ? SEA : ROSE));
+            box3(P(x + 2, y + .033f, z + s * 3.5f), 12, .04f, .114f, SUN);
+            // Lifebuoys hang outboard of the rails.
+            for (int j = 0; j < 12; j++) {
+                float a = j * PI / 6, b = a + PI / 6;
+                tube3(P(x - 4 + .42f * cosf(a), y + .46f + .42f * sinf(a), z + s * 5.08f),
+                      P(x - 4 + .42f * cosf(b), y + .46f + .42f * sinf(b), z + s * 5.08f),
+                      .105f, j % 3 ? C(f24413) : MILK);
+            }
+        }
+        if (!hospital) {
+            // Deck crane, slung hook and two last pallets on the bow.
+            Color ochre = C(e9971a);
+            Vector3 base = P(x + 8.1f, y + 1.32f, z - 2.34f);
+            Vector3 end = P(x + 11.5f, y + 3.82f, z + .68f);
+            tube3(P(base.x, y, base.z), base, .67f, INK);
+            tube3(base, end, .21f, ochre);
+            tube3(Vector3Add(base, P(0, 1, 0)), end, .061f, INK);
+            tube3(base, Vector3Add(base, P(0, 1.1f, 0)), .14f, ochre);
+            Vector3 hook = Vector3Add(end, P(.18f * sinf(phase * 2), -2, 0));
+            tube3(end, hook, .037f, INK);
+            DrawSphereEx(hook, .21f, 5, 6, ochre);
+            for (int i = 0; i < 2; i++) {
+                float u = x + 5.54f + 2.48f * i, v = z + 1.85f - i * .58f;
+                float h = i ? .85f : 1.57f;
+                box3(P(u, y + h / 2, v), 2.26f, h, 1.89f, i ? C(8b4630) : C(246374));
+                for (int side = -1; side <= 1; side += 2)
+                    box3(P(u + side * .66f, y + h / 2, v), .09f, h + .04f, 1.95f, SUN);
+            }
+        }
+    }
     if (hospital) {
         for (int s = -1; s <= 1; s += 2) {
             box3(P(x + 1.62f * s, y + .07f, z), .68f, .1f, 5.5f, WHITE);
@@ -212,14 +265,17 @@ static void archipelago(void) {
     }
 }
 static AudioStream engines;
-static float rotorLevel;
+static float rotorLevel, pumpLevel;
 static void rotorMix(void *buffer, unsigned count) {
-    static float crank, rotor, low, volume;
+    static float crank, rotor, low, volume, stream, mid;
     static unsigned state = 18359;
     float *p = buffer;
     for (unsigned i = 0; i < count; i++) {
         state = state * 1664525u + 1013904223u;
-        low += .108f * ((state >> 8) / 8388608.f - 1 - low);
+        float noise = (state >> 8) / 8388608.f - 1;
+        low += .108f * (noise - low);
+        mid += .44f * (noise - mid);
+        stream += .00054f * (pumpLevel - stream);
         volume += .001f * (rotorLevel - volume);
         crank += .011f + volume * .003f;
         rotor += .00229f + volume * .00052f;
@@ -230,6 +286,7 @@ static void rotorMix(void *buffer, unsigned count) {
         float blade = .5f - .5f * cosf(rotor);
         float s = volume * ((.017f + .27f * blade * blade) * low + .021f * sinf(crank) +
                             .012f * sinf(6 * rotor));
+        s += stream * ((mid - low) * (.12f + .021f * sinf(rotor)) + .014f * sinf(crank * 4));
         *p++ = s;
         *p++ = s;
     }
@@ -245,6 +302,7 @@ static void flightDisplay(void) {
     int limit = difficulty == EASY ? 6 : difficulty == EXPERT ? 3 : 4;
     for (int i = 0; i < limit; i++)
         pill(606 + 166 * i / limit, 49, 166 / limit - 5, 7, i < limit - damage ? SEA : ROSE);
+    pumpDisplay();
     pill(17, 295, 143, 139, Fade(INK, .89f));
     for (int i = 0; i <= STATIONS; i++) {
         Vector3 q = incidentPoint(i);
@@ -286,6 +344,7 @@ static void rescueRender(void) {
         SetAudioStreamCallback(engines, rotorMix);
         PlayAudioStream(engines);
     }
+    pumpLevel = mode == PLAY ? (spraying >= 0 ? 1 : filling ? .58f : 0) : 0;
     rotorLevel = mode == PLAY ? .53f + .34f * attitude : 0;
     float t = mode == TITLE ? age / 60.f : phase;
     float range = lateralGap(heli, incidentPoint(nearby));
@@ -294,8 +353,13 @@ static void rescueRender(void) {
     rotorYaw = mode == TITLE ? -.69f + .17f * sinf(t * .54f) : heading3;
     bank3 = .13f * speed3.x / 23;
     dip = .19f * attitude + .019f * sinf(4 * t);
-    Vector3 position = Vector3Add(heli, P(5.2f, 1.1f + 9.5f * over, 13 + over * 4));
+    float approach = Clamp((65 - lateralGap(heli, incidentPoint(0))) / 25, 0, 1) *
+                     (1 - Clamp(rescueAge[0] * .72f, 0, 1));
+    Vector3 position = Vector3Add(heli, P(5.2f - 14 * approach,
+                                          1.1f + 9.5f * over + 5 * intakeView,
+                                          13 + over * 4 + 7 * intakeView));
     Vector3 aim = Vector3Add(heli, P(0, -.83f - 4.44f * over, -2.8f));
+    aim.y -= 6.3f * intakeView;
     if (mode == TITLE) {
         position = Vector3Add(heli, P(.5f, 1.57f, 11.8f));
         aim = Vector3Add(heli, P(0, -.64f, 0));
@@ -303,7 +367,7 @@ static void rescueRender(void) {
     Camera3D cam = {position, aim, P(.022f * speed3.x / 23, 1, 0), 56 + 6 * attitude,
                     CAMERA_PERSPECTIVE};
     Vector3 fire = fireSpot(nearby < 4 ? nearby : 0);
-    Vector4 sky = {storm, fire.x, fire.z, nearby < 4 ? 1 : 0};
+    Vector4 sky = {storm, fire.x, fire.z, nearby < 4 ? 1 - (float)soaked[nearby] / SOAK : 0};
     Vector4 center = {heli.x, heli.y, heli.z, t};
     EndMode2D();
     BeginMode3D(cam);
@@ -311,16 +375,27 @@ static void rescueRender(void) {
     SetShaderValue(sh, GetShaderLocation(sh, "search"), &center, SHADER_UNIFORM_VEC4);
     SetShaderValue(sh, GetShaderLocation(sh, "weather"), &sky, SHADER_UNIFORM_VEC4);
     SetShaderValue(sh, GetShaderLocation(sh, "eye"), &position, SHADER_UNIFORM_VEC3);
-    sheet3(P(-880, -565, -450), P(880, -565, -450), P(880, 490, -450), P(-880, 490, -450),
-           C(0000ff));
+    // Keep the ocean grid and sky facing the lens during a side approach.
+    Vector3 forward = Vector3Normalize(P(aim.x - position.x, 0, aim.z - position.z));
+    Vector3 right = P(-forward.z, 0, forward.x);
+    Vector3 horizon = Vector3Add(heli, Vector3Scale(forward, 396));
+    Vector3 edge = Vector3Scale(right, 790);
+    Vector3 leftSky = Vector3Subtract(horizon, edge), rightSky = Vector3Add(horizon, edge);
+    sheet3(Vector3Add(leftSky, P(0, -560, 0)), Vector3Add(rightSky, P(0, -560, 0)),
+           Vector3Add(rightSky, P(0, 490, 0)), Vector3Add(leftSky, P(0, 490, 0)), C(0000ff));
     archipelago();
-    for (float z = heli.z + 41; z > heli.z - 270;) {
-        float dist = fabsf(z - heli.z), next = z - 1.05f - .058f * dist;
-        float span = 47 + dist * 1.56f, spanB = 47 + fabsf(next - heli.z) * 1.56f;
+    for (float z = -41; z < 270;) {
+        float dist = fabsf(z), next = z + 1.05f + .058f * dist;
+        float span = 47 + dist * 1.56f, spanB = 47 + fabsf(next) * 1.56f;
+        Vector3 origin = P(heli.x, 0, heli.z);
+        Vector3 row = Vector3Add(origin, Vector3Scale(forward, z));
+        Vector3 rowB = Vector3Add(origin, Vector3Scale(forward, next));
         for (int i = -33; i < 33; i++) {
             float u = i / 33.f, v = (i + 1) / 33.f;
-            Vector3 a = P(heli.x + u * span, 0, z), b = P(heli.x + v * span, 0, z);
-            Vector3 c = P(heli.x + v * spanB, 0, next), d = P(heli.x + u * spanB, 0, next);
+            Vector3 a = Vector3Add(row, Vector3Scale(right, u * span));
+            Vector3 b = Vector3Add(row, Vector3Scale(right, v * span));
+            Vector3 c = Vector3Add(rowB, Vector3Scale(right, v * spanB));
+            Vector3 d = Vector3Add(rowB, Vector3Scale(right, u * spanB));
             DrawTriangle3D(a, b, c, C(ff00ff));
             DrawTriangle3D(a, c, d, C(ff00ff));
         }
@@ -330,6 +405,7 @@ static void rescueRender(void) {
         site3(i, t);
     airframe(t);
     cable(t);
+    waterRig(t);
     EndShaderMode();
     EndMode3D();
     beginLayout();

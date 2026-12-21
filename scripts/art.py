@@ -71,7 +71,7 @@ def package_3d():
 
 def classics():
     selections = {
-        'sunskip': ([52, 829, 978], 'Ferry approach|Broken bridge|Hoisting the survivor|Race start|First gate|Fuel pickup'),
+        'sunskip': ([52, 1290, 978], 'Ferry approach|Fighting the lighthouse fire|Hoisting the survivor|Race start|First gate|Fuel pickup'),
         'court': ([1, 3, 5], 'First serve|Comet return|Starfall|Team serve|In the air|Return volley'),
         'brine': ([414, 1320, 703, 1970, 3650], 'Docking at the wreck|The predator|Radio salon|Rescue pods|Turbine hall'),
         'reef': ([1, 5, 11], 'First clash|Trident|Burst|Pearl rush|Pulse|Crown chase'),
