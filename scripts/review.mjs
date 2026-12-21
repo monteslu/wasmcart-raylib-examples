@@ -244,7 +244,7 @@ for (const name of process.argv.slice(2)) {
       if (!original || mission) await replay(0, exposures[name]);
       const [iconX, iconY, edge] = {
         hydro: [675, 200, 570],
-        neon: [638, 374, 644],
+        neon: [570, 256, 644],
         wildwood: [600, 196, 720],
         crystal: [618, 112, 684],
         starbreaker: [600, 272, 720],

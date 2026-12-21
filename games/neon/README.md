@@ -6,7 +6,7 @@ Explore an island after a rainstorm. The Sunset Strip faces the sea. Follow it n
 
 ## A night in Port Coral
 
-Walk up to the record stand to hear Mica’s offer. Or press **L1 / E** at the starting point to get into your coupe. Until you agree to a job, you can leave the plaza, search for caches, raid a vault or take a passing vehicle. To pick up the story again, lose the police and walk back to the pink dot before committing to a heist or delivery.
+Look for Mica in the burgundy jacket at the record stand. Walk up to hear her offer. Or press **L1 / E** at the starting point to get into your coupe. Until you agree to a job, you can leave the plaza, search for caches, raid a vault or take a passing vehicle. To pick up the story again, lose the police and walk back to the pink dot before committing to a heist or delivery.
 
 **Sell a stolen car.** Walk up to passing traffic and press L1 / E. Get out of sight of the patrols. Quinn’s truck waits on the south waterfront. The buyer pays $1,800 for a GT, $2,250 for a van or $3,200 for a V8. Each of the first five dents costs $250. Slow below 11 km/h in the green ring and press the right shoulder or F. The sale adds to both your score and your account. You continue on foot. Your original car stays where you left it.
 
@@ -99,7 +99,7 @@ This is the opening job. Mica runs a record cart on the seafront. She knows some
 
 **Get the records.** Hire Kade for $1,200 and meet him to borrow a badge. The badge disables the cameras and copies the files in one tap. Prefer to keep the money? Go solo, avoid the camera sweeps and tap North or V each time the yellow line enters a mint zone on the terminal. You need three matches. Camera exposure and missed signals raise suspicion. Fill the exposure meter and a plainclothes agent comes after you, costing $650.
 
-**Choose what happens to Jun.** Talk to the witness beside the terminal. Either ending works with either approach.
+**Choose what happens to Jun.** Look for the woman in a teal jacket and rust-red scarf beside the terminal. Talk to her to choose a side. Either ending works with either approach.
 
 - **Go public** for $7,700 before expenses. Walk Jun to the City Press van. If you get more than eleven meters ahead, turn back for her. Look for the blue van with a dish on its roof. Talk to the reporter when both of you are close to the van.
 - **Sell the records** for $9,600 before expenses. Meet the fence and make the exchange. Two agents close in. Keep moving until you reach the safe exit and press North or V to slip away.

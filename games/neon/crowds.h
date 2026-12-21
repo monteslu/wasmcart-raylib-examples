@@ -149,9 +149,13 @@ static Color textile(Color c) {
 static void limb(Vector3 a, Vector3 b, float start, float end, Color c) {
     DrawCylinderEx(a, b, start, end, 6, textile(c));
 }
+#include "tailor.h"
 #include "portrait.h"
 static void crowdPerson(const Citizen *p, float d, bool mirror) {
-    tailored = p->role != 0;
+    bool mica = p->role == 1;
+    bool witness = p->role == 3 && p->velocity < .1f;
+    bool closeup = d < (p->role ? 18 : 6) && !mirror;
+    tailored = p->role != 0 || closeup;
     int id = p->id;
     bool detail = !mirror && d < 26, nearby = !mirror && d < 13;
     float unit = p->scale;
@@ -163,7 +167,16 @@ static void crowdPerson(const Citizen *p, float d, bool mirror) {
     float hip = .902f - bounce * cosf(stride * 2) + .013f * sinf(stride) - .13f * (p->flinch > 0);
     float lean = .042f + .18f * action;
     float breadth = .174f + .052f * seed(id + 205);
-    float turn = p->yaw;
+    float breath = .004f * sinf(.72f * stride);
+    if (p->role == 3) {
+        breadth = .166;
+    }
+    if (mica) {
+        breadth = .162;
+        hip = .939 + breath;
+        lean = .028;
+    }
+    float turn = p->yaw + (mica ? .31f + .044f * sinf(.53f * stride) : witness ? -.36f : 0);
     Vector2 forward = facing(turn);
     StreetFrame f = {P(p->pos.x, p->coast ? .02f : .137f, p->pos.y),
                      P(-forward.y * unit, 0, forward.x * unit),
@@ -181,70 +194,47 @@ static void crowdPerson(const Citizen *p, float d, bool mirror) {
     if (p->role) {
         static const int tailoring[] = {0, 3, 1, 4, 2, 5, 2, 0};
         style = tailoring[p->role];
-        coat = (Color[]){INK,       C(c52361), C(d78837), C(26b8aa),
+        coat = (Color[]){INK,       C(88213c), C(d78837), C(26b8aa),
                          C(6756b5), C(1c2441), C(191d33), C(34415a)}[p->role];
-        if (p->role == 1)
-            hair = C(311338);
-        if (p->role == 3)
-            hair = C(c77745);
-    }
-    Vector3 hips = joint(f, 0, hip, 0), chest = joint(f, 0, hip + .456f, lean);
-    limb(hips, chest, .148f * unit, breadth * unit, coat);
-    if (detail) {
-        limb(joint(f, 0, hip - .065f, 0), joint(f, 0, hip + .08f, .009f), .169f, .157f, denim);
-        limb(chest, joint(f, 0, hip + .605f, lean + .03f), .094f, .067f, skin);
-        limb(joint(f, -breadth, hip + .45f, lean), joint(f, breadth, hip + .45f, lean), .081f,
-             .081f, coat);
-        // Stitching, contrasting collars, rain slickers and messenger straps.
-        limb(joint(f, 0, hip + .478f, lean), joint(f, 0, hip + .527f, lean), .147f, .129f,
-             style == 1 ? ROSE : trim);
-        if (style == 0 || style == 3) {
-            limb(joint(f, 0, hip - .22f, -.046f), joint(f, 0, hip + .12f, .013f), .245f, .164f,
-                 style ? coat : denim);
-        } else if (style == 2) {
-            limb(joint(f, -.19f, hip + .47f, lean + .094f), joint(f, .15f, hip + .012f, .15f),
-                 .032f, .032f, hair);
-            limb(joint(f, .147f, hip - .067f, .063f), joint(f, .148f, hip + .082f, .084f), .11f,
-                 .11f, C(8d492e));
-        } else if (style == 4) {
-            limb(joint(f, 0, hip + .083f, -.16f), joint(f, 0, hip + .4f, lean - .208f), .151f,
-                 .133f, C(905134));
-            limb(joint(f, 0, hip + .294f, lean - .213f), joint(f, 0, hip + .349f, lean - .212f),
-                 .141f, .143f, SUN);
-        } else {
-            limb(joint(f, 0, hip + .01f, .153f), joint(f, 0, hip + .438f, lean + breadth), .011f,
-                 .011f, trim);
-        }
-    }
-    if (p->role && nearby) {
-        float front = lean + .205f;
-        Color leather = C(1c1c37), metal = C(fbb05d);
-        // Lapels and ID straps follow the rib cage, rather than the camera.
-        for (int sign = -1; sign <= 1; sign += 2) {
-            if (p->role == 1 || p->role == 5 || p->role > 5) {
-                limb(joint(f, .124 * sign, hip + .475, front - .041),
-                     joint(f, .016 * sign, hip + .232, front), .042, .014, leather);
-                limb(joint(f, .105 * sign, hip + .448, front),
-                     joint(f, .016 * sign, hip + .232, front + .019), .006, .005, metal);
-            } else {
-                limb(joint(f, .121 * sign, hip + .45, front - .024),
-                     joint(f, .082 * sign, hip + .135, front - .023), .029, .02, leather);
-                limb(joint(f, .091 * sign, hip + .25, front - .01),
-                     joint(f, .087 * sign, hip + .207, front - .01), .026, .026, metal);
-            }
-        }
         if (p->role == 1) {
-            limb(joint(f, 0, hip - .007, 0), joint(f, 0, hip + .066, 0), .191, .184, leather);
-            for (int j = 0; j < 4; j++)
-                DrawSphereEx(joint(f, .014, hip + .084 + j * .045, lean + .189), .013, 5, 8,
-                             textile(metal));
+            hair = C(23131b);
+            denim = C(191c2c);
+            skin = C(c88462);
         }
-        if (p->role == 2) {
-            for (int j = -1; j <= 1; j += 2) {
-                limb(joint(f, j * .117, hip + .123, .17), joint(f, j * .117, hip + .192, .17), .068,
-                     .065, leather);
-                limb(joint(f, j * .117, hip + .181, .17), joint(f, j * .117, hip + .197, .17), .069,
-                     .069, trim);
+        if (p->role == 3) {
+            coat = C(176069);
+            hair = C(7b3829);
+        }
+    }
+    if (closeup)
+        dress(f, hip, lean, breadth, coat, denim, skin, p->role, breath);
+    else {
+        Vector3 hips = joint(f, 0, hip, 0), chest = joint(f, 0, hip + .456f, lean);
+        limb(hips, chest, .148f * unit, breadth * unit, coat);
+        if (detail) {
+            limb(joint(f, 0, hip - .065f, 0), joint(f, 0, hip + .08f, .009f), .169f, .157f, denim);
+            limb(chest, joint(f, 0, hip + .605f, lean + .03f), .094f, .067f, skin);
+            limb(joint(f, -breadth, hip + .45f, lean), joint(f, breadth, hip + .45f, lean), .081f,
+                 .081f, coat);
+            // Stitching, contrasting collars, rain slickers and messenger straps.
+            limb(joint(f, 0, hip + .478f, lean), joint(f, 0, hip + .527f, lean), .147f, .129f,
+                 style == 1 ? ROSE : trim);
+            if (style == 0 || style == 3) {
+                limb(joint(f, 0, hip - .22f, -.046f), joint(f, 0, hip + .12f, .013f), .245f, .164f,
+                     style ? coat : denim);
+            } else if (style == 2) {
+                limb(joint(f, -.19f, hip + .47f, lean + .094f), joint(f, .15f, hip + .012f, .15f),
+                     .032f, .032f, hair);
+                limb(joint(f, .147f, hip - .067f, .063f), joint(f, .148f, hip + .082f, .084f), .11f,
+                     .11f, C(8d492e));
+            } else if (style == 4) {
+                limb(joint(f, 0, hip + .083f, -.16f), joint(f, 0, hip + .4f, lean - .208f), .151f,
+                     .133f, C(905134));
+                limb(joint(f, 0, hip + .294f, lean - .213f), joint(f, 0, hip + .349f, lean - .212f),
+                     .141f, .143f, SUN);
+            } else {
+                limb(joint(f, 0, hip + .01f, .153f), joint(f, 0, hip + .438f, lean + breadth),
+                     .011f, .011f, trim);
             }
         }
     }
@@ -262,7 +252,21 @@ static void crowdPerson(const Citizen *p, float d, bool mirror) {
         float ankle = .086f + flight * (.135f + .23f * action);
         Vector3 foot = joint(f, j * .097f, ankle, offset);
         Vector3 thigh = joint(f, j * .091f, hip, 0);
-        if (detail) {
+        if (closeup) {
+            float shift = mica ? .032 : 0;
+            thigh = joint(f, j * .086 + shift, hip, 0);
+            Vector3 knee = joint(f, j * .089 + .5 * shift, .49 * (hip + ankle) + .074 * flight,
+                                 offset * .48 + .046 + .157 * flight + .089 * action);
+            Vector3 calf = Vector3Lerp(knee, foot, .31);
+            weave(thigh, knee, .091 * unit, .056 * unit, denim);
+            DrawSphereEx(knee, .056 * unit, 6, 10, textile(denim));
+            weave(knee, calf, .055 * unit, .06 * unit, denim);
+            weave(calf, foot, .06 * unit, .036 * unit, denim);
+            Color shoe = mica ? C(141320) : hair;
+            weave(foot, Vector3Lerp(foot, knee, .32), .049 * unit, .052 * unit, shoe);
+            weave(foot, joint(f, j * .097, ankle - .036, offset + .143), .054 * unit, .041 * unit,
+                  shoe);
+        } else if (detail) {
             float bend = .083f + .157f * flight + .089f * action;
             Vector3 knee =
                 joint(f, j * .101f, .5f * (hip + ankle) + .074f * flight, offset * .48f + bend);
@@ -281,13 +285,27 @@ static void crowdPerson(const Citizen *p, float d, bool mirror) {
             elbow = joint(f, j * .242, hip + .171, lean - .025);
             hand = joint(f, j * .218, hip + .012, lean + .102 + .035 * sinf(stride));
         }
-        if (p->role && p->gesture > 0 && j == 1) {
+        if (witness) {
+            // Jun keeps a hand on the document bag while talking.
+            shoulder = joint(f, j * breadth, hip + .426 - j * .009 + breath, lean);
+            elbow = joint(f, j * .202, hip + .159, .083);
+            hand = j > 0 ? joint(f, .075, hip + .389 + .01 * sinf(stride), .209)
+                         : joint(f, -.18, hip - .069, .19);
+        } else if (mica) {
+            shoulder = joint(f, j * breadth, hip + .428 + j * .013 + breath, lean);
+            float g = p->gesture;
+            elbow = joint(f, j > 0 ? .229 : -.28, hip + (j > 0 ? .176 : .203),
+                          j > 0 ? .035 + .088 * g : -.084);
+            hand = j > 0 ? joint(f, .121 + .041 * sinf(stride * .6), hip + .212 + g * .126,
+                                 .25 + .082 * g)
+                         : joint(f, -.14, hip + .076, .089);
+        } else if (p->role && p->gesture > 0 && j == 1) {
             float g = p->gesture;
             Vector3 offer =
                 joint(f, .18f + .08f * sinf(stride), hip + .43f + .135f * cosf(stride), .63f);
             hand = Vector3Lerp(hand, offer, g);
             elbow = Vector3Lerp(elbow, joint(f, .28f, hip + .27f, .316f), g);
-            if (p->role <= 5 && g > .58f) {
+            if (!closeup && p->role <= 5 && g > .58f) {
                 DrawCube(Vector3Add(hand, P(0, .057, 0)), .16, .093, .087, textile(C(162431)));
                 DrawCube(Vector3Add(hand, P(0, .107, 0)), .118, .014, .066, SEA);
             }
@@ -295,25 +313,26 @@ static void crowdPerson(const Citizen *p, float d, bool mirror) {
             hand = joint(f, j * .146f, hip + .673f, lean + .117f);
         else if (umbrella && j > 0)
             hand = joint(f, .24f, hip + .21f, .229f);
-        if (detail) {
+        if (closeup)
+            jacketArm(f, shoulder, elbow, hand, coat, skin, j, j > 0 && mica);
+        else if (detail) {
             limb(shoulder, elbow, .082f, .064f, coat);
             limb(elbow, hand, .064f, .043f, style == 0 ? skin : coat);
             DrawSphereEx(hand, .055f, p->role ? 6 : 3, p->role ? 9 : 5, textile(skin));
-            if (p->role && nearby) {
-                limb(Vector3Lerp(hand, elbow, .21), Vector3Lerp(hand, elbow, .32), .052, .053,
-                     p->role == 1 ? SUN : denim);
-                for (int q = -1; q <= 1; q++)
-                    limb(Vector3Add(hand, P(.022f * q, -.017f, .013f)),
-                         Vector3Add(hand, P(.022f * q, -.064f, .022f)), .014, .011, skin);
-            }
         } else
             limb(shoulder, hand, .073f, .048f, coat);
     }
     float y = hip + .687f, z = lean + .04f;
-    if (p->role && nearby) {
-        contactHead(f, p, y, z, skin, hair, coat);
-        limb(joint(f, -.118, hip + .411, lean + .177), joint(f, -.054, hip + .411, lean + .199),
-             .017, .017, p->role > 5 ? ROSE : SEA);
+    if (closeup) {
+        StreetFrame head = f;
+        head.base = joint(f, 0, hip + .686 + breath, lean + .036);
+        float swivel = mica      ? -.27 + .083 * sinf(.67 * stride)
+                       : witness ? .321 + .09 * sinf(stride * .65)
+                                 : .065 * sinf(stride * .5);
+        head.x = Vector3Scale(Vector3RotateByAxisAngle(f.x, P(0, 1, 0), -swivel), .69f);
+        head.z = Vector3Scale(Vector3RotateByAxisAngle(f.z, P(0, 1, 0), -swivel), .78f);
+        head.scale *= .804f;
+        contactHead(head, p, 0, 0, skin, hair, coat);
     } else {
         Vector3 skull = joint(f, 0, y, z);
         DrawSphereEx(skull, .125f * unit,
