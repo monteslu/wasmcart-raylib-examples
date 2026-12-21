@@ -8,7 +8,25 @@ Explore an island after a rainstorm. The Sunset Strip faces the sea. Follow it n
 
 Walk up to the record stand to hear Mica’s offer. Or press **L1 / E** at the starting point to get into your coupe. Until you agree to a job, you can leave the plaza, search for caches, raid a vault or take a passing vehicle. To pick up the story again, lose the police and walk back to the pink dot before committing to a heist or delivery.
 
-**Sell a stolen car.** Walk up to passing traffic and press L1 / E. Get out of sight of the patrols. Quinn’s truck waits on the south waterfront. The buyer pays $1,800 for a GT, $2,250 for a van or $3,200 for a V8. Each of the first five dents costs $250. Slow below 11 km/h in the green ring and press the right shoulder or F. You keep the money as points and continue on foot. Your original car stays where you left it.
+**Sell a stolen car.** Walk up to passing traffic and press L1 / E. Get out of sight of the patrols. Quinn’s truck waits on the south waterfront. The buyer pays $1,800 for a GT, $2,250 for a van or $3,200 for a V8. Each of the first five dents costs $250. Slow below 11 km/h in the green ring and press the right shoulder or F. The sale adds to both your score and your account. You continue on foot. Your original car stays where you left it.
+
+## Stay in Port Coral
+
+After a successful job, press **North or V** on the result screen to stay where you finished. Your score starts fresh on the next job. Your account keeps the take after expenses, including vehicle sales and the $4,500 courier fee. Score bonuses for combat, drifting and escaping pursuit do not count as cash.
+
+You can also pause with Start or Enter and press North or V to open the city map. Use Left and Right to switch between Jobs and Garage, and Up and Down to choose an entry. East or X returns to the street.
+
+| City map | Quinn’s garage |
+|---|---|
+| ![Choose a job in Port Coral](../../art/neon/screenshot-8.png) | ![Preview a V8 in Quinn’s garage](../../art/neon/screenshot-9.png) |
+
+**Jobs** — Press South or Space to set a gold route. Reach a vault on foot and fire at it to start a raid. At Mica’s stand, talk to her. At the courier pickup, press the right shoulder or F in your own vehicle. Bring Quinn a stolen vehicle to sell it. Finish any job in progress and lose the police before setting another route.
+
+**Garage** — On foot, clear of police and between jobs, press South or Space to have a vehicle delivered nearby. Move to open ground if Quinn can’t find a space. Your Sunset GT is free. The Kite 900 costs $3,500 and the Orchid V8 costs $6,000. A purchase includes delivery. You can recall an owned vehicle for free, even after closing the cartridge. Your account and ownership persist across difficulties. Your position and active job last for the current run.
+
+Try publishing Jun’s story with Kade’s help. The $6,500 take covers a V8. Order it, set a route to Pier Payroll and use it for the getaway.
+
+![Taking the V8 through a police roadblock](../../art/neon/screenshot-10.png)
 
 ## The Wire
 

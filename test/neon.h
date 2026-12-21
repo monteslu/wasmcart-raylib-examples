@@ -1,6 +1,7 @@
 #include "buyer.h"
 #include "neon/wire_test.h"
 #include "skyjack.h"
+#include "dispatch.h"
 static void checkTraffic(void) {
     reset();
     assert(blocked(pressVan));
@@ -250,4 +251,5 @@ static void checkGame(void) {
     assert(!gloveWait && !arcLife);
     checkSkyjack();
     checkWire();
+    checkDispatch();
 }

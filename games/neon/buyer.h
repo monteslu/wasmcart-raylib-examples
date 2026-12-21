@@ -5,7 +5,7 @@ static int dents, saleTicks, lastSale;
 static Vector2 homeCar;
 static float homeYaw;
 static bool hotCar(void) {
-    return roaming && !job && raid < 0 && ride > 0 && ride != BIKE;
+    return roaming && !job && raid < 0 && ride > 0 && ride < BIKE;
 }
 static int offerPrice(void) {
     return ((int[]){1800, 2250, 3200})[(ride - 1) % 3] - dents * 250;
@@ -20,8 +20,9 @@ static bool deliverCar(void) {
         return false;
     lastSale = offerPrice();
     score += lastSale;
+    credit(lastSale);
     saleTicks = 160;
-    ride = 0;
+    ride = homeRide;
     walking = true;
     parked = homeCar;
     parkedYaw = homeYaw;

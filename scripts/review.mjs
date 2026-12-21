@@ -7,7 +7,7 @@ console.log(await (await fetch(url + "/healthz")).json());
 for (const name of process.argv.slice(2)) {
   const art = process.env.CW_GAME_ART;
   const job = art ? "wire" : process.env.CW_JOB;
-  const route = name === "neon" && ["wire", "fence", "tour", "yard"].includes(job) ? job : "";
+  const route = name === "neon" && ["wire", "fence", "tour", "yard", "city"].includes(job) ? job : "";
   const skyjack = name === "neon" && process.env.CW_SKYJACK === "1";
   const dir = resolve("out/gate", art ? name : route || (skyjack ? "skyjack" : name));
   mkdirSync(dir, { recursive: true });
@@ -384,7 +384,10 @@ for (const name of process.argv.slice(2)) {
         ],
         hydro: [30, 62, 85, 107, 145, 260, 407, 467, 620, 802, 840, 1370, 1718, 1780],
         neon:
-          route === "yard"
+          route === "city"
+            ? [1340, 1380, 1480, 1510, 1540, 1595, 1620, 1660, 1710, 1740,
+               1770, 1820, 1870, 1940, 2029, 2110, 2190, 2400, 2660, 3030]
+            : route === "yard"
             ? [1, 95, 127, 261, 547, 890, 1130, 1200, 1240]
             : route === "tour"
             ? [1, 18, 40, 64, 100, 161, 250, 810, 1290]

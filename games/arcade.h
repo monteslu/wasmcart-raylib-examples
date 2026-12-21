@@ -253,6 +253,7 @@ int main(void) {
 #endif
 #if SHOWCASE == 2
     radioInit();
+    readAccount(readNumber("port-account"));
     banked=readNumber("vaults")&31;
 #elif SHOWCASE == 4
     battle = LoadMusicStream("hydra.ogg");
@@ -406,6 +407,11 @@ int main(void) {
         bool launch = start || action;
 #endif
         age++;
+#if SHOWCASE == 2
+        if (cityInput()) {
+            // The map consumed this frame, including any resume or delivery.
+        } else
+#endif
         if (mode == END && age > 28 && back) {
             mode = TITLE;
             age = 0;
@@ -495,9 +501,15 @@ int main(void) {
             printTitle();
         }
 #else
-        overlay();
 #if SHOWCASE == 2
-        radioDisplay();
+        if (cityOpen)
+            cityPanel();
+        else {
+            overlay();
+            radioDisplay();
+        }
+#else
+        overlay();
 #endif
 #endif
         EndMode2D();

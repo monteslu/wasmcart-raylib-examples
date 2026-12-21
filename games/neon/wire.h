@@ -37,7 +37,7 @@ static void wireFinish(void) {
     score += wireTake();
     banked |= 16;
     SaveFileData("vaults", &banked, sizeof banked);
-    finish(wire.phase == PRESS ? "STORY PUBLISHED" : "SOLD THE WIRE", true);
+    streetWin(wire.phase == PRESS ? "STORY PUBLISHED" : "SOLD THE WIRE", wireTake());
 }
 static void wireMove(Vector2 *p, Vector2 to, float speed, int index) {
     Vector2 prev = *p;

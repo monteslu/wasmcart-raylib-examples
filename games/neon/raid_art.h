@@ -168,10 +168,12 @@ static void streetHud(Camera3D cam) {
                        : raid == 3 ? (walking ? "TAKE BLACK BOX" : "BRAKE + L1 / E   DISMOUNT")
                                    : "GRAB THE CASE")
         : wanted    ? "BREAK LINE OF SIGHT"
+        : routing() ? stops[pin]
                     : vaultNames[k];
     pill(16, 14, 255, 54, Fade(INK, .91f));
     text(goal, 143, 21, 15, WHITE);
     text(cash ? TextFormat("$%d    /    %d M", cash, (int)Vector2Distance(driver, target))
+         : routing() ? TextFormat("%d M   /   FOLLOW GOLD", (int)Vector2Distance(driver,stopAt(pin)))
          : hotCar() && !walking ? TextFormat("BUYER   $%d", offerPrice())
          : !walking && raid < 0 ? "LOSE THE PATROL"
          : raid >= 0 && remaining()
@@ -179,7 +181,7 @@ static void streetHud(Camera3D cam) {
              : TextFormat("%d M   /   ON FOOT", (int)Vector2Distance(driver, vaults[k])),
          143, 43, 13, SUN);
     pill(594, 14, 191, 52, Fade(INK, .91f));
-    text(wanted ? TextFormat("WANTED   %d", wanted) : TextFormat("$%06d", score), 689, 20, 15,
+    text(wanted ? TextFormat("WANTED   %d", wanted) : TextFormat("$%06d", wallet), 689, 20, 15,
          wanted ? ROSE : SEA);
     if (wanted)
         pill(610, 47, 158 * Clamp(unseen / ((banked & 4) ? 270.f : 360.f), 0, 1), 6, SEA);

@@ -25,7 +25,12 @@ static const int payouts[] = {2500, 4250, 6000, 8100, 9600};
      : districtStart == 3                                                                          \
          ? "Ride close. Hold R or F to disable the drone. Retrieve its black box."                 \
          : "Rob a vault on foot or take a car and work the streets.")
+static void readAccount(int value);
+static bool cityInput(void);
+static void cityPanel(void);
+static bool cityOpen, canContinue;
 #include "arcade.h"
+#include "neon/dispatch.h"
 #define P(x, y, z) ((Vector3){x, y, z})
 
 // The city lives in the XZ plane. Y in a Vector2 is world Z. North is -Z.
@@ -69,7 +74,7 @@ static bool blocked(Vector2 p) {
 }
 static Vector2 crossing(Vector2 p) { return V(roundf(p.x / 64) * 64, roundf(p.y / 64) * 64); }
 static unsigned taken;
-enum { BIKE = 29 };
+enum { BIKE = 29, CUSTOM = 30 };
 static int ride, bikeFire;
 static bool ridingBike(void) { return !walking && ride == BIKE; }
 static const Color carPalette[] = {{83, 134, 193, 255},
@@ -87,7 +92,11 @@ static Vector2 traffic(int i);
 #include "neon/intercept.h"
 #include "neon/crowds.h"
 #include "neon/wire.h"
+#include "neon/city.h"
 static void reset(void) {
+    canContinue = cityOpen = false;
+    pin = -1;
+    homeRide = 0;
     walking = false;
     doorHint = 0;
     driver = V(192, 128);
@@ -192,11 +201,14 @@ static void step(void) {
                                        pressed(GAMEPAD_BUTTON_LEFT_TRIGGER_1, KEY_E)))) {
             roaming = true;
             target = hotCar() ? yard : route[0];
-        } else if (roaming && walking && booth < 13 && !job && !wanted && raid < 0 && !cash) {
+        } else if (roaming && walking && booth < 13 && (pin < 0 || pin == 3) &&
+                   !pressed(GAMEPAD_BUTTON_LEFT_TRIGGER_1, KEY_E) && quietCity() && !hotCar()) {
             roaming = false;
             target = mica;
         }
     }
+    if (pin >= 0 && (!quietCity() || Vector2Distance(driver, stopAt(pin)) < 9))
+        pin = -1;
     if (onWire()) {
         explore(vertical);
         wireStep();
@@ -206,12 +218,14 @@ static void step(void) {
     if (deliverCar())
         return;
     int oldRide = ride;
-    if (!ride && walking) {
+    if ((ride == 0 || ride >= BIKE) && walking) {
+        homeRide = ride;
         homeCar = parked;
         homeYaw = parkedYaw;
     }
     changeRide();
     if (ride != oldRide && !job) {
+        pin = -1;
         if (hotCar()) {
             dents = 0;
             target = yard;
@@ -326,7 +340,7 @@ static void step(void) {
             score += 1000;
         if (job == 4) {
             score += 500 + (int)(deadline * 50);
-            finish("CLEAN GETAWAY", true);
+            streetWin("CLEAN GETAWAY", 4500);
             return;
         }
         if (!job)
@@ -591,9 +605,13 @@ static void mapPanel(void) {
                          : districtStart != 3 && !cash && !job && (walking || raid >= 0)
                              ? vaults[raid >= 0 ? raid : closestVault()]
                              : target);
+    if (routing())
+        aim = marker(stopAt(pin));
     Vector2 turn = marker(crossing(driver));
     Vector2 corner = fabsf(sinf(heading)) > .7f ? V(aim.x, turn.y) : V(turn.x, aim.y);
-    if (onWire())
+    if (routing())
+        drawDirections(stopAt(pin), marker, 2);
+    else if (onWire())
         line(dot, aim, 2, SUN);
     else {
         line(dot, turn, 2, SUN);
@@ -614,6 +632,7 @@ static void mapPanel(void) {
 }
 #include "neon/raid_art.h"
 #include "neon/wire_art.h"
+#include "neon/city_art.h"
 static RenderTexture2D wetMirror;
 static void drawCity(bool mirror) {
     static Shader sh;
@@ -688,6 +707,14 @@ static void drawCity(bool mirror) {
         cam.fovy = 57;
     }
 #endif
+    bool preview = cityOpen && tab;
+    if (preview) {
+        float zoom = choice == 1 ? 5.5f : 8.65f;
+        cam = (Camera3D){P(zoom * .375f, zoom * .37f, zoom), P(zoom * .375f, .65f, 0),
+                         P(0,1,0), 47, CAMERA_PERSPECTIVE};
+        params = (Vector4){0, age / 60.f, 0, 0};
+        state = (Vector4){sinf(.97f + age * .011f), cosf(.97f + age * .011f), 0, 0};
+    }
     if (mirror) {
         cam.position.y = -cam.position.y;
         cam.target.y = -cam.target.y;
@@ -708,6 +735,14 @@ static void drawCity(bool mirror) {
     if (!mirror) {
         SetShaderValueTexture(sh, GetShaderLocation(sh, "streetMirror"), wetMirror.texture);
         quad(P(-204, 0, -204), P(204, 0, -204), P(204, 0, 204), P(-204, 0, 204), C(ff00ff));
+    }
+    if (preview) {
+        showroom(mirror);
+        EndShaderMode();
+        EndMode3D();
+        if (!mirror)
+            beginLayout();
+        return;
     }
     Vector3 ray = Vector3Normalize(Vector3Subtract(cam.target, cam.position));
     Vector3 side = Vector3Scale(Vector3Normalize(Vector3CrossProduct(ray, cam.up)), 590);
@@ -734,7 +769,7 @@ static void drawCity(bool mirror) {
     if (mode != TITLE && !onWire()) {
         if (!job)
             drawVaults(t, cam, mirror);
-        if (job || cash || (raid < 0 && districtStart != 3))
+        if (!routing() && (job || cash || (raid < 0 && districtStart != 3)))
             pickupBeam(t);
         for (int i = 0; i < 6; i++) {
             Vector2 v = tokens[i];
@@ -807,9 +842,14 @@ static void drawCity(bool mirror) {
         revTarget *= 1.72f;
     if (walking)
         driveLevel = 0;
-    if (hideHud() || mode == END)
+    if (hideHud() || mode == END || cityOpen)
         return;
     mapPanel();
+    if (routing() && !walking) {
+        pill(273, 16, 256, 35, Fade(INK, .92f));
+        text(TextFormat("%s    %d M", stops[pin], (int)Vector2Distance(driver, stopAt(pin))),
+             401, 25, 15, SUN);
+    }
     if (saleTicks) {
         pill(278, 81, 244, 35, Fade(INK, .92f));
         text(TextFormat("SOLD   +$%d", lastSale), 400, 89, 16, SEA);
@@ -830,12 +870,14 @@ static void drawCity(bool mirror) {
     text(job ? TextFormat("JOB %d / 3    %s", job > 3 ? 3 : job, contracts[job])
              : hotCar() ? (atHandoff() ? (fabsf(motor) > 3 ? "BRAKE TO SELL" : "R / F   SELL CAR")
                                        : "DOCKSIDE BUYER")
+             : routing() ? "GUIDANCE ON"
              : atHandoff() ? "R / F   Take job"
              : "FREE DRIVE",
          128, 21, 15, SEA);
     text(job ? TextFormat("%04d M     %02d S", (int)Vector2Distance(driver, target),
                           (int)ceilf(deadline))
              : hotCar() ? TextFormat("$%d   /   %d DENT%s", offerPrice(), dents, dents == 1 ? "" : "S")
+             : routing() ? "START   /   MAP"
              : roaming ? "PINK DOT   /   MICA" : "GOLD RING STARTS JOB",
          128, 41, 13, SUN);
     pill(596, 15, 189, 47, Fade(INK, .9f));
@@ -875,7 +917,7 @@ static void drawCity(bool mirror) {
                    : "DRIFT BOOST",
              400, 115, 16, popup ? SUN : SEA);
     }
-    Vector2 to = Vector2Subtract(target, driver);
+    Vector2 to = Vector2Subtract(routing() ? stopAt(pin) : target, driver);
     float relative = arc(atan2f(to.x, -to.y) - chase);
     float x = 400 + Clamp(relative, -1, 1) * 341;
     float y = fabsf(relative) > 1 ? 204 : 161;

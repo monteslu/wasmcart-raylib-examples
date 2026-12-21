@@ -229,9 +229,9 @@ static void streetStep(void) {
         score += cash;
         banked |= 1 << raid;
         SaveFileData("vaults", &banked, sizeof banked);
-        finish(raid == 3           ? "BLACK BOX SECURED"
+        streetWin(raid == 3           ? "BLACK BOX SECURED"
                : (banked & 7) == 7 ? "ISLAND CLAIMED"
                                    : "MONEY BANKED",
-               true);
+               cash);
     }
 }

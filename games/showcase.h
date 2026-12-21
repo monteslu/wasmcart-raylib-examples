@@ -101,6 +101,10 @@ static void seriesIntermission(void) {
             text(difficulty == REMIX ? "REMIX CLEARED" : "MEDAL EARNED   /   REMIX OPEN", 400, 246,
                  16, ac);
     }
+#if SHOWCASE == 2
+    if (mode == PAUSE || canContinue)
+        cartHint(400, 422, 25, WC_NORTH, "", mode == PAUSE ? "V   City map & garage" : "V   Stay in Port Coral");
+#endif
     cartHint(282, 316, 27, WC_SOUTH, "", mode == PAUSE ? "Resume" : "Retry");
     cartHint(516, 316, 27, WC_EAST, "", "Title");
 }

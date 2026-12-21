@@ -41,7 +41,9 @@ def package_3d():
             spec['screenshots'].append(dict(path=filename, label=caption))
         for stage, tick, label in {
             'neon': [('skyjack', 95, 'Helmet view · EMP'), ('skyjack', 511, 'Motorcycle getaway'),
-                     ('fence', 330, 'Copying the records'), ('wire', 687, 'Jun at the terminal')],
+                     ('fence', 330, 'Copying the records'), ('wire', 687, 'Jun at the terminal'),
+                     ('city', 1380, 'Port Coral map'), ('city', 1595, 'Quinn’s garage'),
+                     ('city', 2400, 'Escaping in the V8')],
             'hydro': [('hydro', 407, 'Cockpit roll'), ('hydro', 840, 'The Narrows')],
             'wildwood': [('wildwood', 1720, 'Fern charges'), ('wildwood', 1850, 'Breaking the binding')],
             'ironworks': [('ironworks', 1330, 'Dynamo'), ('ironworks', 1855, 'Meltdown')],

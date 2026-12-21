@@ -18,7 +18,7 @@ On `main`, [Sunskip](games/sunskip/) opens with a helicopter rescue in a storm. 
 
 All six solo games are playable from source on `main`. [Build a cartridge](#build-on-linux-x86-64) or download the artifact from a [successful main build](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml?query=branch%3Amain). The v1.5.0 release predates these games.
 
-Select a cover to open the game guide. Each row shows two moments from Arcade replays in Romdev at 1920 × 1080. Neon Pursuit starts with [The Wire](games/neon/README.md#the-wire). Take the car with L1 or E to explore Port Coral. On the title screen, Left selects Skyjack and Right selects Pier Payroll. For vault jobs, West or C picks your vehicle on the title screen. During a raid, tap it as a drone fires to send the shot back. Starbreaker starts in a hover. Use the right shoulder or W for thrust.
+Select a cover to open the game guide. Each row shows two moments from Arcade replays in Romdev at 1920 × 1080. Neon Pursuit starts with [The Wire](games/neon/README.md#the-wire). Take the car with L1 or E to explore Port Coral. After a job, press North or V to [stay in the city](games/neon/README.md#stay-in-port-coral), call a ride and choose the next job. On the title screen, Left selects Skyjack and Right selects Pier Payroll. For vault jobs, West or C picks your vehicle on the title screen. During a raid, tap it as a drone fires to send the shot back. Starbreaker starts in a hover. Use the right shoulder or W for thrust.
 
 | Game | Starting out | Later in the run |
 |---|---|---|
@@ -180,7 +180,9 @@ CW_JOB=fence CW_GAME_DEEP=1 node scripts/review.mjs neon
 # Leave the booth by car and return to Mica, or sell a stolen vehicle
 CW_JOB=tour CW_GAME_DEEP=1 node scripts/review.mjs neon
 CW_JOB=yard CW_GAME_DEEP=1 node scripts/review.mjs neon
-# Verify five Neon finishes plus a victory in each of the other five 3D games
+# Publish the story, buy a V8 and bank Pier Payroll in the same session
+CW_JOB=city CW_GAME_DEEP=1 node scripts/review.mjs neon
+# Verify six Neon routes, save restoration and five more 3D victories
 WC_LOGIC_REPLAY=1 node test/raids.mjs
 # Optional 8-second gameplay clips with audio
 CW_GAME_VIDEO=1 node scripts/review.mjs $games
@@ -188,6 +190,7 @@ CW_GAME_VIDEO=1 node scripts/review.mjs $games
 CW_GAME_VIDEO=full node scripts/review.mjs neon starbreaker wildwood
 CW_SKYJACK=1 CW_GAME_VIDEO=full node scripts/review.mjs neon
 CW_JOB=wire CW_GAME_VIDEO=full node scripts/review.mjs neon
+CW_JOB=city CW_GAME_VIDEO=full node scripts/review.mjs neon
 ```
 
 The standard run also captures the alternate views in Neon Pursuit and Starbreaker. To update their guides, copy `out/gate/neon/{cockpit,walk}.png` into `games/neon/` and `out/gate/starbreaker/chase.png` into `games/starbreaker/`.
