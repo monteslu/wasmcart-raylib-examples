@@ -17,19 +17,22 @@ static void casing(float x, float y, float z, float w, float h, float d, Color c
             quad(a[b], a[b ^ u], a[b ^ u ^ v], a[b ^ v], c);
     }
 }
+#include "induction.h"
 static void sidearm(Camera3D cam, float t) {
     Vector3 forward = Vector3Normalize(Vector3Subtract(cam.target, cam.position));
     Vector3 across = Vector3Normalize(Vector3CrossProduct(forward, cam.up));
     Vector3 up = Vector3CrossProduct(across, forward);
-    float kick = fmaxf(0, cooldown - 3) / 6.f, swap = sinf(reload * PI / 58);
+    float kick = fmaxf(0, cooldown - 3) / 7.f;
+    float swap = sinf(reload * PI / ((banked & 2) ? 33 : 58));
+    gauntlet(cam, t, swap);
     handOrigin = Vector3Add(
         cam.position,
         Vector3Add(Vector3Scale(forward, .39f - .044f * kick),
                    Vector3Add(Vector3Scale(across, .163f + .012f * sinf(stride)),
-                              Vector3Scale(up, -.159f - swap * .091f + .007f * cosf(stride * 2) +
+                              Vector3Scale(up, -.132f + swap * .045f + .007f * cosf(stride * 2) +
                                                    .004f * sinf(t * 3)))));
     handZ = Vector3Normalize(
-        Vector3Add(forward, Vector3Add(Vector3Scale(across, -.17f - .45f * swap),
+        Vector3Add(forward, Vector3Add(Vector3Scale(across, -.19f - .72f * swap),
                                        Vector3Scale(up, .083f + .35f * kick + .65f * swap))));
     handX = Vector3Normalize(Vector3CrossProduct(handZ, up));
     handY = Vector3CrossProduct(handX, handZ);
@@ -60,16 +63,41 @@ static void sidearm(Camera3D cam, float t) {
     for (int i = 0; i < 10; i++)
         casing(.0031f * (i - 4.5f), .004f, -.055f - .033f * kick, .001, .004, .001,
                i < clips ? lit(SEA) : rubber);
+    // Split slide shroud, ejector, three raised lands and a copper breech.
+    float back = -.033f * kick;
+    for (int side = -1; side <= 1; side += 2) {
+        float x = side * .026f;
+        quad(weaponPoint(x, .018f, back - .046), weaponPoint(x * .63, .028, back - .043),
+             weaponPoint(x * .63, .028, back + .138), weaponPoint(x, .018, back + .145), C(788397));
+        casing(x, .007f, .117 + back, .004, .012, .04, steel);
+        casing(x, .019f, .119 + back, .003, .001, .031, trim);
+        for (int j = 0; j < 3; j++)
+            casing(x * 1.14, .006, .1 + back + j * .016, .002, .008, .004, rubber);
+    }
+    casing(0, .028, .031 + back, .014, .002, .043, C(131c2c));
+    casing(0, .03, .034 + back, .01, .002, .025, trim);
+    casing(0, .033, .042 + back, .008, .001, .014, C(512f23));
+    for (int j = 0; j < 3; j++)
+        casing(0, .03, .079 + back + .012 * j, .016, .003, .003, C(435777));
+    if (cooldown) {
+        float f = (10 - cooldown) / 10.f;
+        Vector3 shell = weaponPoint(.026 + .2 * f, .04 + .182 * f - .18 * f * f, .02 - .24 * f);
+        DrawCylinderEx(shell, Vector3Add(shell, P(.012 * cosf(19 * f), .019 * sinf(20 * f), .015)),
+                       .006, .005, 9, trim);
+    }
     Vector3 muzzle = weaponPoint(0, 0, .194f);
     DrawCylinderEx(weaponPoint(0, 0, .131f), muzzle, .015, .021, 10, rubber);
     if (cooldown >= 7) {
         lamp(muzzle, endpoint, .009f, SUN);
-        DrawSphereEx(muzzle, .055, 6, 8, lit(MILK));
-        for (int i = 0; i < 9; i++)
-            DrawCylinderEx(muzzle,
-                           weaponPoint(.086f * cosf(i * 5 + t), .086f * sinf(i * 5 + t),
-                                       .26f + .14f * seed(i)),
-                           .026, .001, 4, lit(i % 2 ? SUN : WHITE));
+        float power = (cooldown - 6) * .25f;
+        DrawCylinderEx(muzzle, weaponPoint(0, 0, .23 + .105 * power), .026, .002, 9, lit(MILK));
+        for (int i = 0; i < 12; i++) {
+            float a = i * 2.4f + t * 7,
+                  d = (.04f + .077f * seed(i + clips * 13)) * (1.3f - power * .55f);
+            Vector3 v = weaponPoint(d * cosf(a), d * sinf(a), .23f + .17f * seed(i));
+            DrawCylinderEx(Vector3Lerp(muzzle, v, 1 - power), v, .009 * power, .0005, 5,
+                           lit(i % 3 ? C(ff742a) : SUN));
+        }
     }
 }
 static void drawVaults(float t, Camera3D cam, bool mirror) {
@@ -168,6 +196,19 @@ static void streetHud(Camera3D cam) {
     if (hurt)
         DrawRectangleLinesEx((Rectangle){0, 0, 800, 450}, hurt * .45f, Fade(ROSE, hurt / 32.f));
     if (walking) {
+        if (gloveAvailable() && raid >= 0 && (remaining() || arcLife)) {
+            bool alert = false;
+            for (int i = 0; i < 5; i++)
+                if (guards[i].hp && guards[i].charge <= CATCH_TICKS)
+                    alert = true;
+            pill(599, 349, 188, 37, Fade(INK, .92f));
+            cartHint(692, 366, 22, WC_WEST, "",
+                     arcLife     ? "Reflected"
+                     : gloveWait ? "Charging"
+                     : alert     ? "Counter now"
+                                 : "Counter / C");
+            pill(612, 380, 162 * (1 - gloveWait / (float)GLOVE_RECOVERY), 3, alert ? SUN : SEA);
+        }
         Vector2 p = V(400, 225);
         if (aimAt >= 0) {
             Sentry g = guards[aimAt];

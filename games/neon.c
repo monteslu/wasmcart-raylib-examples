@@ -631,6 +631,14 @@ static void drawCity(bool mirror) {
         streetCamera(&cam);
     else if (cockpitMode())
         ridingBike() ? bikeCamera(&cam) : cabinCamera(&cam);
+#ifdef CAPTURE_ART
+    // Set the portrait camera at the edge of Mica's booth with the pier behind it.
+    if (onWire()) {
+        cam.position = P(180.27f, 1.1f, 50.62f);
+        cam.target = P(181.12f, 1.49f, 49.f);
+        cam.fovy = 57;
+    }
+#endif
     if (mirror) {
         cam.position.y = -cam.position.y;
         cam.target.y = -cam.target.y;

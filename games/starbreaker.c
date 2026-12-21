@@ -2,7 +2,9 @@
 #define NAME "STARBREAKER"
 #define RULE "Break the flagship armor. Board and destroy its core."
 static int aboard(void);
-#define TIP (aboard() ? "Strafe with the shoulders or A and D. Shoot the red eyes to open the next door." : "Fly with the shoulders. West fires a seeker. North switches view.")
+#define TIP                                                                                        \
+    (aboard() ? "Strafe with the shoulders or A and D. Shoot the red eyes to open the next door."  \
+              : "Fly with the shoulders. West fires a seeker. North switches view.")
 #define MOVE (aboard() ? "Walk" : "Turn")
 #define PRIMARY "Fire"
 #define SECONDARY (aboard() ? "Barrier" : "Pulse")
@@ -534,6 +536,37 @@ static void fighter(Vector3 p, float roll, float scale, bool hostile, bool flash
         fuselage(J(i * .16f, .33f, .1f), J(i * .16f, .31f, .7f), .052f * scale, .07f * scale,
                  ivory);
         fuselage(J(i * .16f, .31f, .7f), J(i * .16f, .31f, .77f), .07f * scale, .07f * scale, ion);
+        // Split intake, fairings, exposed actuators and gun collar.
+        Color trimSteel = C(797f94);
+        Vector3 inlet = J(i * .63f, 0, -.83f);
+        fuselage(inlet, J(i * .63f, 0, -.32f), scale * .19f, scale * .28f, ivory);
+        fuselage(J(i * .63f, 0, -.863f), inlet, scale * .142, scale * .16, black);
+        fuselage(J(i * .63f, 0, -.89f), inlet, scale * .065, scale * .114, ion);
+        tri(J(i * .59f, .204f, -.63f), J(i * 1.38f, .158f, .08f), J(i * .6f, .32f, .19f), ivory);
+        tri(J(i * .82f, .256f, -.31f), J(i * 1.34f, .164f, .10f), J(i * .96f, .252f, .07f), trim);
+        fuselage(J(i * .88f, .176f, .28f), J(i * 1.01f, .18f, .78f), .039 * scale, .084 * scale,
+                 trimSteel);
+        fuselage(J(i * 1.33f, .164f, .72f), J(i * 2.27f, .061f, .73f), .024 * scale, .019 * scale,
+                 ion);
+        fuselage(J(i * 2.59f, 0, -.32f), J(i * 2.73f, 0, .47f), .078 * scale, .137 * scale, trim);
+        fuselage(J(i * 2.5f, 0, -.8f), J(i * 2.57f, 0, -.51f), .063 * scale, .097 * scale,
+                 trimSteel);
+        fuselage(J(i * 2.5f, 0, -.83f), J(i * 2.5f, 0, -.8f), .057 * scale, .067 * scale, ion);
+        tri(J(i * .71f, .3f, .06f), J(i * 1.19f, .95f, 1.034f), J(i * .88f, .29f, .99f), trim);
+        tri(J(i * .8f, .37f, .24f), J(i * 1.13f, .88f, .97f), J(i * .91f, .37f, .72f), black);
+        fuselage(J(i * .94f, .5f, .63f), J(i * 1.17f, .89f, 1.02f), .021 * scale, .026 * scale,
+                 ion);
+        if (!hostile) {
+            float burn = overdrive ? 1.34f : .42f;
+            for (int k = 0; k < 3; k++) {
+                float a = tick * .38f + i * 2.094f * k;
+                Vector3 rootJet = J(i * .63f + .176f * cosf(a), .176f * sinf(a), 1);
+                Vector3 tipJet = J(i * .63f + .084f * cosf(a), .084f * sinf(a),
+                                   1.72f + burn * (1 + .21f * sinf(tick + k)));
+                fuselage(rootJet, tipJet, .031 * scale, .002 * scale,
+                         lit(k ? C(3c9df1) : C(b7f9ff)));
+            }
+        }
         if (hostile) {
             if (wave == 2) {
                 Vector3 point = J(2.1f * i, 1.1f, -1.4f);
@@ -721,6 +754,22 @@ static void render(void) {
     SetShaderValue(alloy, GetShaderLocation(alloy, "cabin"), &cabin, SHADER_UNIFORM_FLOAT);
     SetShaderValue(alloy, GetShaderLocation(alloy, "pulse"), &pulse, SHADER_UNIFORM_VEC4);
     SetShaderValue(alloy, GetShaderLocation(alloy, "eye"), &cam.position, SHADER_UNIFORM_VEC3);
+    Vector4 skyline[12];
+    for (int i = 0; i < 12; ++i) {
+        Tower b = towers[i];
+        skyline[i] = (Vector4){b.center.x, b.center.z, b.half.y * 2, fminf(b.half.x, b.half.z)};
+    }
+    Vector3 flare = P(0, -1000, 0);
+    int brightest = 0;
+    for (int i = 0; i < 8; i++)
+        if (novas[i].life > brightest) {
+            flare = novas[i].p;
+            brightest = novas[i].life;
+        }
+    SetShaderValueV(alloy, GetShaderLocation(alloy, "skyline[0]"), skyline, SHADER_UNIFORM_VEC4,
+                    12);
+    SetShaderValue(alloy, GetShaderLocation(alloy, "flare"), &flare, SHADER_UNIFORM_VEC3);
+    SetShaderValue(alloy, GetShaderLocation(alloy, "flier"), &ship, SHADER_UNIFORM_VEC3);
     if (mode == TITLE) {
         fighter(P(3.5f, 1.18f + .26f * sinf(t * .024f), 1), -.2f + .16f * cosf(t * .017f), .93f,
                 false, false, P(0, 0, -1));

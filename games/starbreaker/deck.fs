@@ -3,7 +3,10 @@ precision highp float;
 in vec3 pos;
 in vec4 tint;
 uniform vec3 eye;
+uniform vec3 gunSide;
 uniform vec4 power;
+uniform vec4 pulse;
+uniform vec4 legAnchors;
 out vec4 finalColor;
 float hash(vec2 p){
  vec3 a=fract(p.xyx*vec3(.1031,.103,.0973));a+=dot(a,a.yzx+33.33);
@@ -42,44 +45,38 @@ vec3 port(vec3 v){
  }
  return col;
 }
+// Portrait strip lights and copper bus rails reflected from the opposite wall.
+// Project the reflection onto the ceiling and the two service galleries.
+vec3 bounce(vec3 r,vec3 cold,vec3 hot,float grain) {
+    vec3 top=pos+r*(5.72/max(.012,r.y));
+    float lane=abs(abs(top.x)-4.48);
+    vec3 indirect=mix(cold,hot,step(0.,top.x));
+    if(top.z<-13. && top.z>-28.)indirect=mix(hot,cold,step(0.,top.x));
+    float light=exp(-lane*2.7)+.25*exp(-lane*.63);
+    light*=1.-smoothstep(13.,42.,abs(top.z-eye.z));
+    vec3 side=pos+r*((6.74*sign(r.x)-pos.x)/max(.01,abs(r.x))*sign(r.x));
+    float lamp=exp(-abs(side.y-.57)*8.);
+    float port=smoothstep(1.,2.,side.y)*(1.-smoothstep(2.,4.3,side.y));
+    port*=smoothstep(-13.,-8.,side.z)*step(0.,side.x);
+    vec3 c=indirect*light+.53*lamp*mix(cold,hot,step(0.,r.x));
+    c+=vec3(.36,.59,.98)*port;
+    return grain*c;
+}
 void main(){
- vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
- vec3 v=normalize(eye-pos),r=reflect(-v,n);
- vec2 uv=abs(n.y)>.75?pos.xz:vec2(abs(n.x)>.6?pos.z:pos.x,pos.y);
- float t=power.x;
- float f=noise(uv*3.)*.45+noise(uv*vec2(40.,150.))*.32+.23*hash(floor(uv*235.));
- float rim=pow(1.-abs(dot(v,n)),3.);
- vec3 copper=vec3(1.65,.39,.085),blue=vec3(.07,.82,1.68);
- vec3 c=tint.rgb*(vec3(.21,.32,.51)+.26*n.y+.34*f);
- c+=vec3(.2,.46,.67)*rim*.85;
- c+=vec3(.42,.74,1.)*exp(-abs(r.y-.42)*21.)*(.08+.35*f);
- c+=vec3(.87,.34,.14)*exp(-abs(r.x+.64)*13.)*.24;
- for(int i=0;i<3;i++){
- float z=i==0?-5.:i==1?-21.:-37.;
- c+=.62*(tint.rgb+.18)*(lamp(vec3(-4.,3.8,z+3.),n,r,i==1?copper:blue)
-    +lamp(vec3(4.3,4.7,z-1.),n,r,i==1?blue:copper));
- }
- c+=lamp(vec3(0,2,-44),n,r,mix(blue,copper,power.z)*.86);
- c+=.34*power.y*lamp(eye+vec3(0,-.25,0),n,r,vec3(.11,.59,.88));
- if(pos.y<.018){
- vec2 s=pos.xz;
- float lane=abs(abs(s.x)-2.7);
- float seams=abs(fract((s.y+.25*sin(s.y*.7))*.24)-.5);
- c*=.62+.29*f;
- c*=.54+.46*smoothstep(.002,.013,seams);
- c+=mix(blue,copper,smoothstep(-38.,-14.,s.y))*(.54*exp(-lane*26.)+.12*exp(-lane*2.));
- c+=vec3(.14,.42,.61)*exp(-abs(s.x-.32*sin(9.*s.y)*f)*.93)*f;
- }
- if(tint.a<.98)c=tint.rgb*.84;
- if(tint.a>.98&&abs(n.y)<.2){
-   float joint=abs(fract(uv.y*.49)-.46);
-   float scrapes=noise(uv*vec2(1.2,46.));
- c*=.7+.3*smoothstep(.007,.019,joint);
- c+=vec3(.16,.19,.21)*smoothstep(.61,.91,scrapes+.13*f)*exp(-joint*10.);
-   c+=.09*exp(-joint*24.);
- }
- if(tint.a<.6){finalColor=vec4(port(v)+.12*rim,1.);return;}
- if(tint.a<.86){
+    vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
+    vec3 v=normalize(eye-pos);
+    float d=length(pos-eye), t=power.x;
+    vec3 copper=vec3(1.9,.29,.058), blue=vec3(.044,.73,1.52);
+    float rim=pow(max(0.,1.-abs(dot(v,n))),3.);
+    if(tint.a<.6){
+        float patina=noise(pos.zy*vec2(105.,1.8));
+        vec3 sky=port(v)*(.79+.19*patina)+rim*vec3(.16,.43,.57);
+        sky+=.18*vec3(.47,.82,1.)*exp(-abs(pos.y-4.03)*9.);
+        finalColor=vec4(sky,1.);
+        return;
+    }
+    vec3 c;
+    if(tint.a<.86){
  vec3 a=pos-vec3(0,1.6,-44);
  vec2 q=a.xy*1.53+a.z*.38;
  float w=noise(q+vec2(-t*.3,t*.62));
@@ -89,8 +86,86 @@ void main(){
  float spark=exp(-abs(k-.931)*21.);
  c=mix(vec3(.05,.38,1.24),vec3(1.47,.28,.028),tint.a<.7?1.:power.z)*(.13+.89*fire);
  c+=vec3(.72,.93,1.)*(rim+.52*spark+.23*fire*fire);
- }
- c=c/(.95+.24*c);
- c=mix(c,vec3(.075,.173,.26),1.-exp(-length(pos-eye)*.022));
- finalColor=vec4(c+vec3(1.,.38,.1)*power.w,1.);
+
+    } else if(tint.a<.98){
+        c=1.44*tint.rgb;
+    } else {
+        vec2 uv=abs(n.y)>.75?pos.xz:vec2(abs(n.x)>.6?pos.z:pos.x,pos.y);
+        bool receiver=tint.a<.995;
+        if(receiver){
+            vec3 q=pos-eye;
+            uv=vec2(dot(q,gunSide)+.21*q.y,dot(q,cross(vec3(0.,1.,0.),gunSide))+.57*q.y);
+            uv*=4.8;
+        }
+        float grain=noise(uv*vec2(29.,171.));
+        float wear=noise(uv*vec2(2.9,4.4));
+        float scars=noise(uv*vec2(1.9,54.)+wear*.17);
+        float f=grain*.41+wear*.34+scars*.25;
+        vec3 base=tint.rgb;
+        float occlusion=1.;
+        float floorReflect=0.;
+        if(pos.y<.018 && n.y>.95){
+            vec2 s=pos.xz;
+            // Long sheets have offset expansion joints and pools of condensation.
+            float side=abs(s.x);
+            float key=floor((side+.83)/1.66);
+            float offset=hash(vec2(key,sign(s.x)))*2.98;
+            vec2 cell=vec2((side+.83)/1.66,(s.y+offset)/(2.4+.46*key));
+            vec2 edge=.5-abs(fract(cell)-.5);
+            float seam=min(edge.x,edge.y*1.7);
+            float stain=noise(s*vec2(.46,.34)+wear*.16);
+            float wet=smoothstep(.27,.67,stain+grain*.13);
+            n=normalize(n+vec3((scars-.5)*.071,0.,(grain-.5)*.028));
+            floorReflect=.34+.55*wet;
+            base*=.37+.42*hash(floor(cell))+.19*grain;
+            float lane=abs(side-2.73);
+            if(lane<.125){
+                float stripe=step(.5,fract(.96*s.y-s.x));
+                base=mix(base,vec3(1.,.54,.095),.7*stripe);
+            }
+            float gate=min(abs(s.y+13.),abs(s.y+28.));
+            if(abs(gate-1.25)<.126 && side<3.)
+                base=mix(vec3(.023),vec3(.92,.4,.037),step(.38,fract(s.x*1.69+s.y*1.35)));
+            occlusion*=.38+.62*smoothstep(.001,.014,seam);
+            base+=vec3(.135,.2,.23)*exp(-abs(seam-.018)*180.);
+            occlusion*=.41+.59*smoothstep(.05,1.5,6.86-side);
+            occlusion*=1.-.61*exp(-abs(gate)*1.8)*step(2.68,side);
+            occlusion*=1.-.95*exp(-4.51*dot(s-legAnchors.xy,s-legAnchors.xy));
+            occlusion*=1.-.95*exp(-4.51*dot(s-legAnchors.zw,s-legAnchors.zw));
+        }else if(abs(n.y)<.2 && d>1.3 && abs(pos.x)>6.1){
+            vec2 cut=.5-abs(fract(uv*vec2(.39,.63))-.5);
+            float joint=min(cut.x,cut.y);
+            base*=.47+.53*smoothstep(.001,.014,joint);
+            base+=vec3(.28,.26,.22)*smoothstep(.6,.87,scars)*exp(-joint*8.);
+            occlusion=.53+.47*smoothstep(.02,.52,pos.y);
+        }
+        vec3 r=reflect(-v,n);
+        float spec=pow(max(0.,dot(r,normalize(vec3(-.24,.52,.57)))),24.);
+        c=base*(vec3(.09,.156,.24)+.11*n.y+.29*f);
+        c+=vec3(.24,.46,.63)*rim*(.18+.59*f);
+        c+=vec3(.5,.71,.88)*exp(-abs(r.y-.48)*35.)*(.08+.57*grain);
+        c+=vec3(.89,.31,.087)*exp(-abs(r.x+.65)*21.)*(.087+.37*scars);
+        c+=spec*vec3(.72,.95,1.12);
+        if(floorReflect>0.) c+=bounce(r,blue,copper,floorReflect*.65);
+        for(int i=0;i<3;i++){
+            float z=i==0?-5.:i==1?-21.:-37.;
+            c+=.58*(base+.13)*(lamp(vec3(-4.,3.8,z+3.),n,r,i==1?copper:blue)
+                +lamp(vec3(4.3,4.7,z-1.),n,r,i==1?blue:copper));
+        }
+        c+=lamp(vec3(0,2,-44),n,r,mix(blue,copper,power.z)*.74);
+        c+=.32*power.y*lamp(eye+vec3(0,-.25,0),n,r,vec3(.11,.59,.88));
+        c+=pulse.w*lamp(pulse.xyz,n,r,vec3(1.44,.23,.037))*.77;
+        if(receiver){
+            c+=base*vec3(.29,.34,.43)*(.48+1.27*grain);
+            c+=vec3(.21,.17,.12)*smoothstep(.71,.89,scars)*smoothstep(.41,.82,wear);
+            c+=.24*rim*vec3(.17,.72,.96);
+        }
+        c*=occlusion;
+    }
+    float fog=1.-exp(-d*.026);
+    vec3 haze=mix(vec3(.014,.109,.192),vec3(.18,.049,.043),smoothstep(-2.,4.,pos.x));
+    haze+=vec3(.13,.33,.43)*exp(-abs(pos.y-.49)*1.5)*noise(pos.xz*.41+t*.09);
+    c=mix(c,haze,fog);
+    c=c/(.91+.36*c);
+    finalColor=vec4(c+vec3(1.,.38,.1)*power.w,1.);
 }

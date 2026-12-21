@@ -8,6 +8,7 @@ typedef struct {
     bool active;
     Vector3 p, forward, right, impact;
     float heading, walk;
+    int opening[2];
     int suit, deck, clock, cool, guard, cell, bomb, fire, wound, boom, target, flash;
     Warden guardBot[7];
     Mote plasma[32];
@@ -65,6 +66,9 @@ static void dent(int i, int n) {
 static void raidStep(void) {
     Boarding *r = &raid;
     r->clock++;
+    for (int i = 0; i < 2; i++)
+        if (r->opening[i])
+            r->opening[i]--;
     if (!r->guardBot[6].hp) {
         r->fire = r->wound = r->guard = 0;
         if (++r->boom == 94) {
@@ -187,6 +191,8 @@ static void raidStep(void) {
         ping(grenade ? 9 : 5);
     }
     if (r->deck < 3 && !r->guardBot[2 * r->deck].hp && !r->guardBot[2 * r->deck + 1].hp) {
+        if (r->deck < 2)
+            r->opening[r->deck] = 20;
         r->deck++;
         r->suit = fminf(r->suit + 1, difficulty == EASY ? 10 : difficulty == ARCADE ? 7 : 5);
         ping(11);

@@ -1,6 +1,6 @@
 # Neon Pursuit
 
-![Gameplay](../../art/neon/screenshot-1.png)
+![Turning a drone strike back on its sender](../../art/neon/screenshot-1.png)
 
 Explore an island after a rainstorm. The Sunset Strip faces the sea. Follow it north past the wheel and the lighthouse, drift through the downtown nightlife, or collect the six hidden caches in the plazas.
 
@@ -48,6 +48,8 @@ Press **Left** once from Pier Payroll on the title screen. The bike is waiting o
 ## The vault jobs
 
 Select a district with Left or Right on the title screen. West or C chooses a coupe or motorcycle before you start. Face the illuminated case from the street, aim at it and hold **North, right shoulder, V or F** to fire. Each shot pulls toward a nearby drone in the reticle. The sidearm reloads automatically after ten rounds. Watch the red beams. Move away from the marked spot or jump just before the shot lands.
+
+**Catch a drone shot.** Stand in the marked spot and tap West or C when you see **Counter now**. Your glove catches the strike for a quarter of a second. A hit sends four points of damage back to the drone, awards 125 points, and cuts the recharge from 1.8 seconds to under a second. Keep moving if two drones target you at once. While on foot during a vault job, pause to change radio stations.
 
 | District | Security drones | Take | Permanent upgrade |
 |---|---:|---:|---|

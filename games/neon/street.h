@@ -52,6 +52,7 @@ static Color shopNeon(int k) {
     return colors[(int)(seed(k + 24) * 6)];
 }
 #include "arcades.h"
+#include "transit.h"
 static void storefront(ShopSide s, int key, float time, bool close, bool deco) {
     static const char *names[] = {
         "JADE",  "WAVE",   "LUX",  "BASS", "JET",   "RAMEN", "VINYL", "PEARL", "TAXI",
@@ -157,6 +158,8 @@ static void street(int ix, int iz, float t) {
         bool detailed = range < 52;
         if (!stand)
             storefront(side, k, t, detailed, deco);
+        if (!stand && !deco && range < 76)
+            loft(side, k, t, range);
         if (range < 65)
             laneDetails(side, k, t, range < 41);
         if (range < 47 || stand)
@@ -167,6 +170,8 @@ static void street(int ix, int iz, float t) {
 // The boardwalk sits on the seaward side of the collision boundary.
 // Separate kiosks preserve the sightline across the bay to the wheel.
 static void promenade(float t) {
+    nightMarket(t);
+    towers(t);
     if (driver.x < 114)
         return;
     const int sites[] = {113, 88, 38, -24, -61, -114, -172};

@@ -9,6 +9,26 @@ typedef struct {
 static Sentry guards[5];
 static int raid, wanted, cash, armor, reload, clips, cooldown, hurt, unseen, aimAt, impact;
 static Vector3 endpoint;
+// The induction glove has a brief catch window. Once it discharges, later
+// attacks still need to be dodged, even if several beams are converging.
+enum { CATCH_TICKS = 15, GLOVE_RECOVERY = 108 };
+static int gloveWait, arcLife, arcGuard;
+static bool gloveAvailable(void) { return walking && !job && districtStart != 4; }
+static bool returnCharge(Sentry *g, int i) {
+    if (!gloveAvailable() || gloveWait <= GLOVE_RECOVERY - CATCH_TICKS || arcLife)
+        return false;
+    arcLife = 25;
+    arcGuard = i;
+    gloveWait = 46;
+    g->hp = g->hp > 4 ? g->hp - 4 : 0;
+    if (!g->hp) {
+        g->burst = 33;
+        score += 150;
+    }
+    score += 125;
+    ping(11);
+    return true;
+}
 static Vector2 vaults[] = {{188.7f, 111}, {-32, 96}, {96, -96}, {192, 141}};
 
 static int rankAt(int i) { return i + 2; }
@@ -57,6 +77,7 @@ static void alertCops(int n) {
     unseen = 0;
 }
 static void newStreet(void) {
+    gloveWait = arcLife = arcGuard = 0;
     airTicks = 0;
     illuminated = false;
     walking = mode != TITLE;
@@ -96,6 +117,14 @@ static int remaining(void) {
     return n;
 }
 static void streetStep(void) {
+    if (gloveWait)
+        gloveWait--;
+    if (arcLife)
+        arcLife--;
+    if (gloveAvailable() && !gloveWait && pressed(GAMEPAD_BUTTON_RIGHT_FACE_LEFT, KEY_C)) {
+        gloveWait = GLOVE_RECOVERY;
+        ping(8);
+    }
     if (hurt)
         hurt--;
     if (impact)
@@ -141,7 +170,8 @@ static void streetStep(void) {
         if (--g->charge == 35)
             g->aim = driver;
         if (g->charge <= 0) {
-            if (!hurt && Vector2Distance(driver, g->aim) < 2.4f && jumpY < .74f) {
+            if (!hurt && Vector2Distance(driver, g->aim) < 2.4f && jumpY < .74f &&
+                !returnCharge(g, i)) {
                 hurt = 32;
                 armor--;
                 ping(0);

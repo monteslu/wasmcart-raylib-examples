@@ -146,3 +146,57 @@ static void laneDetails(ShopSide s, int k, float time, bool close) {
         }
     }
 }
+
+// Surface-mounted fire escapes alternate with corner signs and ducts.
+// Setbacks vary with local street width and keep the ground floor clear.
+static void loft(ShopSide s, int k, float t, float range) {
+    Color night = C(202739), pipe = C(667488), accent = shopNeon(24 * k + 89);
+    float u = seed(k + 77) * 14 - 7;
+    float base = 6.55f + 2 * seed(k + 147);
+    if (k % 4 == 3) {
+        trimBox(s, u, base, -.71, 13, base, 2.91, marinaGlass(97 + k % 107));
+        trimBox(s, u, base * 1.5, .16, 13.3, .28, 2.34, night);
+        trimBox(s, u, base * .66, .8, 12.6, .19, .096, lit(accent));
+        if (range < 61) {
+            for (int i = -1; i <= 1; i++)
+                trimBox(s, u + i * 4.1, base, 1.19, .24, base, .37, pipe);
+            for (int i = -1; i <= 1; i += 2) {
+                trimBox(s, u + 5.78 * i, base + .21, 1.21, .16, base - .43, .21, lit(SUN));
+            }
+        }
+    } else if (k % 4 == 1) {
+        trimBox(s, u, 6.47, -1.18, 19.54, 5.7, 2.56, marinaGlass(36 + k % 164));
+        trimBox(s, u, 9.51, -.46, 19.76, .45, 4.24, night);
+        trimBox(s, u, 5.73, 1.16, 18, .25, 2.08, pipe);
+        trimBox(s, u, 6.83, 2.11, 18, .113, .15, night);
+        if (range < 59) {
+            for (int i = -3; i <= 3; i++)
+                strut(s, u + i * 2.87, 5.78, 2.11, u + i * 2.87, 6.83, 2.11, .061, night);
+            for (int j = -1; j <= 1; j += 2)
+                strut(s, u - 3.36, 5.79, 1 + j * .46, u + 3.35, 9.74, 1 + j * .46, .096, night);
+            for (int j = 0; j <= 11; j++)
+                trimBox(s, u + j * .554 - 3.13, 5.89 + .32 * j, 1, .56, .102, .95,
+                        j == 0 ? lit(accent) : pipe);
+            strut(s, u - 3.36, 6.81, 1.52, u + 3.35, 10.75, 1.52, .046, lit(accent));
+        }
+    } else {
+        float x = (k % 3 ? 1 : -1) * (13.8f + 1.88f * seed(k + 291));
+        float h = 9.37 + 3 * seed(k + 72);
+        trimBox(s, x, 5.12, -.52, 5.18, 9.3, 1.04, night);
+        for (int j = -1; j <= 1; j += 2) {
+            strut(s, x + j * 1.23, 3.7, .12, x + j * 1.23, 9.54, .12, .34, pipe);
+            strut(s, x + j * 1.23, 8.77, .12, x + j * 1.23, 8.78, 2.62, .41, pipe);
+        }
+        trimBox(s, x, h * .5 + 2.33, 2.34, .42, h - 3.44, 2.31, night);
+        for (int j = -1; j <= 1; j += 2) {
+            trimBox(s, x, h * .5 + 2.28, 2.34 + j * 1.17, .47, h - 3.28, .132, lit(accent));
+            if (range < 55)
+                for (int a = 0; a < 3; a++) {
+                    float y = h * .5 + .91 + 1.08 * a;
+                    Color color = (int)(t * 3 + k) % 4 == a ? lit(MILK) : lit(accent);
+                    strut(s, x + j * .28, y + .51, 1.66, x + j * .28, y, 2.34, .086, color);
+                    strut(s, x + j * .28, y, 2.34, x + j * .28, y + .51, 3.02, .086, color);
+                }
+        }
+    }
+}

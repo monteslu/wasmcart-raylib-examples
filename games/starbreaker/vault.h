@@ -1,7 +1,11 @@
+#include "warden.h"
 static void deckBox(float x, float y, float z, float w, float h, float d, Color c) {
     DrawCube(P(x, y, z), w, h, d, c);
 }
+#include "coilgun.h"
+#include "conduits.h"
 static void gallery(float t) {
+    gantries(t);
     Color steel = C(59647a), bone = C(c3d1d6), black = C(16263a), ember = C(ff7531);
     deckBox(0, -.2, -22, 14, .4, 54, C(384453));
     deckBox(0, 6.4, -22, 14, .4, 54, black);
@@ -48,7 +52,16 @@ static void gallery(float t) {
                         float r = .7 - .16 * y / 5;
                         fuselage(P(x, y, b), P(x, y + .17, b), r, r, black);
                     }
-                    fuselage(P(x, 1.2, b), P(x, 1.5 + f, b), .62, .58, light);
+                    float head = 1.35 + 1.68 * f;
+                    fuselage(P(x, 1.12, b), P(x, head, b), .62, .58, light);
+                    fuselage(P(x, head, b), P(x, head + .18, b), .63, .62, black);
+                    for (int h = 0; h < 4; h++) {
+                        float a = .43f + h * PI * .5f + j * .4f;
+                        float cx = x + .64 * cosf(a), cz = b + .64 * sinf(a);
+                        fuselage(P(cx, .97, cz), P(cx, 3.99, cz), .054, .049, steel);
+                    }
+                    if (f > .51f)
+                        deckBox(x - side * .55, 3.34, b, .22, .29, .58, ember);
                 } else {
                     fuselage(P(x, 0, b), P(x - side * 1.79, 6, b - 2), .4, .25, bone);
                     fuselage(P(x - side * .4, 0, b), P(x - side * 2.19, 6, b - 2), .087, .092,
@@ -60,15 +73,18 @@ static void gallery(float t) {
     for (int k = 0; k < 2; k++) {
         float z = doors[k];
         bool locked = raid.deck <= k;
+        bulkheadRim(k, z, locked);
         for (int side = -1; side <= 1; side += 2) {
             deckBox(side * 5, 3, z, 4.4, 6, .86, black);
             deckBox(side * 3.25, 2.4, z, .9, 5, 1.21, steel);
             deckBox(side * 2.79, 2.3, z, .12, 4.6, 1.29, lit(locked ? ROSE : SEA));
-            if (locked) {
-                deckBox(side * 1.4, 2.3, z, 2.78, 4.6, .71, steel);
-                deckBox(side * 1.4, 2.1, z, 2.76, .34, .8, ember);
-                fuselage(P(side * .24, k ? 4.25 : 2.86, z + .46),
-                         P(side * 2.26, k ? 2.86 : 4.25, z + .46), .12, .12, lit(ROSE));
+            if (locked || raid.opening[k]) {
+                float shift = locked ? 0 : 3.14f * (1 - raid.opening[k] / 20.f);
+                deckBox(side * (1.4 + shift), 2.3, z, 2.78, 4.6, .71, steel);
+                deckBox(side * (1.4 + shift), 2.1, z, 2.76, .34, .8, ember);
+                fuselage(P(side * (.24 + shift), k ? 4.25 : 2.86, z + .46),
+                         P(side * (2.26 + shift), k ? 2.86 : 4.25, z + .46), .12, .12,
+                         lit(locked ? ROSE : SEA));
             }
         }
         if (!k) {
@@ -89,6 +105,8 @@ static void gallery(float t) {
         deckBox(0, 4.8, z, 5.12, .13, 1.5, lit(locked ? ROSE : SEA));
     }
     Vector3 heart = emplacements[6];
+    if (raid.p.z < -21)
+        reactorField(heart, t);
     for (int j = 0; j < 8; j++) {
         float a = j * PI * .25 + t * .19;
         Vector3 p = add(heart, P(2.41 * cosf(a), 2.41 * sinf(a), -.3));
@@ -106,57 +124,29 @@ static void gallery(float t) {
     }
     fuselage(add(heart, P(0, -1.6, 0)), add(heart, P(0, 4.7, 0)), .58, .71, lit(MILK));
     DrawSphereEx(heart, 1.51 + raid.boom * .064f, 24, 32, (Color){255, 255, 255, 190});
-    for (int i = 0; i < 6; i++) {
-        Warden w = raid.guardBot[i];
-        if (Vector3Distance(raid.p, w.p) > 24)
-            continue;
-        Vector3 p = w.p;
-        fuselage(P(p.x, 0, p.z), P(p.x, .24, p.z), .86, .68, black);
-        if (!w.hp)
-            continue;
-        p.y += .11 * sinf(3 * t + i);
-        Color armor = w.flash ? lit(C(ffc587)) : i < 2 ? C(c9583d) : i < 4 ? C(f7b132) : C(996c96);
-        Vector3 dir = unit(sub(raid.p, w.p)), l = P(-dir.z, 0, dir.x);
-        DrawSphereEx(p, .78, 18, 24, armor);
-        fuselage(add(p, mul(dir, .39)), add(p, mul(dir, .59)), .72, .62, black);
-        fuselage(add(p, mul(dir, .58)), add(p, mul(dir, .65)), .64, .54, bone);
-        fuselage(add(p, mul(dir, .65)), add(p, mul(dir, .69)), .54, .51, lit(ROSE));
-        Vector3 lens = add(p, mul(dir, .65));
-        DrawSphereEx(lens, .43, 9, 12, black);
-        DrawSphereEx(add(lens, mul(dir, .24)), .27, 8, 12, lit(w.delay < 28 ? MILK : ROSE));
-        DrawSphereEx(add(lens, mul(dir, .44)), .128, 10, 16, black);
-        DrawSphereEx(add(lens, mul(dir, .54)), .071, 8, 12, lit(MILK));
-        for (int side = -1; side <= 1; side += 2) {
-            Vector3 root = add(p, mul(l, side * .49));
-            Vector3 tip =
-                add(add(root, P(0, .88 + .13 * i, 0)), mul(l, side * (.14 + .28 * (i % 2))));
-            fuselage(root, tip, .21, .069, black);
-            fuselage(tip, add(tip, P(0, .135, 0)), .07, .049, lit(ROSE));
-            Vector3 b = add(p, mul(l, .89 * side));
-            fuselage(add(b, P(0, -.6, 0)), add(b, P(0, .56, 0)), .21, .41, armor);
-            fuselage(b, add(b, mul(dir, 1.15)), .2, .136, black);
-            fuselage(add(b, mul(dir, .52)), add(b, mul(dir, .84)), .21, .17, bone);
-            fuselage(add(b, mul(dir, 1.145)), add(b, mul(dir, 1.17)), .082, .082,
-                     lit(w.delay < 28 ? MILK : ROSE));
-            if (i >= 2)
-                fuselage(add(b, P(0, .41, 0)), add(add(b, P(0, .39, 0)), mul(l, side * .56)), .32,
-                         .08, armor);
-            fuselage(add(b, mul(dir, .91)), add(b, mul(dir, 1.06)), .17, .16, lit(ROSE));
-            fuselage(add(b, P(0, -.6, 0)), add(b, P(0, -1.16, 0)), .135, .001, lit(SEA));
-        }
-    }
+    for (int i = 0; i < 6; i++)
+        wardenModel(i, t);
 }
 static void vault(void) {
     Boarding *r = &raid;
     float t = r->clock / 60.f;
-    Vector3 eye = add(r->p, P(0, .036 * sinf(r->walk) + .011 * cosf(t * 3), 0));
+    float shake = .042f * r->flash / 18.f + .058f * Clamp((r->wound - 32) / 11.f, 0, 1);
+    Vector3 eye = add(r->p, P(shake * cosf(47 * t),
+                              .036 * sinf(r->walk) + .011 * cosf(t * 3) + shake * sinf(67 * t), 0));
     Camera3D cam = {eye, add(eye, r->forward), P(0, 1, 0), 69, CAMERA_PERSPECTIVE};
     static Shader sh;
     if (!sh.id)
         sh = LoadShader("alloy.vs", "deck.fs");
     Vector4 power = {t, r->fire * .13f, r->deck == 3, Clamp((r->boom - 42) * .03f, 0, 1)};
+    SetShaderValue(sh, GetShaderLocation(sh, "gunSide"), &r->right, SHADER_UNIFORM_VEC3);
     SetShaderValue(sh, GetShaderLocation(sh, "eye"), &eye, SHADER_UNIFORM_VEC3);
     SetShaderValue(sh, GetShaderLocation(sh, "power"), &power, SHADER_UNIFORM_VEC4);
+    int index = 2 * (r->deck < 3 ? r->deck : 2);
+    Vector3 qa = emplacements[index], qb = emplacements[index + 1];
+    Vector4 anchors = {qa.x, qa.z, qb.x, qb.z};
+    Vector4 shock = {r->impact.x, r->impact.y, r->impact.z, fmaxf(r->fire / 6.f, r->flash / 10.f)};
+    SetShaderValue(sh, GetShaderLocation(sh, "pulse"), &shock, SHADER_UNIFORM_VEC4);
+    SetShaderValue(sh, GetShaderLocation(sh, "legAnchors"), &anchors, SHADER_UNIFORM_VEC4);
     EndMode2D();
     BeginMode3D(cam);
     BeginShaderMode(sh);
@@ -184,53 +174,28 @@ static void vault(void) {
     }
     if (r->flash && r->target >= 0)
         DrawSphereEx(r->impact, .88f * r->flash / 18.f, 12, 16, (Color){255, 97, 22, 169});
-    // Camera-relative gauntlets and breech, with a spring-loaded upper slide.
-    float recoil = r->fire * .008f;
-    Vector3 base = add(eye, add(mul(r->right, .176 + .012 * cosf(r->walk * .5)),
-                                P(0, -.194 + .011 * sinf(r->walk) + recoil * .3, 0)));
-#define G(x, y, z) add(base, add(mul(r->right, x), add(P(0, y, 0), mul(r->forward, (z) - recoil))))
-    Color grip = C(233145), alloy = C(bbcbe1), amber = C(ff9231);
-    fuselage(G(-.49, -.21, .2), G(-.14, -.07, .54), .092, .074, amber);
-    fuselage(G(.13, -.13, .1), G(.022, -.09, .32), .095, .081, grip);
-    for (int j = 0; j < 4; j++) {
-        Vector3 p = G(-.131 + j * .006, -.071, .45 + j * .047);
-        fuselage(p, add(p, P(0, .092, 0)), .023, .018, grip);
-        fuselage(add(p, P(0, .047, 0)), add(p, P(0, .072, 0)), .023, .023, alloy);
+    coilgun(r, eye, t);
+    if (r->fire && r->target >= 0) {
+        Vector3 center =
+            add(r->impact, mul(unit(sub(eye, r->impact)), r->target == 6 ? 1.55f : .92f));
+        for (int i = 0; i < 21; i++) {
+            float a = i * 2.39 + 4.1 * yardHash(r->clock / 7);
+            float f = .66f + yardHash(i) * .66f;
+            Vector3 v = add(mul(r->right, cosf(a) * f), P(0, sinf(a) * f, 0));
+            Vector3 p = add(center, mul(v, (6 - r->fire) * .106));
+            fuselage(p, add(p, mul(v, .24)), .018, .002, lit(i % 3 ? SUN : MILK));
+        }
     }
-    fuselage(G(-.23, -.109, .45), G(-.163, -.083, .517), .101, .098, grip);
-    fuselage(G(-.21, -.101, .475), G(-.203, -.099, .48), .103, .101, lit(SEA));
-    fuselage(G(-.141, -.049, .51), G(-.081, .051, .59), .053, .032, grip);
-    fuselage(G(0, 0, .22), G(0, 0, .78), .103, .062, grip);
-    fuselage(G(0, .024, .28), G(0, .024, .65), .09, .063, amber);
-    fuselage(G(0, .012, .66), G(-.024, .037, .95), .064, .038, alloy);
-    for (int j = 0; j < 6; j++) {
-        float z = .47 + .038 * j;
-        fuselage(G(0, .025, z), G(0, .025, z + .019), .084, .082, grip);
-    }
-    fuselage(G(0, .104, .33), G(0, .094, .59), .026, .022, grip);
-    for (int s = -1; s <= 1; s += 2) {
-        fuselage(G(s * .073, .049, .294), G(s * .073, .049, .64), .022, .016, grip);
-        fuselage(G(s * .073, .055, .313), G(s * .073, .055, .47), .014, .015,
-                 lit(r->guard ? SUN : SEA));
-        fuselage(G(s * .038, .091, .436), G(s * .038, .143, .436), .012, .009, grip);
-        fuselage(G(s * .038, .142, .436), G(s * .038, .155, .436), .009, .008, lit(ROSE));
-    }
-    for (int j = 0; j < 6; j++) {
-        float z = .332 + .024 * j;
-        fuselage(G(-.038, .103, z), G(.038, .103, z), .008, .008, alloy);
-    }
-    fuselage(G(0, .09, .696), G(0, .124, .696), .012, .007, lit(SEA));
-    fuselage(G(0, .021, .225), G(0, .021, .238), .048, .048, lit(SEA));
-    if (r->fire) {
-        fuselage(G(-.024, .037, .95), r->impact, .017, .006, lit(SEA));
-        DrawSphereEx(G(-.024, .037, .95), .069, 8, 10, lit(MILK));
-    }
-#undef G
     EndShaderMode();
     EndMode3D();
     beginLayout();
     if (r->fire)
-        glow(453, 277, 63, SEA);
+        DrawCircleGradient(V(451, 277), 47, Fade(r->flash ? SUN : SEA, r->fire * .049f),
+                           Fade(SEA, 0));
+    if (r->guard) {
+        DrawRectangleGradientH(0, 0, 104, 450, Fade(SEA, .27f), Fade(SEA, 0));
+        DrawRectangleGradientH(696, 0, 104, 450, Fade(SEA, 0), Fade(SEA, .27f));
+    }
     if (r->guard || r->wound > 30)
         DrawRectangleLinesEx((Rectangle){1, 1, 798, 448}, 6, r->guard ? SEA : ROSE);
     if (hideHud())

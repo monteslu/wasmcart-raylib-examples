@@ -5,16 +5,11 @@ import { mkdirSync, readFileSync } from "node:fs";
 const url = process.env.ROMDEV_URL || "http://127.0.0.1:7331";
 console.log(await (await fetch(url + "/healthz")).json());
 for (const name of process.argv.slice(2)) {
-  const route =
-    name === "neon" && ["wire", "fence"].includes(process.env.CW_JOB)
-      ? process.env.CW_JOB
-      : "";
-  const dir = resolve(
-    "out/gate",
-    !route && name === "neon" && process.env.CW_SKYJACK === "1"
-      ? "skyjack"
-      : route || name,
-  );
+  const art = process.env.CW_GAME_ART;
+  const job = art ? "wire" : process.env.CW_JOB;
+  const route = name === "neon" && ["wire", "fence"].includes(job) ? job : "";
+  const skyjack = name === "neon" && process.env.CW_SKYJACK === "1";
+  const dir = resolve("out/gate", art ? name : route || (skyjack ? "skyjack" : name));
   mkdirSync(dir, { recursive: true });
   async function call(tool, args) {
     const res = await fetch(url + "/tool/" + tool, {
@@ -70,7 +65,7 @@ for (const name of process.argv.slice(2)) {
       brine: 1320,
       sunskip: 345,
       hydro: 840,
-      neon: 511,
+      neon: route ? 46 : 511,
       wildwood: 1960,
       crystal: 1160,
       starbreaker: 247,
@@ -409,7 +404,7 @@ for (const name of process.argv.slice(2)) {
                     201, 222, 275, 284, 304, 354, 400, 442, 511, 537, 685, 920,
                   ]
                 : [
-                    12, 32, 49, 65, 96, 151, 173, 256, 457, 528, 625, 788, 991,
+                    12, 32, 49, 58, 65, 96, 151, 173, 256, 457, 528, 625, 788, 991,
                     1200, 1470,
                   ],
         wildwood: [

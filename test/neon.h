@@ -90,8 +90,8 @@ static void checkGame(void) {
         for (tick = 1; tick < 3000 && mode == PLAY; tick++) {
             taps = 0;
             if (tick <= 181) {
-                taps = (tick == 44 || tick == 82) ? 2 : 0;
-                pad = 8 | taps;
+                taps = tick == 44 ? 4 : tick == 82 ? 2 : 0;
+                pad = ((tick >= 39 && tick <= 58) ? 0 : 8) | taps;
             } else if (tick <= 279)
                 pad = 1;
             else if (tick <= 449)
@@ -107,6 +107,8 @@ static void checkGame(void) {
                 pad = 1 | (fabsf(a) > .09f ? (a > 0 ? 2048 : 1024) : 0) | (fabsf(a) > .31f ? 2 : 0);
             }
             step();
+            if (tick == 54)
+                assert(arcLife);
             if (i == ARCADE)
                 fprintf(trace, "%d\n", pad | taps);
         }
@@ -169,6 +171,27 @@ static void checkGame(void) {
         for (int j = 0; j < i; j++)
             assert(Vector2Distance(patrol[i], patrol[j]) > 12);
     }
+    // An early pulse misses, a timed catch turns a charged shot back on its sender.
+    for (int timing = 0; timing < 2; timing++) {
+        mode = PLAY;
+        districtStart = 0;
+        banked = pad = taps = 0;
+        reset();
+        beginRaid(0);
+        int before = armor;
+        for (tick = 1; tick <= 54; tick++) {
+            taps = tick == (timing ? 44 : 12) ? 4 : 0;
+            step();
+        }
+        assert(armor == before - 1 + timing);
+        assert(guards[0].hp == (timing ? 2 : 6));
+        assert(!!arcLife == timing && gloveWait > 0);
+        taps = 4;
+        step();
+        assert(gloveWait < GLOVE_RECOVERY);
+    }
+    reset();
+    assert(!gloveWait && !arcLife);
     checkSkyjack();
     checkWire();
 }

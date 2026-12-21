@@ -7,6 +7,8 @@ static void highrise(Tower b, int i, float t, bool detailed) {
     Color tint[] = {C(ffc46f), C(2fdcff), C(ffa038), C(ff5096), C(879dff)};
     Color light = lit(tint[b.style]), metal = C(243047), edging = C(516281);
     DrawCubeV(b.center, mul(b.half, 2), steel);
+    if (b.style == 2 && i % 3 == 2)
+        light = lit(C(6cdbeb));
     if (b.style == 0) {
         // A stepped observation tower with tapering brass spandrels.
         for (int k = 0; k < 3; k++) {
@@ -18,10 +20,35 @@ static void highrise(Tower b, int i, float t, bool detailed) {
         // Forked crown with illuminated ribs.
         for (int s = -1; s <= 1; s += 2) {
             DrawCube(P(x + s * w * .84f, h * .5f + 2, z), w * .35f, h + 4, d * 2 + .9f, metal);
+            float side = x + s * w * 1.021f;
+            DrawCube(P(side, h * .55f, z), .23, h * .91f, 1.63 * d, steel);
+            DrawCube(P(side + .14f * s, h * .58f, z - .73f * d), .13, h * .89f, .19, light);
+            DrawCube(P(side + .17f * s, h * .94f, z), .21, .62, 1.7 * d, edging);
             DrawCube(P(x + s * w * .83f, h * .5f + 2, z + d + .53f), .26f, h + 4, .16f, light);
             DrawCube(P(x + s * w * .83f, h * .5f + 2, z - d - .53f), .26f, h + 4, .16f, light);
         }
         DrawCube(P(x, h + .14f, z), 1.12f * w, .29f, d * 1.27f, light);
+    } else if (b.style == 2 && i % 3 == 2) {
+        // Open antenna court with three offset ceramic fins.
+        for (int j = -1; j <= 1; j++) {
+            float rx = x + j * w * .59f, y = h + 2.2f + j * 1.31f;
+            DrawCube(P(rx, y - 3, z), w * .32f, 6, d * 1.45f, edging);
+            DrawCube(P(rx, y, z), w * .32f, .19, d * 1.45f, light);
+            DrawCube(P(rx, y - 4, z + d * .74f), .19, 7.5, .13, light);
+        }
+        fuselage(P(x, h, z), P(x, h + 6, z), .36, .09, metal);
+        DrawSphereEx(P(x, h + 6, z), .27, 4, 7, lit(ROSE));
+    } else if (b.style == 2 && i % 3 == 1) {
+        // Survey station with a rotating dish and stepped brick base.
+        float a = .005 * t + i;
+        DrawCube(P(x, h + .36, z), w * 1.54, .72, d * 1.65, metal);
+        Vector3 base = P(x, h + 2, z), normal = P(.77 * cosf(a), .64, .77 * sinf(a));
+        fuselage(P(x, h, z), base, 1.45, .62, edging);
+        fuselage(base, add(base, mul(normal, 1.7)), 1.36, 3.77, metal);
+        fuselage(add(base, mul(normal, 1.7)), add(base, mul(normal, 1.83)), 3.8, 3.74, light);
+        fuselage(add(base, mul(normal, 1.83)), add(base, mul(normal, 2)), 3.7, 3.6, edging);
+        fuselage(base, add(base, mul(normal, 4)), .49, .13, metal);
+        DrawSphereEx(add(base, mul(normal, 4)), .23, 4, 6, lit(C(fffcee)));
     } else if (b.style == 2) {
         float r = fminf(w, d);
         fuselage(P(x, h, z), P(x, h + 3, z), r, r * .82f, metal);
@@ -89,6 +116,87 @@ static void highrise(Tower b, int i, float t, bool detailed) {
         }
     }
 }
+// The district line uses the same chord interpolation for carriages and deck.
+static Vector3 viaduct(float slot) {
+    float a = slot * PI / 20;
+    return P(171 * cosf(a), 29 + 14 * sinf(a * 3) + 7 * cosf(a * 2), 171 * sinf(a));
+}
+static Vector3 railPoint(float slot, float height) {
+    float n = floorf(slot);
+    return add(Vector3Lerp(viaduct(n), viaduct(n + 1), slot - n), P(0, height, 0));
+}
+static void expressLine(Camera3D cam, Vector3 look, float t) {
+    Color steel = C(303c52), frame = C(826454), stripe = lit(C(ffb359));
+    for (int j = 0; j < 40; j++) {
+        Vector3 a = viaduct(j), b = viaduct(j + 1);
+        if (dot3(look, sub(a, cam.position)) < -36)
+            continue;
+        float f = j * PI / 20;
+        Vector3 inward = P(-cosf(f), 0, -sinf(f));
+        fuselage(a, b, 1.58, 1.58, steel);
+        Vector3 u = add(a, mul(inward, 1.6f)), v = add(b, mul(inward, 1.6f));
+        fuselage(u, v, .18, .18, lit(C(8bffec)));
+        fuselage(add(u, P(0, -2, 0)), add(v, P(0, -2, 0)), .42, .42, frame);
+        Vector3 foot = P(a.x, 0, a.z);
+        if (j % 2 == 0) {
+            fuselage(foot, a, 3.81, 1.85, steel);
+            Vector3 fork = Vector3Lerp(a, foot, .42);
+            fuselage(fork, railPoint(j - .38f, 0), 1.41, .8, frame);
+            fuselage(fork, railPoint(j + .38f, 0), 1.41, .8, frame);
+        }
+        if (j == 5 || j == 16 || j == 29 || j == 34) {
+            Vector3 apex = add(a, P(0, 23 + j * .38f, 0));
+            for (int k = -1; k <= 1; k += 2) {
+                Vector3 base = add(a, mul(inward, k * 5.3f));
+                fuselage(base, apex, 1.2, .46, frame);
+                fuselage(base, foot, 1.3, 2, steel);
+                for (int m = 1; m <= 4; m++)
+                    fuselage(apex, add(railPoint(j + k * m * .42f, 0), mul(inward, 1.6)), .115,
+                             .155, steel);
+            }
+            DrawSphereEx(apex, .74, 5, 8, stripe);
+        }
+    }
+    for (int route = 0; route < 3; route++) {
+        float cursor = route * 13.333f + t * .024f;
+        Vector3 cab = railPoint(cursor, 3.21);
+        if (dot3(look, sub(cab, cam.position)) < -61)
+            continue;
+        Color paint = route == 0 ? C(c3521c) : route == 1 ? C(14a2b5) : C(cedeec);
+        for (int j = 0; j < 5 + route; j++) {
+            float a = cursor - j * .293f;
+            Vector3 nose = railPoint(a, 3.21), tail = railPoint(a - .28f, 3.21);
+            fuselage(tail, nose, 1.63, 1.64, paint);
+            fuselage(add(tail, P(0, .56, 0)), add(nose, P(0, .56, 0)), 1.61, 1.61, C(0c1832));
+            fuselage(add(tail, P(0, 1.82, 0)), add(nose, P(0, 1.82, 0)), .87, .87, steel);
+            for (int i = 0; i < 3; i++) {
+                float k = a - .019f - i * .083f;
+                fuselage(railPoint(k, 3.89f), railPoint(k - .067f, 3.89f), 1.653, 1.653, stripe);
+            }
+        }
+        fuselage(cab, railPoint(cursor + .21f, 3.02), 1.7, .68, paint);
+        fuselage(railPoint(cursor + .21f, 3.02), railPoint(cursor + .234f, 3.02), .65, .55,
+                 lit(WHITE));
+    }
+    // Low central maglev shuttle stays below the minimum flight envelope.
+    float radius = 39;
+    for (int i = 0; i < 42; ++i) {
+        float a = i * PI / 21, b = (i + 1) * PI / 21;
+        Vector3 p = P(radius * cosf(a), .58, radius * sinf(a)),
+                q = P(radius * cosf(b), .58, radius * sinf(b));
+        fuselage(p, q, .76, .76, steel);
+        fuselage(add(p, P(0, .73, 0)), add(q, P(0, .73, 0)), .115, .115, lit(C(f09341)));
+    }
+    for (int i = 0; i < 6; i++) {
+        float a = .015f * t - .123f * i, b = a - .114f;
+        Vector3 p = P(radius * cosf(a), 1.95, radius * sinf(a)),
+                q = P(radius * cosf(b), 1.95, radius * sinf(b));
+        fuselage(p, q, .8, .8, C(dc682f));
+        fuselage(add(p, P(0, .26, 0)), add(q, P(0, .26, 0)), .79, .79, C(132333));
+        fuselage(add(p, P(0, .59, 0)), add(q, P(0, .59, 0)), .59, .59, C(c1cbda));
+        fuselage(p, Vector3Lerp(p, q, .085), .91, .91, lit(i == 0 ? WHITE : C(5ecce3)));
+    }
+}
 static void shipyard(Camera3D cam, float t) {
     Vector3 look = unit(sub(cam.target, cam.position));
     DrawCube(P(0, -2, 0), 950, 4, 950, (Color){1, 77, 80, 69});
@@ -106,22 +214,21 @@ static void shipyard(Camera3D cam, float t) {
         Vector3 p = P(r * cosf(a), h * .5f, r * sinf(a));
         if (dot3(sub(p, cam.position), look) < 0)
             continue;
-        DrawCube(p, w, h, w * .8f, (Color){(unsigned char)(26 + i), 23, 72, 103});
+        Color skin = {(unsigned char)(26 + i), (unsigned char)(30 * (i % 5)), 72, 103};
+        DrawCube(p, w, h, w * .8f, skin);
+        if (i % 4 == 3) {
+            Vector3 q = add(p, P(w * .19f, h * .52f, 0));
+            DrawCube(q, w * .7, h * .42, w * .64, skin);
+            DrawCube(add(q, P(0, h * .21f, 0)), w * .76, .66, w * .7, lit(C(59cce4)));
+        } else if (i % 7 == 1) {
+            Vector3 roof = add(p, P(0, h * .5, 0));
+            fuselage(roof, add(roof, P(0, h * .45, 0)), w * .41, .48, C(526583));
+            DrawSphereEx(add(roof, P(0, h * .45, 0)), .88, 4, 7, lit(ROSE));
+        }
         if (i % 5 == 2)
             DrawCube(add(p, P(0, h * .49f, 0)), w + .1f, .58f, w * .8f + .3f, lit(C(ffa052)));
     }
-    // Elevated freight lanes circle beyond the playable perimeter.
-    for (int j = 0; j < 32; j++) {
-        float a = j * PI / 16, b = (j + 1) * PI / 16;
-        float y = 27 + 18 * sinf(3 * a), ny = 27 + 18 * sinf(3 * b);
-        Vector3 from = P(171 * cosf(a), y, 171 * sinf(a)), to = P(171 * cosf(b), ny, 171 * sinf(b));
-        if (dot3(sub(from, cam.position), look) < -25)
-            continue;
-        fuselage(from, to, 1.65f, 1.65f, C(2d384f));
-        fuselage(add(from, P(0, 1.63f, 0)), add(to, P(0, 1.63f, 0)), .31f, .31f, lit(C(33ccf9)));
-        if (j % 2 == 1)
-            fuselage(P(from.x, 0, from.z), from, 4, 2, C(19384f));
-    }
+    expressLine(cam, look, t);
     // Light trails stream below the combat floor.
     for (int i = 0; i < 46; i++) {
         float speed = .27f + .44f * yardHash(i + 52), r = 22 + yardHash(i + 535) * 102;
@@ -157,6 +264,54 @@ static void casing(float x, float y, float width, float height, float depth, Col
     float d = depth + .016f;
     DrawCube(glassPoint(x, y, d), width * d / 400, height * d / 400, .032f, c);
 }
+// Flight gauntlets, cuff seals, knuckle plates and illuminated grip triggers.
+static void flightGrip(int side, float t) {
+    float x = 400 + side * 354 + turn * 13 + 1.8f * sinf(t * .034f);
+    float y = 389 + climb * 11 + 1.2f * cosf(t * .06f + side);
+    Color glove = C(33394a), pad = C(171c29), seal = C(ba5624), steel = C(929296);
+    float u = 400 + side * 381;
+    rib(u, 476, x, y, .365, 18, pad);
+    rib(x, y + 10, x - side * 4, y - 38, .35, 15, glove);
+    rib(x - side * 4, y - 37, x - side * 4, y - 42, .348, 12, steel);
+    rib(x - side * 4, y - 41, x - side * 4, y - 46, .344, 8,
+        lit(side > 0 ? (beam ? MILK : ROSE) : SUN));
+    casing(x, y - 18, 23, 24, .326, pad);
+    for (int i = 0; i < 3; i++)
+        rib(x - 7, y - 25 + 4 * i, x + 6, y - 25 + 4 * i, .317, 1, lit(i ? C(138da6) : C(ffcd8f)));
+    Vector3 wrist = glassPoint(u + side * 3, 441, .271), knuckle = glassPoint(x, y + 8, .295);
+    fuselage(glassPoint(u + side * 41, 490, .241), wrist, .024, .019, seal);
+    fuselage(wrist, knuckle, .017, .016, glove);
+    for (int j = 0; j < 4; j++) {
+        Vector3 a = Vector3Lerp(wrist, knuckle, .066f * j);
+        fuselage(a, Vector3Lerp(a, knuckle, .061), .019, .019, j == 1 ? steel : pad);
+    }
+    DrawSphereEx(knuckle, .016, 10, 14, glove);
+    rib(x + side * 4, y + 24, x + side * 11, y + 36, .254, 6.8, pad);
+    rib(x + side * 2, y + 24, x + side * 11, y + 34, .246, 3.8, seal);
+    rib(x + side * 1, y + 26, x + side * 10, y + 36, .24, 1.13, steel);
+    rib(x + side * 12, y + 7, x + side * 19, y + 29, .249, 4.3, glove);
+    for (int i = 0; i < 4; ++i) {
+        float fy = y - 5 + 8 * i;
+        float fx = x - side * (19 - 1.2f * i);
+        Color plate = i ? C(52576a) : seal;
+        rib(fx, fy, fx - side * 1.5f, fy + 6, .294, 4.3, pad);
+        rib(fx, fy, x + side * 7, fy - 2, .284, 4.5, glove);
+        rib(fx + side * 4, fy - 1, fx + side * 13, fy - 2, .274, 3.7, plate);
+        rib(fx + side * 9, fy - 4, fx + side * 15, fy - 4, .268, .68, steel);
+    }
+    float press = (side > 0 ? beam : surge) ? 4 : 0;
+    rib(x + side * 12, y + 8, x + side * 20, y - 10, .267, 8, glove);
+    rib(x + side * 20, y - 9, x + side * 10, y - 22 + press, .263, 7, glove);
+    rib(x + side * 11, y - 21 + press, x + side * 7, y - 23 + press, .259, 6, pad);
+    rib(x + side * 16, y - 18 + press, x + side * 10, y - 22 + press, .252, 2.5, steel);
+}
+static void consoleBezel(float x, float y) {
+    Color rim = C(b67644), glass = lit(C(071922));
+    fuselage(glassPoint(x, y, .495), glassPoint(x, y, .445), .058, .052, C(141625));
+    fuselage(glassPoint(x, y, .442), glassPoint(x, y, .437), .048, .047, rim);
+    fuselage(glassPoint(x, y, .436), glassPoint(x, y, .422), .046, .043, C(536075));
+    fuselage(glassPoint(x, y, .42), glassPoint(x, y, .414), .040, .039, glass);
+}
 static void cockpit3D(Shader sh, float t) {
     Camera3D cam = {P(0, 0, 0), P(0, 0, -1), P(0, 1, 0), 58.7155f, CAMERA_PERSPECTIVE};
     BeginMode3D(cam);
@@ -172,6 +327,10 @@ static void cockpit3D(Shader sh, float t) {
         float x = 400 + s * 226, offset = bank * 7 + .11f * kick * sinf(t * 1.9f);
         float out = 400 + s * 387;
         float top = 400 + s * 272 + offset;
+        rib(top, -13, 400 + s * 231, 6, .76, 12, base);
+        rib(400 + s * 231, 6, 400 + s * 141, -12, .76, 12, base);
+        rib(400 + s * 237, 16, 400 + s * 141, -2, .73, 1.8, C(b87b46));
+        rib(400 + s * 241, 10, 400 + s * 210, 5, .701, 1.3, lit(C(ffca80)));
         // Canopy arch, bracing and parallel hydraulic hoses.
         rib(top, -48, out, 365, .84f, 16, base);
         rib(top - 10 * s, -48, out - 10 * s, 365, .79f, 4, trim);
@@ -181,8 +340,12 @@ static void cockpit3D(Shader sh, float t) {
         rib(out, 250, out - s * 82, 401, .73f, 11, base);
         rib(out - 13 * s, 250, out - s * 95, 401, .69f, 2.6f, C(70665c));
         for (int j = 0; j < 5; j++) {
-            float v = .16f + j * .14f;
+            float v = .151f + j * .143f;
             float xx = Lerp(top, out, v), yy = Lerp(-48, 365, v);
+            float nextX = Lerp(top, out, v + .073f);
+            rib(xx - 11 * s, yy, nextX - 11 * s, yy + 30, .764, 1.4,
+                lit(j % 2 ? C(fa9856) : C(54b6c9)));
+            rib(xx + 11 * s, yy, nextX + 11 * s, yy + 30, .74, 3.1, C(9c603e));
             rib(xx - 16, yy + s * 4, xx + 22, yy - s * 8, .73f, 4, edge);
             fuselage(glassPoint(xx, yy, .72f), glassPoint(xx, yy, .69f), .006f, .006f, trim);
         }
@@ -209,6 +372,23 @@ static void cockpit3D(Shader sh, float t) {
             casing(u, y, 14, 6, .5f, edge);
             casing(u, y, 11, 3.7f, .45f, lit(j % 3 == 1 ? C(ff8541) : C(1a837e)));
         }
+        consoleBezel(s < 0 ? 147 : 651, 404);
+        float stack = 400 + s * 134;
+        casing(stack, 421, 38, 81, .436, base);
+        for (int j = 0; j < 3; j++) {
+            float hy = 395 + j * 19;
+            fuselage(glassPoint(stack, hy, .422), glassPoint(stack, hy, .391), .008, .007, trim);
+            rib(stack - 4, hy + 2, stack + 4, hy - 3, .38, 1, lit(j ? C(b76c37) : SUN));
+        }
+        for (int j = 0; j < 5; j++) {
+            float xx = 400 + s * (25 + j * 40);
+            casing(xx, 453, 24, 16, .392, edge);
+            rib(xx - 7, 447, xx + 7, 447, .38, 1, lit(j % 2 ? C(eaa462) : C(46bfcd)));
+        }
+        rib(400 + s * 131, 383, 400 + s * 96, 393, .46, 6, base);
+        rib(400 + s * 96, 393, 400 + s * 25, 393, .46, 6, base);
+        rib(400 + s * 123, 382, 400 + s * 94, 390, .435, 1.5, lit(C(f3bc62)));
+        flightGrip(s, t);
         float q = 400 + s * 64;
         rib(q, 403, q + 34 * s, 372, .46f, 4, trim);
         rib(q + 34 * s, 372, q + 102 * s, 365, .49f, 3.7f, base);
@@ -221,6 +401,9 @@ static void canopy(float t) {
     Color green = C(60f3cb);
     for (int side = -1; side <= 1; side += 2) {
         Vector2 c = side < 0 ? radar : gyro;
+        DrawRing(c, 36.4, 37.2, 0, 360, 64, C(318588));
+        DrawRing(c, 38, 39, side < 0 ? 181 : 214, side < 0 ? 282 : 339, 32, C(f0af6f));
+        DrawRing(c, 39, 39.6, 0, 137, 44, C(717f85));
         for (int i = 0; i < 3; i++)
             DrawCircleLinesV(c, 35 - 10 * i, Fade(green, .33f));
         for (int i = 0; i < 20; i++) {
@@ -230,6 +413,9 @@ static void canopy(float t) {
                  green);
         }
     }
+    for (int j = 0; j < 5; j++)
+        DrawRing(radar, 2, 32, t * 2.693f - 90 - j * 6 - 6, t * 2.693f - 90 - j * 6, 8,
+                 Fade(green, .13f - .023f * j));
     Vector2 sweep = V(sinf(t * .047f), -cosf(t * .047f));
     line(radar, Vector2Add(radar, Vector2Scale(sweep, 34)), 1, green);
     for (int i = 0; i < count(); i++) {
@@ -246,12 +432,12 @@ static void canopy(float t) {
     line(Vector2Subtract(center, Vector2Scale(r, 24)), Vector2Add(center, Vector2Scale(r, 24)),
          1.7f, SUN);
     line(V(639, 404), V(663, 404), 1.5f, green);
-    text("ALT", 593, 375, 12, green);
-    text(TextFormat("%03d", (int)ship.y), 593, 392, 16, MILK);
+    text("ALT", 587, 375, 12, green);
+    text(TextFormat("%03d", (int)ship.y), 587, 392, 16, MILK);
     text("SPD", 213, 375, 12, green);
     text(TextFormat("%03d", (int)(Vector3Length(motion) * 216)), 213, 392, 16, MILK);
     for (int i = 0; i < 9; i++) {
         DrawRectangle(194 + i * 4, 419, 3, 9, i < Vector3Length(motion) * 12 ? SEA : C(1c3642));
-        DrawRectangle(575 + i * 4, 419, 3, 9, i < ship.y / 10 ? SEA : C(1c3642));
+        DrawRectangle(570 + i * 4, 419, 3, 9, i < ship.y / 10 ? SEA : C(1c3642));
     }
 }

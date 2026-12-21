@@ -66,10 +66,11 @@ static void radioInit(void) {
     SetAudioStreamCallback(streets, driveMix);
     PlayAudioStream(streets);
 }
+static bool gloveAvailable(void);
 static void radioTick(void) {
     if (tuning)
         tuning--;
-    if (mode!=TITLE && pressed(GAMEPAD_BUTTON_RIGHT_FACE_LEFT, KEY_C)) {
+    if ((mode == PAUSE || (mode==PLAY && !gloveAvailable())) && pressed(GAMEPAD_BUTTON_RIGHT_FACE_LEFT, KEY_C)) {
         if (station < 3)
             StopMusicStream(fm[station]);
         station = (station + 1) % 4;
@@ -84,7 +85,7 @@ static void radioDisplay(void) {
     if (mode == PAUSE) {
         pill(260, 55, 280, 32, Fade(INK, .93f));
         cartHint(400, 381, 24, WC_NORTH, "",
-                 walking ? "Fire    /    L1 or E   Mount" : "V   View      /      L1 or E   Get out");
+                 districtStart==4?"V   Talk      /      F   Alternate":walking ? "V   Fire    /    C   Counter    /    E   Mount" : "V   View      /      L1 or E   Get out");
         cartHint(400, 71, 22, WC_WEST, "", TextFormat("C   /   %s", callsign[station]));
     } else if (tuning) {
         pill(285, 55, 230, 27, Fade(INK, .9f));
