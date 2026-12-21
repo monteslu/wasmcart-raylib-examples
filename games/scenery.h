@@ -59,6 +59,9 @@ static void lightInit(void) {
     huesLoc = GetShaderLocation(optics, "hues[0]");
     haloLoc = GetShaderLocation(optics, "halo");
     int style = STYLE;
+#ifdef SHOWCASE
+    style = 6; // no Sunskip screen-space ocean on land, skies or other water
+#endif
     SetShaderValue(optics, GetShaderLocation(optics, "scene"), &style, SHADER_UNIFORM_INT);
     world = LoadRenderTexture(SCREEN_W, SCREEN_H);
     SetTextureFilter(world.texture, TEXTURE_FILTER_BILINEAR);

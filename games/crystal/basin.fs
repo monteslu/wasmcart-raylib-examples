@@ -1,0 +1,91 @@
+#version 300 es
+precision highp float;
+in vec3 p;
+in vec4 tint;
+uniform float t;
+uniform vec3 eye;
+uniform vec3 beacon;
+uniform vec3 ship;
+uniform vec3 sound;
+out vec4 finalColor;
+float hash(vec2 q){
+    vec3 x=fract(vec3(q.xyx)*vec3(.1031,.103,.0973));
+    x+=dot(x,x.yzx+33.33);
+    return fract((x.x+x.y)*x.z);
+}
+float noise(vec2 q){
+    vec2 f=fract(q),i=floor(q);
+    f*=f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+}
+float streak(vec2 q){
+    vec2 warp=vec2(noise(q*.45+t*.55),noise(q*.62-t*.4));
+    return noise(2.*q+warp)+.43*noise(q*4.+t+3.*warp);
+}
+void main(){
+    vec3 ray=p-eye;
+    float d=length(ray);
+    vec3 v=ray/d,n=normalize(cross(dFdx(p),dFdy(p)));
+    float rim=pow(max(0.,1.-abs(dot(n,v))),3.);
+    float ang=atan(p.x,p.z);
+    vec3 ambient=mix(vec3(.035,.09,.20),vec3(.22,.07,.30),.5+.5*sin(4.*ang+t*.16));
+    float charge=beacon.y/9.;
+    ambient+=charge*vec3(.12,.045,.017);
+    float target=length(p.xz-beacon.xz);
+    float flare=1./(1.+.25*target*target);
+    float light=1./(1.+.56*dot(p-ship,p-ship));
+    vec3 hot=vec3(1.,.55,.12);
+    vec3 rgb=tint.rgb;
+    vec2 q=p.xz;
+    // Keep the chase camera clear near cliff faces and dormant spires.
+    if(d<7.2&&tint.a>.15&&tint.a<.9&&d<4.7+hash(gl_FragCoord.xy)*2.5)discard;
+    if(tint.a<.14){
+        float bend=streak(q*vec2(.45,1.3));
+        float stripes=pow(max(0.,1.-abs(bend-.77)),13.);
+        float pools=noise(q*.12);
+        float shore=smoothstep(19.,32.,length(q));
+        rgb=ambient*.55+pools*vec3(.02,.12,.17);
+        rgb+=vec3(.03,.41,.45)*stripes*(.08+.64*pools);
+        rgb+=vec3(.03,.34,.38)*shore*noise(q+vec2(0.,t*.57));
+        float ripple=length(q-sound.xy)+.11*bend;
+        if(sound.z>0.)rgb+=vec3(.2,1.,1.)*exp(-abs(ripple-sound.z)*7.)*(1.-sound.z/12.);
+        float wavefront=sin(.97*length(q)+.43*noise(q)+2.8*t);
+        rgb+=charge*vec3(.24,.045,.29)*(1.+wavefront)*(.2+stripes);
+        rgb+=hot*flare*(.6+bend);
+        rgb+=light*vec3(.12,.63,.83)*bend;
+    } else if(tint.a<.33){
+        float foam=streak(p.xz*5.+vec2(0.,(p.y+t*11.)*.4));
+        rgb=mix(vec3(.03,.22,.42),vec3(.51,1.,1.),foam*.93);
+    } else {
+        vec3 h=normalize(vec3(.4,.76,-.52)-v);
+        float glitter=pow(max(0.,dot(n,h)),42.);
+        if(tint.a<.58){
+            float veins=noise(q*.7+p.y*.24)+.24*noise(q*3.+p.y*.64);
+            rgb*=.7+veins+.37*dot(n,normalize(vec3(.4,.83,-.32)));
+            rgb+=ambient*(.26+rim*.74);
+        } else if(tint.a<.9){
+            float prism=.4+.44*sin(7.2*n.x+4.4*n.z+1.7*n.y);
+            float band=pow(.5+.5*cos(7.*p.y+p.x*1.88+noise(q)*7.+t*.62),8.);
+            rgb*=prism+.39*rim+band*.15+.41/(1.+abs(p.y))+.26*sin(p.y*.82+ang*23.);
+            float run=sin(.86*p.y+sin(4.*ang)-2.3*t);
+            rgb+=charge*(1.+run)*vec3(.40,.16,.022);
+            rgb+=vec3(.46,.85,1.)*rim*.38+glitter;
+        } else {
+            vec3 reflected=reflect(v,n);
+            vec3 metal=mix(vec3(.03,.14,.38),vec3(.55,.15,.84),.5+.5*sin(13.*reflected.x+7.*reflected.z));
+            float gloss=pow(.5+.5*cos(18.*reflected.y+reflected.z*5.),12.);
+            rgb*=.46+.86*max(0.,dot(n,normalize(vec3(-.38,.8,.21))));
+            rgb+=.32*metal+.32*gloss*vec3(.58,.85,1.);
+            rgb+=.32*rim+glitter;
+            if(tint.r>.9)rgb+=.46*tint.rgb;
+        }
+        rgb+=hot*flare*.35+vec3(.12,.63,.98)*light*.25;
+        if(p.y<-.02){
+            float wave=sin(gl_FragCoord.y*.84+2.*t+7.*noise(q*2.))+sin(gl_FragCoord.y*2.73-t);
+            if(wave<-.44)discard;
+            rgb=mix(ambient*.41,rgb,.62*exp(p.y*.16))+.065*wave;
+        }
+    }
+    rgb=mix(rgb,ambient,smoothstep(8.,65.,d)*.82);
+    finalColor=vec4(rgb,tint.a<.14?.57:1.);
+}

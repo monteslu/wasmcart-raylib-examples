@@ -27,6 +27,9 @@ static int pixels(int units) { return (units * SCREEN_W + 400) / 800; }
 static void beginLayout(void) { BeginMode2D((Camera2D){.zoom = SCREEN_W / 800.f}); }
 static Font font;
 static Music music;
+#ifdef SHOWCASE
+#include "foley.h"
+#endif
 static Sound tones[12];
 static bool replaying;
 #ifdef MODE_PICKER
@@ -153,6 +156,11 @@ static bool primary(int i) { return wcPress(device(i), A, KEY_SPACE); }
 static bool secondary(int i) { return wcPress(device(i), B, KEY_X); }
 static Vector2 direction(int i) { return V(wcAxis(device(i), false), wcAxis(device(i), true)); }
 #endif
+#ifdef SHOWCASE
+#include "prompt.h"
+#define wcHint cartHint
+#define wcGlyph cartGlyph
+#endif
 static void controls(int y) {
 #ifdef MOTH_GAME
     wcHint(190, y, 28, WC_DPAD, "", MOVE);
@@ -186,11 +194,15 @@ int main(void) {
 #endif
     short sample[6000];
     for (int i = 0; i < 12; i++) {
+#ifdef SHOWCASE
+        makeCue(sample, i);
+#else
         for (int j = 0; j < 6000; j++) {
             float t = j / 24000.f;
             sample[j] =
                 10500 * expf(-24 * t) * sinf(2 * PI * 330 * powf(2, i / 12.f) * t + 2 * expf(-65 * t));
         }
+#endif
         tones[i] = LoadSoundFromWave((Wave){6000, 24000, 16, 1, sample});
     }
 #ifdef PARTY

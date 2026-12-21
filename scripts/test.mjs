@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 const { CartHost } = await import(
   resolve(
@@ -32,22 +32,39 @@ assert(
 assert(manifest.controls.includes("a"));
 mkdirSync(".work/" + name + "-shots", { recursive: true });
 const multi = ["reef", "race", "doubles", "circuit"].includes(name);
-const frames = {
-  reef: [14, 75, 179, 410],
-  race: [14, 139, 239, 350],
-  doubles: [14, 73, 131, 237],
-  circuit: [14, 89, 179, 225],
-  road: [5, 260, 390, 510],
-  rink: [5, 74, 105, 230],
-  keyout: [5, 60, 208, 380],
-  rainbow: [5, 72, 185, 324],
-  brine: [5, 70, 150, 260],
-  moth: [5, 40, 110, 175],
-  sunskip: [5, 70, 206, 352],
-  court: [5, 70, 143, 210],
-}[name];
+const expedition = [
+  "hydro",
+  "neon",
+  "wildwood",
+  "crystal",
+  "starbreaker",
+  "ironworks",
+].includes(name);
+const trace = expedition
+  ? readFileSync(".work/" + name + "-input.txt", "utf8")
+      .trim()
+      .split(/\s+/)
+      .map(Number)
+  : null;
+const frames = expedition
+  ? [5, 62, 97, 180]
+  : {
+      reef: [14, 75, 179, 410],
+      race: [14, 139, 239, 350],
+      doubles: [14, 73, 131, 237],
+      circuit: [14, 89, 179, 225],
+      road: [5, 260, 390, 510],
+      rink: [5, 74, 105, 230],
+      keyout: [5, 60, 208, 380],
+      rainbow: [5, 72, 185, 324],
+      brine: [5, 70, 150, 260],
+      moth: [5, 40, 110, 175],
+      sunskip: [5, 70, 206, 352],
+      court: [5, 70, 143, 210],
+    }[name];
 function buttons(i) {
   if (i < 10) return 0;
+  if (expedition) return i === 10 ? 64 : trace[i - 11];
   if (i === 10) return 1;
   switch (name) {
     case "rainbow":

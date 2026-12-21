@@ -1,0 +1,418 @@
+#define SHOWCASE 1
+#define STYLE 2
+#define NAME "HYDRO RUSH"
+#define MOVE "Steer"
+#define PRIMARY "Turbo"
+#define SECONDARY "Carve"
+#define PROMPT "Race"
+#define TIP "Chain five gates to refill turbo. Carve to turn tighter."
+#define RULE "Race past 24 gates. Stay between flags to buy time."
+#include "arcade.h"
+
+#define P(x, y, z) ((Vector3){x, y, z})
+static float travel, lateral, yaw, speed, charge, left, surf;
+static int gates, chain, note, turbo;
+static float marker(int i) { return 38 + 36 * i; }
+static float lane(int i) {
+    float f = 7.2f * sinf(i * .84f) + 3.1f * sinf(i * 1.58f + .5f);
+    return difficulty == REMIX ? -f + 1.6f * sinf(i + surf * 1.4f) : f;
+}
+static float width(void) { return difficulty == EASY ? 5.5f : difficulty == EXPERT ? 3.5f : 4.25f; }
+static float wave(float x, float z) {
+    float y = travel - z;
+    return .146f * sinf(.61f * x + .83f * y - 2.4f * surf) +
+           .24f * sinf(-.43f * x + .49f * y + 1.8f * surf) +
+           .069f * sinf(.27f * x + 1.63f * y - 3.3f * surf);
+}
+static void reset(void) {
+    travel = lateral = yaw = surf = 0;
+    gates = chain = note = turbo = score = 0;
+    charge = 100;
+    left = difficulty == EASY ? 25 : difficulty == EXPERT ? 12 : 18;
+    speed = 15;
+}
+static void step(void) {
+    if (note)
+        note--;
+    if (turbo)
+        turbo--;
+    if (pressed(A, KEY_SPACE) && !turbo && charge >= 33) {
+        charge -= 33;
+        turbo = 57;
+        ping(9);
+    }
+    bool carve = down(B, KEY_X);
+    yaw = Lerp(yaw, axis(0), carve ? .32f : .14f);
+    lateral = Clamp(lateral + yaw * (carve ? .27f : .21f), -14, 14);
+    speed = Lerp(speed, carve ? 12 : turbo ? 36 : 20 + gates * .19f, .082f);
+    travel += speed / 60;
+    surf += 1.f / 60;
+    left -= 1.f / 60;
+    charge = fminf(100, charge + .064f);
+    if (left <= 0) {
+        finish("TIME UP", false);
+        return;
+    }
+    if (travel >= marker(gates)) {
+        float distance = fabsf(lateral - lane(gates));
+        if (distance <= width()) {
+            chain++;
+            if (chain % 5 == 0)
+                charge = 100;
+            left += difficulty == EXPERT ? 1.32f : 1.24f;
+            charge = fminf(100, charge + 14);
+            score += (distance < 1 ? 180 : 100) * fminf(5, chain);
+            ping(4 + chain % 8);
+            spray(V(400, 138), SUN, 18);
+        } else {
+            chain = 0;
+            ping(0);
+        }
+        note = 35;
+        if (++gates == 24) {
+            score += (int)(left * 125);
+            finish("BREAKWATER", true);
+        }
+    }
+}
+
+static void tri(Vector3 a, Vector3 b, Vector3 c, Color color) {
+    DrawTriangle3D(a, b, c, color);
+    DrawTriangle3D(a, c, b, color);
+}
+static void sheet(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color) {
+    tri(a, b, c, color);
+    tri(c, d, a, color);
+}
+static void rod(Vector3 a, Vector3 b, float r, float s, Color color) {
+    DrawCylinderEx(a, b, r, s, 10, color);
+}
+static float rnd(int k) {
+    unsigned h = (unsigned)k * 2654435769u;
+    h = (h ^ (h >> 16)) * 2246822519u;
+    return (h >> 8) / 16777216.f;
+}
+static void shore(int seed, float x, float z) {
+    float rise = 1 + 14 * rnd(seed);
+    // Sand aprons, intertidal boulders and outlying pinnacles.
+    DrawCylinderEx(P(x, -1.1f, z), P(x, 1.5f, z), 10, 6, 12, C(f2c989));
+    for (int i = 0; i < 12; i++) {
+        float side = x > 0 ? -1 : 1;
+        float bx = x + side * (6 + 6 * rnd(seed * 9 + i)), bz = z + 14 * rnd(seed * 51 + i) - 7;
+        float r = .53f + rnd(seed * 12 + i) * 2.1f;
+        float tall = .24f + r * r * rnd(seed * 13 + i) * 1.3f;
+        DrawCylinderEx(P(bx, -.8f, bz), P(bx + r * .32f, tall, bz), r * 1.3f, r * .66f, 7,
+                       C(75626a));
+        if (tall > 2)
+            DrawCylinderEx(P(bx + r * .32f, tall, bz), P(bx + r * .31f, tall + .39f, bz), r * .81f,
+                           r * .52f, 8, C(77a831));
+    }
+    for (int i = 0; i < 6; i++) {
+        int k = seed * 7 + i;
+        float a = x + 9 * rnd(k + 78) - 4, b = z + 13 * rnd(k + 43) - 6,
+              h = rise * (.32f + .8f * rnd(k + 71)), r = 2 + 4 * rnd(k + 2);
+        Vector3 base = P(a, -1, b), top = P(a + 1, h, b - 1);
+        DrawCylinderEx(base, top, r + 1, r * .78f, 8, C(886454));
+        DrawCylinderEx(top, P(top.x, h + .74f, b - 1), r * .87f, r * .68f, 9,
+                       i % 2 ? C(75b344) : C(5f9335));
+        if (seed % 5 == 3 && i == 0) {
+            float mx = top.x, mz = top.z;
+            for (int j = 0; j < 5; j++)
+                rod(P(mx, h + .8f + 1.4f * j, mz), P(mx, h + 2.2f + 1.4f * j, mz), 1.7f - .14f * j,
+                    1.56f - .14f * j, j % 2 ? C(ed3421) : WHITE);
+            rod(P(mx, h + 7.8f, mz), P(mx, h + 8.4f, mz), 1.3f, 1.34f, INK);
+            rod(P(mx, h + 8.4f, mz), P(mx, h + 10, mz), .91f, .91f, SUN);
+            rod(P(mx, h + 10, mz), P(mx, h + 11.5f, mz), 1.35f, .04f, C(ed3421));
+        }
+        if (i % 2 == 0)
+            continue;
+        Vector3 root = P(a, h + .5f, b),
+                crown = P(a + (rnd(k) - .5f) * 4, h + 3 + 3 * rnd(k + 162), b);
+        rod(root, crown, .22f, .115f, C(73452f));
+        for (int u = 0; u < 10; u++) {
+            float theta = u * 2.4f + k, sz = 1.8f + 2 * rnd(k * 10 + u);
+            Vector3 mid = Vector3Add(crown, P(sz * .51f * cosf(theta), 1, sz * .51f * sinf(theta)));
+            Vector3 off = P(.57f * sinf(theta), .16f, -.57f * cosf(theta));
+            Vector3 end =
+                Vector3Add(crown, P(sz * cosf(theta), .35f - sz * .26f, sz * sinf(theta)));
+            Color leaf = u % 3 ? C(418532) : C(9dd533);
+            sheet(crown, Vector3Add(mid, off), end, Vector3Subtract(mid, off), leaf);
+        }
+    }
+}
+static void gateBuoy(float x, float z, int side, bool next) {
+    // Flexible course markers fold under a direct strike, then disappear in the wake.
+    float close = Clamp((3.65f - fabsf(x - lateral)) * .8f, 0, 1);
+    float strike = Clamp((z + 5) / 2.5f, 0, 1);
+    float y = wave(x, z) - 6.2f * close * strike;
+    if (y < -5.55f)
+        return;
+    Color c = next ? C(ff5622) : C(ffaf15);
+    rod(P(x, y + .101f, z), P(x, y + .19f, z), .94f, .94f, SUN);
+    rod(P(x, y - .4f, z), P(x, y + .22f, z), .86f, .77f, INK);
+    rod(P(x, y + .22f, z), P(x, y + 1.3f, z), .78f, .27f, c);
+    rod(P(x, y + .6f, z), P(x, y + .86f, z), .63f, .51f, WHITE);
+    rod(P(x, y + 1.3f, z), P(x, y + 4.99f, z), .084f, .06f, INK);
+    DrawSphereEx(P(x, y + 5, z), .161f, 5, 8, SUN);
+    Vector3 prev[3] = {0};
+    for (int i = 0; i <= 16; i++) {
+        float t = i / 16.f;
+        float a = y + 1.58f + 3.37f * t;
+        float f = sinf(surf * 6 + i * .42f) * .22f;
+        float w = side * (.78f + .38f * sinf(PI * t));
+        Vector3 r[3] = {P(x, a, z), P(x + w * .72f, a, z + .18f + f * .57f),
+                        P(x + w, a, z + .16f + f)};
+        if (i) {
+            sheet(prev[0], prev[1], r[1], r[0], i == 2 || i == 14 || i == 15 ? WHITE : c);
+            sheet(prev[1], prev[2], r[2], r[1], i > 11 ? c : INK);
+        }
+        for (int k = 0; k < 3; k++)
+            prev[k] = r[k];
+    }
+    for (int j = 0; j < 2; j++) {
+        float h = y + 2.35f + .73f * j;
+        Vector3 apex = P(x + side * .14f, h + .25f, z + .5f);
+        rod(P(x + side * .59f, h, z + .51f), apex, .087f, .087f, WHITE);
+        rod(P(x + side * .59f, h + .5f, z + .51f), apex, .087f, .087f, WHITE);
+    }
+}
+static float deck, pitch;
+static Vector3 boat(float x, float y, float z) {
+    return P(lateral + x - .24f * yaw * z, deck + y - .31f * yaw * x - z * pitch,
+             z + .2f * yaw * x);
+}
+static void hull(void) {
+    // Port and starboard planing hulls with a raised glass cockpit.
+    static const float section[][3] = {{-2.86f, .035f, .29f},
+                                       {-1.74f, .30f, .49f},
+                                       {-.58f, .405f, .55f},
+                                       {1.05f, .4f, .5f},
+                                       {1.7f, .36f, .44f}};
+    Color paint = C(ed3216), jet = turbo ? C(2fedff) : C(ff7b12);
+    deck = wave(lateral, 0) + .22f;
+    pitch = (wave(lateral, -1.6f) - wave(lateral, 1.6f)) * .17f + .023f;
+    for (int s = -1; s <= 1; s += 2) {
+        Vector3 last[7] = {0};
+        for (int i = 0; i < 5; i++) {
+            float z = section[i][0], r = section[i][1], h = section[i][2],
+                  x = s * (.93f - .034f * z);
+            Vector3 ring[] = {boat(x, -.22f, z),
+                              boat(x + s * r, .08f, z),
+                              boat(x + s * r * .76f, h, z),
+                              boat(x + s * r * .52f, h + .035f, z),
+                              boat(x - s * r * .07f, h + .061f, z),
+                              boat(x - s * r * .64f, h + .03f, z),
+                              boat(x - s * r, .11f, z)};
+            Color panels[] = {INK, C(132344), paint, i == 1 ? paint : MILK, paint, INK, INK};
+            for (int j = 0; j < 7; j++) {
+                if (i)
+                    sheet(last[j], last[(j + 1) % 7], ring[(j + 1) % 7], ring[j], panels[j]);
+                if (i == 4)
+                    tri(ring[j], ring[(j + 1) % 7], boat(x, .14f, z), C(202b42));
+            }
+            for (int j = 0; j < 7; j++)
+                last[j] = ring[j];
+        }
+        // Annular turbine lips, vanes, incandescent inner ring and center cones.
+        float x = .873f * s;
+        rod(boat(x, .18f, 1.56f), boat(x, .18f, 1.89f), .324f, .294f, INK);
+        rod(boat(x, .18f, 1.88f), boat(x, .18f, 1.93f), .304f, .285f, C(8b9db2));
+        rod(boat(x, .18f, 1.93f), boat(x, .18f, 1.95f), .254f, .254f, BLACK);
+        for (int j = 0; j < 10; j++) {
+            float a = .6283185f * j;
+            rod(boat(x + .23f * sinf(a), .18f + .23f * cosf(a), 1.96f),
+                boat(x + .14f * sinf(a + .4f), .18f + .14f * cosf(a + .4f), 1.97f), .015f, .027f,
+                C(536c83));
+        }
+        rod(boat(x, .18f, 1.97f), boat(x, .18f, 1.98f), .161f, .159f, jet);
+        rod(boat(x, .18f, 1.99f), boat(x, .18f, 2.11f), .11f, .067f, turbo ? WHITE : C(2b3c51));
+        if (turbo)
+            rod(boat(x, .18f, 2.02f), boat(x, .27f, 2.77f), .13f, .026f, Fade(SEA, .71f));
+        // Outboard swept hydrofoils and rudder fins.
+        sheet(boat(1.05f * s, .18f, -.87f), boat(1.59f * s, .38f, .84f),
+              boat(1.51f * s, .28f, 1.25f), boat(1.06f * s, .12f, 1.42f), paint);
+        sheet(boat(1.26f * s, .31f, .47f), boat(1.44f * s, 1.04f, 1.21f),
+              boat(1.41f * s, 1.11f, 1.76f), boat(1.23f * s, .24f, 1.57f), INK);
+        tri(boat(1.285f * s, .35f, .51f), boat(1.43f * s, .98f, 1.24f),
+            boat(1.36f * s, .89f, 1.75f), paint);
+        rod(boat(1.44f * s, 1.04f, 1.21f), boat(1.41f * s, 1.11f, 1.76f), .04f, .042f, SUN);
+        sheet(boat(.67f * s, .5f, .87f), boat(.83f * s, .92f, 1.53f), boat(.83f * s, .92f, 1.8f),
+              boat(.67f * s, .3f, 1.7f), INK);
+        for (int j = 0; j < 4; j++) {
+            float z = -.36f + j * .155f;
+            rod(boat(.81f * s, .613f, z), boat(1.17f * s, .588f, z + .112f), .038f, .035f, INK);
+        }
+        sheet(boat(0, .54f, -1.53f), boat(.71f * s, .32f, -1.76f), boat(.68f * s, .27f, 1.55f),
+              boat(0, .46f, 1.62f), paint);
+        // Bubble canopy, trim and stepped engine vents.
+        Vector3 rows[3] = {0};
+        for (int i = 0; i < 7; i++) {
+            float a = i * .523599f, z = -.59f - 1.09f * cosf(a);
+            Vector3 p[3] = {boat(0, .47f + .69f * sinf(a), z),
+                            boat(.37f * s * sinf(a), .48f + .53f * sinf(a), z),
+                            boat(.52f * s * sinf(a), .4f, z)};
+            if (i) {
+                sheet(rows[0], rows[1], p[1], p[0], C(063453));
+                sheet(rows[1], rows[2], p[2], p[1], C(052238));
+                rod(rows[1], p[1], .024f, .026f, C(83a5bd));
+                rod(rows[2], p[2], .045f, .046f, INK);
+            }
+            for (int k = 0; k < 3; k++)
+                rows[k] = p[k];
+        }
+        sheet(boat(0, .71f, .21f), boat(0, .46f, 1.62f), boat(.54f * s, .27f, 1.55f),
+              boat(.41f * s, .4f, .06f), INK);
+    }
+    for (int i = 0; i < 5; i++) {
+        float y = .704f - .046f * i, z = .42f + .202f * i;
+        rod(boat(-.36f, y, z), boat(.36f, y, z), .05f, .05f, C(1d3748));
+    }
+    sheet(boat(-1.28f, .97f, 1.48f), boat(1.28f, .97f, 1.48f), boat(1.28f, .99f, 1.86f),
+          boat(-1.28f, .99f, 1.86f), INK);
+    sheet(boat(-1.28f, .99f, 1.86f), boat(1.28f, .99f, 1.86f), boat(1.28f, .85f, 1.86f),
+          boat(-1.28f, .85f, 1.86f), paint);
+    rod(boat(-.42f, .92f, 1.89f), boat(.42f, .92f, 1.89f), .027f, .027f, jet);
+    for (int i = 0; i < 270; i++) {
+        float f = fmodf(surf * 1.75f + rnd(i * 11), 1), s = i % 2 ? 1 : -1;
+        float x = s * (1.15f + f * (.45f + 2 * rnd(i * 31 + 22))), z = f * (3 + rnd(i) * 2);
+        float y = f * (1 - f) * rnd(i + 7) * (turbo ? 6 : 3.8f);
+        Vector3 a = boat(x, y, z);
+        float r = .005f + .022f * rnd(i * 113 + 85);
+        tri(a, Vector3Add(a, P(0, r * 1.9f, 0)), Vector3Add(a, P(r * s * 1.65f, r, .015f)),
+            Fade(WHITE, .87f - f * .65f));
+    }
+}
+// A school escorts the boat into the Narrows. The jumps are scheduled by
+// distance along the course so pausing, braking and boosting stay in sync.
+static void dolphin(float phase, float x) {
+    Vector3 spine[8];
+    static const float radius[] = {.038f, .102f, .218f, .25f, .218f, .158f, .083f, .036f};
+    for (int i = 0; i < 8; i++) {
+        float t = phase - .045f * i;
+        spine[i] = P(x + (t - .5f) * 5, 2.21f - 17 * (t - .5f) * (t - .5f), -6 + .39f * i);
+        if (i)
+            rod(spine[i - 1], spine[i], radius[i - 1], radius[i], C(435a79));
+    }
+    tri(spine[3], Vector3Add(spine[3], P(0, .6f, .32f)), spine[5], C(26364d));
+    for (int j = -1; j <= 1; j += 2) {
+        tri(spine[7], Vector3Add(spine[7], P(j * .42f, 0, .18f)), spine[6], C(354866));
+        tri(spine[3], Vector3Add(spine[3], P(j * .45f, -.26f, .23f)), spine[4], C(26364d));
+    }
+}
+static void landmarks(void) {
+    if (travel > 96 && travel < 167)
+        for (int j = 0; j < 5; j++) {
+            float t = (travel - 101 - 6 * j) / 26;
+            if (t > 0 && t < 1.4f)
+                dolphin(t, (j % 2 ? 1 : -1) * (5 + j));
+        }
+    // The stone arch marks a turn into the cliff section.
+    float z = travel - 303;
+    if (z > -123 && z < 13) {
+        for (int s = -1; s <= 1; s += 2) {
+            Vector3 last = P(s * 23, -2, z);
+            for (int i = 1; i <= 12; i++) {
+                float a = PI * i / 24.f;
+                Vector3 tip = P(s * 23 * cosf(a), 16 * sinf(a), z + 2 * rnd(36 + i * s));
+                rod(last, tip, 4.3f, 3.8f + .6f * sin(i), C(64596b));
+                if (i > 4)
+                    rod(Vector3Add(tip, P(0, 3, 0)), Vector3Add(tip, P(0, 5 + rnd(i + 93) * 2, 0)),
+                        3.05f, 2.16f, C(448235));
+                last = tip;
+            }
+        }
+    }
+    for (int j = 0; j < 4; j++) {
+        int s = j % 2 ? -1 : 1;
+        z = travel - (346 + 49 * j + j * j * 3);
+        if (z < -120 || z > 14)
+            continue;
+        float h = 14 + 12 * rnd(64 + j);
+        rod(P(s * 25, -1, z), P(s * 27, h, z), 7.2f, 6.8f, C(555367));
+        for (int k = 0; k < 17; k++) {
+            float t = z - 3.8f + k * .46f;
+            float a = 17.1f + rnd(j * 18 + k);
+            sheet(P(s * a, -1, t), P(s * a, -1, t + .52f), P(s * 20.6f, h, t + .52f),
+                  P(s * 20.6f, h, t), C(00ff00));
+            float mist = .6f + 1.4f * rnd(k * 14 + j);
+            DrawSphereEx(P(s * a, .36f + .37f * sinf(surf * 7 + k), t), mist, 4, 7,
+                         Fade(WHITE, .65f));
+        }
+    }
+    z = travel - marker(23);
+    if (z > -125 && z < 8) {
+        for (int s = -1; s <= 1; s += 2)
+            rod(P(s * 16, -1, z), P(s * 16, 10, z), .64f, .64f, INK);
+        for (int j = -16; j < 16; j++)
+            for (int k = 0; k < 3; k++)
+                DrawCube(P(j + .5f, 7.5f + k, z), 1, 1, .19f, (k + j) % 2 ? INK : WHITE);
+    }
+}
+static void render(void) {
+    static Shader sh;
+    if (!sh.id)
+        sh = LoadShader("regatta.vs", "regatta.fs");
+    if (mode == TITLE)
+        surf = age / 60.f;
+    Camera3D cam = {P(lateral, 3.15f + .13f * wave(lateral, 0), 6.75f), P(lateral, .24f, -6.3f),
+                    P(0, 1, 0), 57 + speed * .16f, CAMERA_PERSPECTIVE};
+    if (mode == TITLE) {
+        float pan = -3.5f + .68f * sinf(surf * .5f);
+        cam.position = P(pan, 2.65f, 5.95f);
+        cam.target = P(-.29f, -.51f, -4.1f);
+    }
+    Vector4 values = {travel, surf, yaw, lateral};
+    EndMode2D();
+    BeginMode3D(cam);
+    BeginShaderMode(sh);
+    SetShaderValue(sh, GetShaderLocation(sh, "race"), &values, SHADER_UNIFORM_VEC4);
+    SetShaderValue(sh, GetShaderLocation(sh, "eye"), &cam.position, SHADER_UNIFORM_VEC3);
+    sheet(P(-278, -192, -160), P(278, -192, -160), P(278, 192, -160), P(-278, 192, -160),
+          C(0000ff));
+    for (int i = (int)(travel / 11); i <= (int)(travel / 11) + 10; i++) {
+        shore(i + 1, (i % 2 ? -1 : 1) * (29 + 13 * rnd(i + 74)), travel + 10 - i * 11);
+    }
+    landmarks();
+    for (int i = gates > 0 ? gates - 1 : 0; i < 24 && i < gates + 3; i++)
+        for (int j = -1; j <= 1; j += 2)
+            gateBuoy(lane(i) + width() * j, travel - marker(i), j, i == gates);
+    for (float z = 6; z > -122;) {
+        float d = 6 - z, b = z - .34f - .038f * d, span = 10 + 1.18f * (6 - b);
+        for (int i = -23; i < 23; i++) {
+            float x = lateral + span * i / 23, next = x + span / 23;
+            float u = lateral + (10 + 1.18f * d) * i / 23,
+                  v = lateral + (10 + 1.18f * d) * (i + 1) / 23;
+            Vector3 a = P(u, 0, z), c = P(next, 0, b);
+            DrawTriangle3D(a, P(v, 0, z), c, C(ff00ff));
+            DrawTriangle3D(a, c, P(x, 0, b), C(ff00ff));
+        }
+        z = b;
+    }
+    hull();
+    EndShaderMode();
+    EndMode3D();
+    beginLayout();
+    if (mode == TITLE)
+        return;
+    pill(20, 16, 162, 36, Fade(INK, .82f));
+    text(TextFormat("GATE   %02d / 24", gates), 101, 24, 18, MILK);
+    pill(627, 16, 152, 36, Fade(INK, .82f));
+    text(TextFormat("%05.2f  S", left), 703, 23, 20, left < 5 ? ROSE : WHITE);
+    pill(300, 400, 200, 32, INK);
+    pill(307, 422, 186 * charge / 100, 5, SUN);
+    text(TextFormat("%03d KM/H    %06d", (int)(speed * 3.6f), score), 400, 403, 14, WHITE);
+    if (note) {
+        pill(312, 58, 176, 33, Fade(INK, .86f));
+        text(chain ? TextFormat("STREAK  x%d", chain) : "MISSED", 400, 62, 22, chain ? SUN : WHITE);
+    }
+    if (gates == 8 || gates == 16)
+        text(gates == 8 ? "THE  NARROWS" : "GOLDEN  MILE", 400, 23, 20, INK);
+    if (gates < 24) {
+        Vector2 p = GetWorldToScreenEx(P(lane(gates), 2.6f, travel - marker(gates)), cam, 800, 450);
+        p.x = Clamp(p.x, 19, 781);
+        p.y = Clamp(p.y, 99, 248);
+        DrawCircleV(p, 12, INK);
+        line(V(p.x - 6, p.y - 2), V(p.x, p.y + 4), 3, SUN);
+        line(V(p.x, p.y + 4), V(p.x + 6, p.y - 2), 3, SUN);
+    }
+}

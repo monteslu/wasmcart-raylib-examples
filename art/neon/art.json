@@ -1,0 +1,21 @@
+{
+  "icon": "icon.png",
+  "cover": "cover.png",
+  "background": "background.png",
+  "title": "title.png",
+  "logo": "logo.png",
+  "screenshots": [
+    {
+      "path": "screenshot-1.png",
+      "label": "Midtown"
+    },
+    {
+      "path": "screenshot-2.png",
+      "label": "Skybridge"
+    },
+    {
+      "path": "screenshot-3.png",
+      "label": "Nitro pursuit"
+    }
+  ]
+}

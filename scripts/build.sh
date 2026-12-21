@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export SDK=${SDK:-../wasmcart-raylib}
 export VERSION=1.5.0
-if (( $# == 0 )); then set -- road rainbow rink keyout brine moth sunskip court reef circuit; fi
+if (( $# == 0 )); then set -- road rainbow rink keyout brine moth sunskip court reef circuit hydro neon wildwood crystal starbreaker ironworks; fi
 for NAME; do
   case "$NAME" in road|rainbow|rink|keyout) VERSION=1.0.0;; *) VERSION=1.5.0;; esac
   export NAME WIDTH=1920 HEIGHT=1080 PLAYERS=1 AUTHOR=monteslu TITLE DESCRIPTION ASSETS=games/$NAME
@@ -26,11 +26,26 @@ for NAME; do
     court) TITLE='Comet Court'; DESCRIPTION='Play singles or team up in doubles. First to seven wins.'; PLAYERS=4;;
     reef) TITLE='Reef Raiders'; DESCRIPTION='Grab pearls, disrupt rival divers and bank the richest haul before sunset.'; PLAYERS=4;;
     circuit) TITLE='Circuit Panic'; DESCRIPTION='Dodge live circuits, jump the current and survive a shrinking electrical arena.'; PLAYERS=4;;
+    hydro) TITLE='Hydro Rush'; DESCRIPTION='Carve through tropical swells, race through the gates and boost for the finish.';;
+    neon) TITLE='Neon Pursuit'; DESCRIPTION='Thread through rain-soaked traffic and catch the getaway car.';;
+    wildwood) TITLE='Wildwood'; DESCRIPTION='Guide a white fox home with the sunbuds. Leap over thorns and bark to clear the trail.';;
+    crystal) TITLE='Crystal Depths'; DESCRIPTION='Pilot a hovercraft through glowing caverns and recover the crystals.';;
+    starbreaker) TITLE='Starbreaker'; DESCRIPTION='Break three orbital patrols and take on the flagship with guns and a defensive pulse.';;
+    ironworks) TITLE='Ironworks'; DESCRIPTION='Demolish the foundry with a magnetic cannon and collect the salvage.';;
     *) echo "Unknown game $NAME" >&2; exit 1;;
   esac
   if [[ "$ASSETS" == games/* ]]; then
     mkdir -p ".work/assets/$NAME"
     cp games/light.fs games/bloom.fs "$ASSETS/theme.ogg" ports/rink/assets/fonts/russo* ".work/assets/$NAME/"
+    case "$NAME" in
+      hydro|neon|wildwood|crystal|starbreaker|ironworks)
+        if [[ ${CAPTURE_ART:-0} == 1 ]]; then CPPFLAGS+=" -DCAPTURE_ART"; fi
+        controls=dpad,left_stick,a,b,start
+        VERSION=1.0.0
+        for shader in "$ASSETS"/*.vs "$ASSETS"/*.fs; do
+          if [[ -f "$shader" ]]; then cp "$shader" ".work/assets/$NAME/"; fi
+        done;;
+    esac
     scene=$ASSETS/scene.jpg
     if [[ $NAME == reef ]]; then scene=games/brine/scene.jpg; fi
     if [[ -f $scene ]]; then cp "$scene" ".work/assets/$NAME/"; fi
@@ -41,7 +56,7 @@ for NAME; do
   "$SDK/scripts/cart.sh" "${files[@]}"
   args=()
   if [[ -n "$ASSETS" ]]; then args+=(--assets "$ASSETS"); fi
-  if [[ -d art/$NAME ]]; then args+=(--art "art/$NAME"); fi
+  if [[ -f art/$NAME/art.json ]]; then args+=(--art "art/$NAME"); fi
   "$SDK/node_modules/.bin/wasmcart-pack" --wasm "dist/$NAME.wasm" -o "dist/$NAME.wasc" \
     --title "$TITLE" --description "$DESCRIPTION" --author "$AUTHOR" --players "$PLAYERS" \
     --version "$VERSION" --width "$WIDTH" --height "$HEIGHT" --controls "$controls" "${args[@]}"

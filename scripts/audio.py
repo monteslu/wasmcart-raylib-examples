@@ -54,28 +54,126 @@ def tune(path, root, bpm, changes, melody, style):
     export(path if path.endswith('.ogg') else path+'/theme.ogg', song + .24*np.roll(song, 3*tick))
 
 
-for style, args in enumerate([
-    ('games/brine', 38, 88, [0,8,3,10], [7,-1,12,14,-1,15,-1,7,5,-1,3,-1,10,-1,-1,-1]),
-    ('games/moth', 45, 74, [0,5,8,3], [15,14,-1,7,-1,3,-1,-1,10,-1,7,5,-1,3,-1,-1]),
-    ('games/sunskip', 40, 126, [0,3,8,10], [0,7,12,-1,10,7,-1,5,3,-1,7,10,-1,14,12,-1]),
-    ('games/court', 43, 118, [0,10,5,8], [12,-1,7,12,-1,3,5,7,-1,10,7,-1,5,3,-1,0]),
-    ('ports/rainbow/assets', 41, 148, [0,8,5,10], [0,12,7,3,10,7,3,7,0,12,15,14,-1,10,7,-1]),
-    ('ports/rink/assets/sfx', 42, 98, [3,8,10,0], [7,-1,3,7,-1,10,12,-1,15,12,-1,10,-1,7,-1,-1]),
-    ('ports/road/assets/data/music', 36, 140, [0,0,8,10], [0,7,0,3,7,10,12,7,0,7,0,5,10,14,15,10]),
-    ('ports/road/assets/data/music/menu', 39, 108, [0,5,10,3], [3,7,-1,5,3,-1,0,-1,7,-1,10,7,-1,12,-1,-1]),
-    ('games/court/match.ogg', 38, 136, [3,5,0,10], [7,3,0,-1,5,7,10,-1,12,10,-1,5,7,3,5,-1]),
-    ('games/reef', 40, 105, [0,5,3,10], [3,-1,7,3,5,7,10,-1,14,12,-1,7,3,0,7,-1]),
-    ('games/sunskip/match.ogg', 45, 153, [0,8,10,5], [0,3,7,12,15,7,10,-1,3,7,10,12,14,10,7,5]),
-    ('games/circuit', 36, 160, [0,7,5,10], [12,0,-1,7,12,0,3,-1,10,0,7,5,3,10,7,0]),
-]):
-    tune(*args, style)
+def classics():
+    for style, args in enumerate([
+        ('games/brine', 38, 88, [0,8,3,10], [7,-1,12,14,-1,15,-1,7,5,-1,3,-1,10,-1,-1,-1]),
+        ('games/moth', 45, 74, [0,5,8,3], [15,14,-1,7,-1,3,-1,-1,10,-1,7,5,-1,3,-1,-1]),
+        ('games/sunskip', 40, 126, [0,3,8,10], [0,7,12,-1,10,7,-1,5,3,-1,7,10,-1,14,12,-1]),
+        ('games/court', 43, 118, [0,10,5,8], [12,-1,7,12,-1,3,5,7,-1,10,7,-1,5,3,-1,0]),
+        ('ports/rainbow/assets', 41, 148, [0,8,5,10], [0,12,7,3,10,7,3,7,0,12,15,14,-1,10,7,-1]),
+        ('ports/rink/assets/sfx', 42, 98, [3,8,10,0], [7,-1,3,7,-1,10,12,-1,15,12,-1,10,-1,7,-1,-1]),
+        ('ports/road/assets/data/music', 36, 140, [0,0,8,10], [0,7,0,3,7,10,12,7,0,7,0,5,10,14,15,10]),
+        ('ports/road/assets/data/music/menu', 39, 108, [0,5,10,3], [3,7,-1,5,3,-1,0,-1,7,-1,10,7,-1,12,-1,-1]),
+        ('games/court/match.ogg', 38, 136, [3,5,0,10], [7,3,0,-1,5,7,10,-1,12,10,-1,5,7,3,5,-1]),
+        ('games/reef', 40, 105, [0,5,3,10], [3,-1,7,3,5,7,10,-1,14,12,-1,7,3,0,7,-1]),
+        ('games/sunskip/match.ogg', 45, 153, [0,8,10,5], [0,3,7,12,15,7,10,-1,3,7,10,12,14,10,7,5]),
+        ('games/circuit', 36, 160, [0,7,5,10], [12,0,-1,7,12,0,3,-1,10,0,7,5,3,10,7,0]),
+    ]):
+        tune(*args, style)
 
-for n, name in enumerate(['select.ogg', 'move_player.ogg', 'confirmation.ogg',
-                          'sliding_platform.ogg', 'select_platform.ogg', 'win.wav']):
-    t = np.arange(3000+n*700)/rate
-    cue = .4*np.sin(2*np.pi*(220+88*n)*t*(1+t*(-1 if n%2 else 2)))*np.exp(-24*t)
-    if n == 5:
-        cue = np.concatenate([cue[::1], cue[::2], cue[::3], cue[::4]])
-    export('ports/rink/assets/sfx/'+name, cue)
-    if n == 1:
-        export('ports/rainbow/assets/hit.ogg', cue)
+    for n, name in enumerate(['select.ogg', 'move_player.ogg', 'confirmation.ogg',
+                              'sliding_platform.ogg', 'select_platform.ogg', 'win.wav']):
+        t = np.arange(3000+n*700)/rate
+        cue = .4*np.sin(2*np.pi*(220+88*n)*t*(1+t*(-1 if n%2 else 2)))*np.exp(-24*t)
+        if n == 5:
+            cue = np.concatenate([cue[::1], cue[::2], cue[::3], cue[::4]])
+        export('ports/rink/assets/sfx/'+name, cue)
+        if n == 1:
+            export('ports/rainbow/assets/hit.ogg', cue)
+
+
+# Each phrase is eight eighth notes in the tonic's natural minor scale.
+# The final two bars of each section answer the motif in a new register.
+scores = {
+    'hydro': (42, 125, '03642513', ['4-62-451','-4421-2-','6-45-432','-120-41-'], 'surf'),
+    'neon': (38, 111, '05230625', ['0--42--1','-6--4-21','4--6-5-4','32-12---'], 'analog'),
+    'wildwood': (45, 94, '25362103', ['2-4-5--4','-2-1-04-','6-54-2--','14--21--'], 'wood'),
+    'crystal': (39, 71, '03605243', ['0----4--','-65-----','2---3--6','--5-1---'], 'glass'),
+    'starbreaker': (40, 137, '05036234', ['0-004--2','6-6--54-','2-32-6-4','-54-321-'], 'orbit'),
+    'ironworks': (37, 103, '01035314', ['04--0-1-','0--621--','-14-34--','1-03-1--'], 'steel'),
+}
+
+
+def score_game(name):
+    root, bpm, chords, phrases, style = scores[name]
+    step = round(rate*30/bpm)
+    mix = np.zeros(32*8*step)
+    echo = np.zeros_like(mix)
+    scale = (0, 2, 3, 5, 7, 8, 10)
+    rand = np.random.default_rng(root)
+    def key(degree):
+        return root+scale[degree % 7]+12*(degree//7)
+
+    def event(at, duration, degree, gain, voice):
+        idx = np.arange(round(duration*step))
+        t = idx/rate
+        sec = duration*step/rate
+        phase = 2*np.pi*440*2**((key(degree)-69)/12)*t
+        attack, release = .006, min(.12, sec*.43)
+        bus = mix
+        if voice == 'bass':
+            note = np.sin(phase)+.26*np.sin(2*phase)+.14*np.sin(3*phase)*np.exp(-t*6)
+        elif voice == 'wash':
+            attack, release = .36, .85
+            note = (np.sin(phase)+np.sin(phase*1.003)+np.sin(phase*.998))/3
+            note += .085*np.sin(phase*2+.7*np.sin(3*t))
+        elif voice == 'kick':
+            note = np.sin(310*t-18*np.exp(-52*t))*np.exp(-12*t)
+            attack = .001
+        elif voice in ('snare','hat','brush'):
+            noise = rand.standard_normal(len(t))
+            note = np.diff(noise,prepend=0)*.34
+            if voice != 'hat':
+                note += .25*np.sin(1180*t)*np.exp(-22*t)+noise*.28
+            note *= np.exp(-t*({'snare':19,'hat':46,'brush':12}[voice]))
+        else:
+            bus = echo
+            attack = .009 if style!='orbit' else .042
+            d = np.exp(-t*(2.7 if style!='glass' else 1.2))
+            note = np.sin(phase+.012*np.sin(35*t))
+            if style=='steel': note += .52*np.sin(2.71*phase)*d+.24*np.sin(4.08*phase)*d*d
+            if style=='wood': note += .28*np.sin(2*phase)*d+.16*np.sin(4*phase)*d*d
+            if style=='analog': note += .55*np.sin(phase*1.005)+.22*np.sin(phase*2.01)
+            if style=='surf': note = np.sin(phase+.9*d*np.sin(phase*2))+.2*np.sin(2*phase)
+            if style=='glass': note += .21*np.sin(3.006*phase)+.09*np.sin(5*phase)
+            if style=='orbit': note += .48*np.sin(.996*phase)+.27*np.sin(phase*2)
+            note *= d
+        env = np.minimum(1,t/attack)*np.minimum(1,(sec-t)/release)
+        bus[(idx+round(at*step)) % len(mix)] += gain*note*env
+
+    quiet = style in ('wood','glass')
+    for bar in range(32):
+        base = bar*8
+        chord = int(chords[bar%8])
+        section = bar//8
+        chord += -7 if chord > 4 else 0
+        for k in (0,2,4,8 if quiet else 6):
+            event(base+k*.017,10,chord+k+7,.058,'wash')
+        pattern = [0,5] if quiet else [0,3,4.5,6] if style in ('steel','surf') else [0,1.5,3,4,6,7]
+        for i,start in enumerate(pattern):
+            event(base+start,2.7 if quiet else 1.1,chord+(7 if i%3==1 else 0),.13,'bass')
+        if section != 2 or bar%8>=4:
+            for k in ([0] if quiet else [0,3.5,5] if style=='steel' else [0,2,4,6]):
+                event(base+k,1.3,0,.14 if quiet else .27,'kick')
+            for k in ([4] if quiet else [2,6]):
+                event(base+k,1,0,.09 if quiet else .17,'brush' if quiet else 'snare')
+            for k in range(1,8,2):
+                event(base+k+.03,.5,0,.03 if quiet else .07,'hat')
+        pattern=phrases[(bar+section)%4]
+        for j,char in enumerate(pattern):
+            if char=='-' or (bar%8==7 and j>3): continue
+            deg=int(char)+(2 if bar%8 in (5,6) else 0)
+            event(base+j+.05*(j%2),3.4 if quiet else 2,deg+14,.094,style)
+        if section in (1,3):
+            for j,k in enumerate((4,2,0,2)):
+                event(base+2*j+.5,1.6,chord+14+k,.044,style)
+    mix += echo + .26*np.roll(echo,3*step)+.12*np.roll(echo,5*step)
+    export('games/'+name+'/theme.ogg', mix)
+
+
+if __name__ == '__main__':
+    import sys
+    if len(sys.argv)==1:
+        classics()
+    for game in sys.argv[1:] or scores:
+        score_game(game)

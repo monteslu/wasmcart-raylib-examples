@@ -87,7 +87,15 @@ static void joinScene(void) {
         controlBar(403);
 }
 #endif
+#ifdef SHOWCASE
+#include "showcase.h"
+#endif
 static void overlay(void) {
+#ifdef SHOWCASE
+    if(mode==TITLE) seriesTitle();
+    else if(mode!=PLAY) seriesIntermission();
+    return;
+#endif
     if (mode == PLAY)
         return;
 #ifdef CIRCUIT_GAME

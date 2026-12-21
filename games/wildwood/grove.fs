@@ -1,0 +1,83 @@
+#version 300 es
+precision highp float;
+in vec3 p;
+in vec4 tint;
+uniform vec3 eye;
+uniform vec3 pup;
+uniform float t;
+out vec4 finalColor;
+float hash(vec2 x){
+    vec3 h=fract(vec3(x.xyx)*vec3(.1031,.103,.0973));
+    h+=dot(h,h.yzx+33.33);
+    return fract((h.x+h.y)*h.z);
+}
+float noise(vec2 p){
+    vec2 i=floor(p),f=fract(p);
+    f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+}
+float leaves(vec2 q){
+    return noise(q*.45)*.58+noise(q*1.57+t*.07)*.27+noise(q*4.)*.15;
+}
+void main(){
+    vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+    vec3 l=normalize(vec3(.74,1.,-.64));
+    vec3 dir=p-eye;
+    float d=length(dir);
+    vec3 v=dir/d;
+    vec2 proj=p.xz-p.y*vec2(.74,-.64);
+    float sun=smoothstep(.4,.68,leaves(proj));
+    float autumn=smoothstep(108.,209.,-p.z);
+    float dusk=smoothstep(315.,460.,-p.z);
+    float rim=pow(max(0.,1.-abs(dot(n,v))),3.);
+    vec3 c=tint.rgb;
+    if(tint.a<.36){
+        vec2 q=p.xz;
+        float w=noise(q*.55)+noise(q*1.6)*.35;
+        float grain=noise(q*14.);
+        float trail=abs(q.x+sin(q.y*.069)*2.4+sin(q.y*.041)*2.1+sin(q.y*.77)*.13);
+        float dirt=1.-smoothstep(2.05,3.4,trail+.87*w+.26*grain);
+        c=mix(mix(vec3(.032,.19,.157),vec3(.43,.65,.15),w),vec3(.64,.402,.26)*(.8+.49*grain),dirt);
+        float flecks=step(.74,grain);
+        c+=flecks*vec3(.28,.19,.01);
+        vec2 offset=(p.xz-pup.xz)*vec2(1.6,1.);
+        c*=1.-.82*exp(-dot(offset,offset)/(1.+.38*pup.y));
+        c*=1.-.80*exp(-7.*dot(offset,offset))/(1.+pup.y);
+    } else if(tint.a>.74&&tint.a<.8){
+        vec2 q=vec2(p.x+.47*p.y,p.z+.71*p.y);
+        float cut=noise(q*7.3)+.44*noise(q*2.3);
+        if(cut<.47)discard;
+        c*=.52+.44*smoothstep(.35,1.18,cut);
+    } else if(tint.a>.59&&tint.a<.67){
+        vec3 q=p-pup;
+        float hair=noise(vec2((q.x+q.y*.47)*103.,q.z*15.));
+        c*=.74+.24*hair;
+        sun=.67;
+    } else if(tint.a>.87&&tint.a<.94){
+        // layered grain along the trunk
+        float bark=noise(p.xz*14.+p.y*.29)+.5*noise(p.xz*30.);
+        c*=.52+.62*bark;
+        c=mix(c,vec3(.14,.38,.1),.84*(1.-smoothstep(.1,1.8,p.y+.75*bark)));
+    }
+    if(tint.a>.68&&tint.a<.85&&p.y>2.){
+        c=mix(c,vec3(1.,.1+.49*c.g,.035),autumn*.86);
+    }
+    if(tint.a>.94) sun=max(sun,.65);
+    float dif=max(.0,dot(n,l));
+    vec3 rgb=c*(vec3(.48,.62,.84)+sun*vec3(1.,.79,.38)*(.36+.94*dif));
+    rgb+=vec3(1.,.78,.35)*rim*(.055+.30*sun);
+    if(tint.a>.51&&tint.a<.57) rgb=c*1.22;
+    vec3 haze=mix(vec3(.36,.67,.67),vec3(1.,.92,.58),smoothstep(-.42,.82,v.x+v.y*2.));
+    haze=mix(haze,vec3(.95,.48,.67),dusk*.63);
+    rgb=mix(rgb,haze,smoothstep(4.,58.,d));
+    // Integrate short, staggered intervals through gaps in the tree canopy.
+    float beams=0.;
+    vec2 origin=eye.xz-eye.y*vec2(.74,-.64);
+    for(int i=0;i<7;i++){
+        vec2 q=mix(origin,proj,(float(i)+hash(gl_FragCoord.xy))/7.);
+        beams+=smoothstep(.62,.9,noise(q*.39+t*.014));
+    }
+    rgb+=vec3(1.,.86,.47)*beams*.10*min(1.,d*.058);
+    rgb=mix(rgb,rgb*vec3(.95,.65,.79)+vec3(.085,.017,.115),dusk);
+    finalColor=vec4(rgb,1.);
+}

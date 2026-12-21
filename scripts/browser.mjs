@@ -29,6 +29,12 @@ let browser;
 try {
   browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
   for (const name of [
+    "hydro",
+    "neon",
+    "wildwood",
+    "crystal",
+    "starbreaker",
+    "ironworks",
     "race",
     "circuit",
     "reef",

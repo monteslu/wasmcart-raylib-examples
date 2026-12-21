@@ -139,6 +139,45 @@ def symbol(name, accent):
     return im
 
 
+# Portraits, square icons and backgrounds are captured directly from the games.
+def package_3d():
+    from shutil import copyfile
+    gallery = {
+        'hydro': ('HYDRO RUSH', '3bf6ff', 825, 1780, 'Gate sprint|Waterfall pass|Sunset finish'),
+        'neon': ('NEON PURSUIT', 'ff5293', 490, 895, 'Midtown|Skybridge|Nitro pursuit'),
+        'wildwood': ('WILDWOOD', 'ffee85', 1900, 2510, 'Sunbud trail|Autumn leap|The keepers'),
+        'crystal': ('CRYSTAL DEPTHS', '75fff5', 220, 805, 'First spire|Sentries|Last deposit'),
+        'starbreaker': ('STARBREAKER', 'ff9564', 190, 960, 'Orbital patrol|Interceptors|The flagship'),
+        'ironworks': ('IRONWORKS', 'ffb633', 338, 754, 'Foundry|Chain reaction|Final furnace'),
+    }
+    for name, (title, accent, second, third, labels) in gallery.items():
+        src = Path('out/gate') / name
+        dest = Path('art') / name
+        dest.mkdir(parents=True, exist_ok=True)
+        spec = {key: key+'.png' for key in ('icon', 'cover', 'background', 'title', 'logo')}
+        for key in ('icon', 'cover', 'background', 'title'):
+            copyfile(src / spec[key], dest / spec[key])
+        spec['screenshots'] = []
+        for i, (frame, caption) in enumerate(zip(('action', f'tick-{second}', f'tick-{third}'),
+                                                 labels.split('|')), 1):
+            filename = f'screenshot-{i}.png'
+            copyfile(src / (frame+'.png'), dest / filename)
+            spec['screenshots'].append(dict(path=filename, label=caption))
+        logo = Image.new('RGBA', (1280, 240))
+        draw = ImageDraw.Draw(logo)
+        for offset, color in ((10, '#081426'), (5, '#'+accent), (0, '#ffffff')):
+            lettering(draw, (640-offset//2, 115+offset), title, 188, color, 1250)
+        logo.save(dest / spec['logo'])
+        (dest / 'art.json').write_text(json.dumps(spec, indent=2)+'\n')
+
+
+if __name__ == '__main__':
+    import sys
+    if sys.argv[1:] == ['--3d']:
+        package_3d()
+        sys.exit(0)
+
+
 for name,(title,genre,shade,accent,labels) in catalog.items():
     if name in ('road','keyout','rainbow','rink'):
         continue

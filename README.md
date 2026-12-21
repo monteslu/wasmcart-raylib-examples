@@ -2,23 +2,28 @@
 
 [![Raylib cartridges](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml/badge.svg)](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml)
 
-**10 cartridges** · 6 original games in C and 4 public-domain ports in C and C++. Each builds as a standalone [WASMCart](https://wasmcart.org) cartridge with [wasmcart-raylib](https://github.com/wasmcart/wasmcart-raylib) and raylib 6.2.
+**16 cartridges** · 12 original games in C and 4 public-domain ports in C and C++. Each builds as a standalone [WASMCart](https://wasmcart.org) cartridge with [wasmcart-raylib](https://github.com/wasmcart/wasmcart-raylib) and raylib 6.2.
 
-**[Download the six originals](https://github.com/monteslu/wasmcart-raylib-examples/releases/latest)**. Open a `.wasc` file in a GLES-capable WASMCart player. With Node 24 and a desktop display, try `npx --yes --package wasmcart@0.46.1 wasmcart-play brine.wasc` from your downloads folder.
+**[Download the previous six originals](https://github.com/monteslu/wasmcart-raylib-examples/releases/tag/v1.5.0)**. Open a `.wasc` file in a GLES-capable WASMCart player. With Node 24 and a desktop display, try `npx --yes --package wasmcart@0.46.1 wasmcart-play brine.wasc` from your downloads folder.
 
 ## Six new 3D games in development
 
-These are live gameplay captures from 1920 × 1080 cartridges running in Romdev. Click a frame to inspect the full resolution.
+All six solo games are playable from source on `main`. [Build a cartridge](#build-on-linux-x86-64) or download the artifact from a [successful main build](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml?query=branch%3Amain). The v1.5.0 release predates these games.
 
-| Hydro Rush | Neon Pursuit |
-|---|---|
-| ![Boosting through offshore gates](art/hydro/screenshot-1.png) | ![Hunting couriers on a wet expressway](art/neon/screenshot-1.png) |
-| **Wildwood** | **Crystal Depths** |
-| ![A fox leaping for sunbuds](art/wildwood/screenshot-1.png) | ![Closing on a spire in a flooded cave](art/crystal/screenshot-1.png) |
-| **Starbreaker** | **Ironworks** |
-| ![Taking on an orbital patrol](art/starbreaker/screenshot-1.png) | ![Breaking down a furnace tower](art/ironworks/screenshot-1.png) |
+Each row shows two moments from an Arcade run in Romdev at 1920 × 1080. Choose a title for its controls and strategy guide.
 
-## 6 original cartridges
+| Game | Starting out | Later in the run |
+|---|---|---|
+| **[Hydro Rush](games/hydro/README.md)**<br>Race through 24 gates before time runs out. | ![Lagoon sprint](art/hydro/screenshot-1.png) | ![Sunset finish](art/hydro/screenshot-3.png) |
+| **[Neon Pursuit](games/neon/README.md)**<br>Tag three couriers before they escape. | ![Downtown chase](art/neon/screenshot-1.png) | ![Night pursuit](art/neon/screenshot-3.png) |
+| **[Wildwood](games/wildwood/README.md)**<br>Leap over thorns and bring sunbuds to the keepers. | ![The forest trail](art/wildwood/screenshot-1.png) | ![Meeting the stags](art/wildwood/screenshot-3.png) |
+| **[Crystal Depths](games/crystal/README.md)**<br>Stun sentries and tune nine spires before running out of air. | ![Approaching a gold spire](art/crystal/screenshot-1.png) | ![Final chamber](art/crystal/screenshot-3.png) |
+| **[Starbreaker](games/starbreaker/README.md)**<br>Cut through three patrols and disable the flagship. | ![First assault](art/starbreaker/screenshot-1.png) | ![Flagship battle](art/starbreaker/screenshot-3.png) |
+| **[Ironworks](games/ironworks/README.md)**<br>Trigger chain reactions with a magnetic cannon. | ![First salvo](art/ironworks/screenshot-1.png) | ![Third furnace](art/ironworks/screenshot-3.png) |
+
+The D-pad and face button prompts use the [Cartwheel control icons](games/prompt.h). South starts or retries, East returns from results, and Start pauses. On a keyboard use the arrows, Space, X and Enter.
+
+## The first six originals
 
 Select a game below for its illustrated **how-to-play guide**. All six run at 1920 × 1080.
 
@@ -135,6 +140,31 @@ Each original uses an 800 × 450 coordinate system and rasterizes the world, int
 scripts/test.sh
 ```
 
-The [workflow](.github/workflows/carts.yml) builds every cart and uploads all ten binaries. Rule tests exercise win conditions and save calls with a stub host. Node drives the packed games through GLES, checks their manifests and audio, captures the title and three gameplay frames per mode and checks player two in Comet Court. Chromium runs separate WebGL2 startup and input checks. The four lobby modes run 12 simulated CPU matches per difficulty each (192 matches) plus packed four-pad tests for joining, reconnecting, CPU substitution and restarting. The flight, dive and garden scripts play through Sunskip, Brine & Brass and Mothlight via the Node host and check saved scores and unlocks. On CI, the three long score replays skip fragment shading with GLES rasterizer discard. The separate screenshot and browser tests render full frames. The dive test replays the directional and sonar inputs from a native waypoint pilot against the packed cartridge.
+The [workflow](.github/workflows/carts.yml) builds every cart and uploads all 16 binaries. Rule tests exercise win conditions and save calls with a stub host. Node drives the packed games through GLES, checks their manifests and audio, captures the title and three gameplay frames per mode and checks player two in Comet Court. Chromium runs separate WebGL2 startup and input checks. The four lobby modes run 12 simulated CPU matches per difficulty each (192 matches) plus packed four-pad tests for joining, reconnecting, CPU substitution and restarting. The flight, dive and garden scripts play through Sunskip, Brine & Brass and Mothlight via the Node host and check saved scores and unlocks. On CI, the three long score replays skip fragment shading with GLES rasterizer discard. The separate screenshot and browser tests render full frames. The dive test replays the directional and sonar inputs from a native waypoint pilot against the packed cartridge.
+
+### Replaying the 3D games in Romdev
+
+Use the SDK for compilation and [Romdev](https://github.com/monteslu/romdev) for inputs, captures, GPU timing and WAV recording. Run the review script on the same host as the Romdev HTTP service so both can read the cartridge and capture paths. `ROMDEV_URL` defaults to `http://127.0.0.1:7331`.
+
+```sh
+games="hydro neon wildwood crystal starbreaker ironworks"
+scripts/expedition.sh $games
+scripts/build.sh $games
+CW_GAME_PROFILE=1 node scripts/review.mjs $games
+CW_GAME_DEEP=1 node scripts/review.mjs $games
+```
+
+The simulation tests exercise failures, restarts and wins on all four tiers. They also generate frame-by-frame Arcade inputs in `.work/`. The deep run sends those inputs through Romdev, captures later stages, the result and a retry in `out/gate/`. Inspect the result frames for medals and the retry frames for a reset HUD.
+
+To refresh the six 3D artwork sets after both reviews, run the following. The art build uses the game's own camera and typography for the launcher. The last command restores the playable build with all eight images embedded.
+
+```sh
+CAPTURE_ART=1 scripts/build.sh $games
+CW_GAME_ART=1 node scripts/review.mjs $games
+python3 scripts/art.py --3d
+scripts/build.sh $games
+```
+
+### Earlier games and music
 
 The illustrated 1024 × 1536 covers are checked in as individual JPEG assets. After testing, `python3 scripts/art.py` uses Pillow to package the captured frames and draw the originals’ artwork. To regenerate the original synthesized tracks and effects, use `python3 scripts/audio.py` with NumPy and FFmpeg installed. Rebuild to include updated assets.

@@ -1,0 +1,59 @@
+#version 300 es
+precision highp float;
+uniform vec3 motion;
+out vec4 finalColor;
+float hash(vec2 q){
+ vec3 a=fract(q.xyx*vec3(.1031,.103,.0973));
+ a+=dot(a,a.yzx+33.33);
+ return fract((a.x+a.y)*a.z);
+}
+float noise(vec2 p){
+ vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+}
+float clouds(vec2 p){
+ float v=0.,w=.5;
+ for(int i=0;i<5;i++){ v+=w*noise(p);p=mat2(1.62,-1.31,1.31,1.62)*p+15.;w*=.52; }
+ return v;
+}
+void main(){
+ vec2 p=(gl_FragCoord.xy-vec2(960,540))/1080.+motion.xy;
+ float t=motion.z;
+ vec2 q=p*vec2(2.,4.)+vec2(t*.005,.0);
+ float f=clouds(q);
+ float h=clouds(q*2.4+f*3.);
+ float dust=exp(-4.*abs(p.y+p.x*.42+.23-.44*f));
+ vec3 col=vec3(.013,.016,.064)+dust*mix(vec3(.12,.05,.36),vec3(.95,.15,.36),h)*f;
+ col+=vec3(.08,.49,.7)*pow(h,3.)*(1.-smoothstep(.0,.6,abs(p.x-.53)));
+ col+=vec3(.74,.49,.48)*pow(h,4.)*dust;
+ for(int i=0;i<3;i++){
+   vec2 s=p*(i==0?210.:i==1?89.:35.);
+   float id=hash(floor(s));
+   vec2 d=fract(s)-.18-.64*vec2(hash(floor(s)+55.),hash(floor(s)+7.));
+   float r=dot(d,d);
+   if(id>.91) col+=mix(vec3(.28,.59,.96),vec3(1,.91,.64),fract(id*722.))*(.7+.3*sin(t+id*340.))*exp(-r*float(105+i*39));
+ }
+ vec2 sun=p-vec2(.38,.25);
+ col+=vec3(1.,.54,.23)*(.025/(length(sun)+.003)+.23*exp(-abs(sun.y)*380.-abs(sun.x)*6.));
+ // Elliptical orbit tilted against the planet's circulation bands.
+ vec2 c=p-vec2(-.535,.25);
+ float disk=length(c);
+ vec2 k=mat2(.94,-.342,.342,.94)*c;
+ vec2 ring=k*vec2(1.,5.);
+ float r=length(ring);
+ if(disk<.305){
+   vec3 n=vec3(k/.305,sqrt(max(.0,1.-dot(k,k)/(.305*.305))));
+   vec3 light=normalize(vec3(.92,-.37,-.16));
+   float day=max(dot(n,light),0.);
+   float v=n.y+clouds(n.xy*4.+t*.009)*.058;
+   float b=.72*noise(vec2(v*17.,1.))+.28*noise(vec2(v*99.,1.));
+   vec3 planet=mix(vec3(.31,.09,.13),vec3(1.32,.76,.41),b);
+   col=planet*(day+.035)+vec3(.038,.025,.093)+vec3(.98,.35,.18)*pow(1.-n.z,3.)*(day+.15);
+ }
+ col+=vec3(.95,.45,.21)*exp(-125.*abs(disk-.305))*max(.0,.38+c.x*2.);
+ if(r>.345 && r<.66 && (k.y<0.||disk>.305)){
+    float a=(.32+.67*noise(vec2(r*133.,.5)))*smoothstep(.345,.39,r)*(1.-smoothstep(.55,.66,r))*smoothstep(.002,.009,abs(r-.492));
+    col=mix(col,vec3(1.,.7,.52)*(.86+.22*noise(vec2(r*420.,1.))),a*(.71+k.x*.29));
+ }
+ finalColor=vec4(col,1.);
+}

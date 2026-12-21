@@ -1,8 +1,10 @@
 # Provenance
 
-The six originals, port changes, audio generator, new music, launcher designs and tools are under the [MIT license](LICENSE). Each port retains its upstream license and author. Every `ports/*/UPSTREAM` records the source URL and commit. Only files needed for these builds are vendored.
+The twelve originals, port changes, audio generator, new music, launcher designs and tools are under the [MIT license](LICENSE). Each port retains its upstream license and author. Every `ports/*/UPSTREAM` records the source URL and commit. Only files needed for these builds are vendored.
 
-The six original cover illustrations were generated with OpenAI image generation. The gameplay screenshots and title screens are frame captures from the cartridges.
+The first six cover illustrations were generated with OpenAI image generation. The gameplay screenshots and title screens are frame captures from the cartridges.
+
+The new 3D covers, icons and backgrounds use in-game rendering captured in Romdev. The [button prompts](games/prompt.h) adapt the geometry of [Cartwheel Engine](https://github.com/monteslu/cartwheel-engine/blob/123d8072994367ba98704cf7228709f5ea8b6727/src/ui/prompt.c) to raylib. Both projects share the [MIT license](LICENSE) and copyright holder. The music and sound effects are synthesized from [scores](scripts/audio.py) and [one-shot instruments](games/foley.h).
 
 ## What the Road Brings
 

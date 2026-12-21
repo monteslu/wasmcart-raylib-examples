@@ -1,0 +1,417 @@
+#define SHOWCASE 6
+#define NAME "IRONWORKS"
+#define RULE "Destroy every blue reactor before you run out of shells."
+#define TIP "Magnet widens the blast. Hit orange cores to start a chain reaction."
+#define MOVE "Aim"
+#define PRIMARY "Fire"
+#define SECONDARY "Magnet"
+#define PROMPT "Arm"
+#define STYLE 2
+#include "arcade.h"
+#define P(x, y, z) ((Vector3){x, y, z})
+#define add Vector3Add
+#define sub Vector3Subtract
+#define mul Vector3Scale
+typedef struct {
+    Vector3 p, v;
+    int kind; // zero means removed, 1 casing, 2 reactor, 3 powder
+    int column;
+} Slab;
+typedef struct {
+    Vector3 p, v;
+    int life;
+    float size;
+} Cinder;
+static Slab slabs[96];
+static Cinder bits[360];
+static Vector3 aim, shell, dir, blast;
+static int blockCount, stage, rounds, reactors, flight, heat, magnet, rest, settle, delay;
+static unsigned seed;
+static float rng(void) {
+    seed = seed * 1664525u + 1013904223u;
+    return (seed >> 8) / 16777216.f;
+}
+static void buildStacks(void) {
+    aim = P(0, 3.4f, .45f);
+    blockCount = reactors = delay = settle = flight = heat = magnet = rest = 0;
+    rounds = (difficulty == EASY ? 11 : difficulty == ARCADE ? 8 : 6) + stage;
+    // Three different floorplans, seven cells high at the tallest chimney.
+    static const int height[3][13] = {{0, 3, 4, 3, 0, 5, 6, 5, 0, 3, 4, 3, 0},
+                                      {5, 7, 6, 4, 0, 3, 2, 0, 3, 4, 5, 7, 5},
+                                      {7, 3, 0, 6, 5, 2, 7, 2, 4, 5, 0, 4, 6}};
+    for (int i = 0; i < 13; i++) {
+        int h = height[stage][i];
+        for (int j = 0; j < h; j++) {
+            int kind = 1;
+            if (stage == 0) {
+                if ((i == 6 && j == 4) || ((i == 2 || i == 10) && j == 2))
+                    kind = 2;
+                if ((i == 1 || i == 5 || i == 11) && j == 1)
+                    kind = 3;
+            } else if (stage == 1) {
+                if (((i == 1 || i == 11) && (j == 1 || j == 5)) || (i == 5 && j == 1))
+                    kind = 2;
+                if ((i == 2 || i == 10) && j == 2)
+                    kind = 3;
+            } else {
+                if ((i == 0 || i == 6 || i == 12) && (j == 0 || j == 5))
+                    kind = 2;
+                if ((i == 3 || i == 9) && j == 3)
+                    kind = 2;
+                if ((i == 1 || i == 11 || i == 6) && j == 1)
+                    kind = 3;
+            }
+            if (kind == 2)
+                reactors++;
+            slabs[blockCount++] = (Slab){P((i - 6) * 1.18f, .52f + j, 0), P(0, 0, 0), kind, i};
+        }
+    }
+}
+static void reset(void) {
+    stage = score = 0;
+    seed = 572;
+    for (int i = 0; i < 360; i++)
+        bits[i].life = 0;
+    buildStacks();
+}
+static void shower(Vector3 p, int count) {
+    static unsigned cursor;
+    for (int i = 0; i < count; i++) {
+        Cinder *b = bits + (cursor++ % 360);
+        b->p = p;
+        b->size = .018f + powf(rng(), 6) * .31f;
+        b->v.x = (rng() - .5f) * .44f;
+        b->v.y = rng() * .38f;
+        b->v.z = (rng() - .36f) * .49f;
+        b->life = 36 + 45 * rng();
+    }
+}
+static void smash(int n) {
+    Slab *s = slabs + n;
+    int kind = s->kind;
+    s->kind = 0;
+    score += kind == 2 ? 700 : kind == 3 ? 300 : 40;
+    if (kind == 2) {
+        reactors--;
+        ping(9);
+    }
+    shower(s->p, kind == 1 ? 22 : 60);
+    if (kind == 3)
+        for (int j = 0; j < blockCount; j++)
+            if (slabs[j].kind && Vector3Distance(s->p, slabs[j].p) < 2.54f)
+                smash(j);
+}
+static void detonate(void) {
+    heat = 24;
+    flight = 0;
+    settle = 60;
+    blast = shell;
+    blast.z = 0;
+    float reach = magnet ? 2.45f : 1.56f;
+    for (int i = 0; i < blockCount; i++)
+        if (slabs[i].kind) {
+            Slab *s = slabs + i;
+            Vector3 d = sub(s->p, blast);
+            float r = Vector3Length(d);
+            if (r < reach)
+                smash(i);
+            else if (r < reach + 1.4f)
+                s->v.y = .13f;
+        }
+    shower(shell, 48);
+    ping(1);
+}
+static float conveyor(int col) {
+    float speed = difficulty == EASY ? .4f : difficulty >= EXPERT ? 1.35f : 1.f;
+    float phase = tick * .021f * speed;
+    float amp = stage == 0 ? 0 : stage == 1 ? .63f : 1.15f;
+    if (difficulty == REMIX)
+        amp += .44f;
+    // Towers in the final plant sit on three counter-moving platforms.
+    if (stage == 2) {
+        amp = difficulty == REMIX ? .58f : .54f;
+        if (col >= 3 && col <= 9)
+            phase += PI;
+    }
+    return amp * sinf(phase);
+}
+static void step(void) {
+    for (int i = 0; i < blockCount; i++) {
+        Slab *s = slabs + i;
+        s->p.x = (s->column - 6) * 1.18f + conveyor(s->column);
+    }
+    if (rest)
+        rest--;
+    if (heat)
+        heat--;
+    if (magnet)
+        magnet--;
+    aim.x = Clamp(aim.x + axis(0) * .121f, -8.9f, 8.9f);
+    aim.y = Clamp(aim.y - axis(1) * .112f, .5f, 6.6f);
+    if (!flight && rounds && reactors && down(A, KEY_SPACE)) {
+        flight = 21;
+        rounds--;
+        shell = P(aim.x * .35f, 2.4f, 12);
+        dir = mul(sub(aim, shell), 1.f / flight);
+        ping(4);
+    }
+    if (flight) {
+        if (!rest && down(B, KEY_X)) {
+            magnet = 28;
+            rest = 172;
+            ping(6);
+        }
+        shell = add(shell, dir);
+        if (!--flight)
+            detonate();
+    }
+    float floorY[13] = {0};
+    for (int i = 0; i < blockCount; i++)
+        if (slabs[i].kind) {
+            Slab *s = slabs + i;
+            float base = floorY[s->column] + .52f;
+            s->v.y -= .014f;
+            s->p.y += s->v.y;
+            if (s->p.y <= base) {
+                if (s->v.y < -.24f)
+                    shower(s->p, 5);
+                s->v.y = 0;
+                s->p.y = base;
+            }
+            floorY[s->column] = s->p.y + .48f;
+        }
+    for (int i = 0; i < 360; i++)
+        if (bits[i].life) {
+            Cinder *b = bits + i;
+            if (magnet && !flight && Vector3Distance(b->p, blast) < 4)
+                b->v = add(mul(b->v, .95f), mul(sub(blast, b->p), .055f));
+            b->p = add(b->p, b->v);
+            b->v.y -= .009f;
+            b->life--;
+            if (b->p.y < -1)
+                b->life = 0;
+        }
+    if (!reactors) {
+        if (++delay == 90) {
+            score += rounds * 250;
+            if (stage == 2)
+                finish("MILL SILENCED", true);
+            else {
+                stage++;
+                buildStacks();
+            }
+        }
+    } else if (!rounds && !flight && --settle <= 0)
+        finish("OUT OF SHELLS", false);
+}
+static Color emissive(Color c) {
+    c.a = 230;
+    return c;
+}
+static void bar(Vector3 a, Vector3 b, float r, Color c) { DrawCylinderEx(a, b, r, r, 8, c); }
+static void factory(float t) {
+    DrawCube(P(0, -1.5f, 0), 70, .2f, 42, (Color){0, 0, 0, 45});
+    DrawCube(P(0, -.58f, 0), 19, 1.2f, 2.5f, C(302a30));
+    DrawCube(P(0, -.34f, 1.26f), 15.8f, .13f, .06f, emissive(C(ff961f)));
+    // The converter bowl, a distant blast house and a cable-stayed crane.
+    Vector3 tank = P(-6, 5, -11);
+    DrawCylinderEx(add(tank, P(0, -4, 0)), tank, 1.4f, 3.1f, 17, C(835647));
+    bar(tank, add(tank, P(0, 2, 0)), 3.1f, C(3e3636));
+    bar(add(tank, P(0, 1.7f, 0)), add(tank, P(0, 1.85f, 0)), 3.18f, emissive(SUN));
+    DrawCylinderEx(add(tank, P(0, 2, 0)), add(tank, P(0, 4, 0)), 3.12f, .86f, 17, C(402832));
+    DrawCube(P(10, 3, -14), 10, 12, 4, C(29364e));
+    for (int i = 0; i < 47; i++) {
+        Vector3 pane = P(5.5f + i % 10, 8 - i / 10, -11.95f);
+        DrawCube(pane, .64f, .43f, .15f, i % 7 > 2 ? emissive(C(ffad4d)) : INK);
+    }
+    bar(P(4, -2, -7), P(4, 11, -7), .42f, C(814023));
+    DrawCube(P(.5f, 8, -7), 11, .65f, .55f, C(a7662c));
+    bar(P(-5, 8, -7), P(4, 11, -7), .041f, INK);
+    bar(P(-2, 8, -7), P(4, 11, -7), .041f, INK);
+    bar(P(-3, 8, -7), P(-3, 5, -7), .04f, INK);
+    DrawCube(P(-3, 5, -7), .5f, .61f, .46f, SUN);
+    for (int i = 0; i < 16; i++) {
+        float x = 21.f * sinf(i * 43.71f), r = .34f + 1.86f * fabsf(sinf(i * 2.3f)),
+              h = 7 + 7 * sinf(i * 1.74f);
+        Vector3 top = P(x, h, -10 - i * 1.39f);
+        DrawCylinderEx(add(top, P(0, -h - 2, 0)), top, r * 1.25f, r, 12, C(372934));
+        for (int j = 0; j < 3; j++) {
+            Vector3 v = add(top, P(0, -j * 1.6f - .14f, 0));
+            bar(v, add(v, P(0, .25f, 0)), r * 1.18f, C(152537));
+            if (i % 3 == 0)
+                bar(add(v, P(0, .28f, 0)), add(v, P(0, .39f, 0)), r * 1.1f, emissive(SUN));
+        }
+    }
+    for (int i = -1; i <= 1; i += 2) {
+        float x = i * 10;
+        for (int j = 0; j < 4; j++) {
+            float z = -3 - 5 * j;
+            DrawCube(P(x, 6, z), .67f, 21, .71f, C(754535));
+            for (int y = 0; y < 3; y++)
+                bar(P(x, y * 5, z), P(x, y * 5 + 5, z - 5), .19f, C(353244));
+            bar(P(x + 1.6f * i, 10, z), P(x + 1.6f * i, -2, z), .42f, C(322333));
+        }
+        float h = i > 0 ? 7.8f : 6.8f;
+        Vector3 lip = P(x * .93f, h, -2);
+        bar(lip, P(i * 12, h, -3), .91f, C(2c2839));
+        DrawCylinderEx(add(lip, P(0, -9, 0)), lip, .51f, .79f, 15, (Color){255, 90, 10, 106});
+        DrawCylinderEx(lip, add(lip, P(0, .92f, 0)), 1.22f, 1.6f, 14, C(462b2a));
+        bar(P(x * .91f, -.4f, 2), P(i * 5, -.8f, 14), .46f, C(3d3753));
+    }
+    for (int i = 0; i < 3; i++) {
+        float y = 10.2f + i * 1.4f;
+        bar(P(-17, y, -5), P(17, y, -5), .32f, C(31293b));
+        for (int j = -5; j < 6; j++)
+            bar(P(j * 3, y, -5), P(j * 3 + 3, y + 1.4f, -5), .12f, C(713b2d));
+    }
+    for (int i = 0; i < 183; i++) {
+        float ax = i * 18.54f;
+        float y = fmodf(t * (.014f + .006f * sinf(ax)) + i * 21.6f, 13) - 1;
+        Vector3 p = P(13 * sinf(ax) + .92f * cosf(ax + y), y, 6 * cosf(i * 3.91f));
+        bar(p, add(p, P(.012f, .08f + .07f * sinf(ax), 0)), .012f, emissive(i % 3 ? SUN : ROSE));
+    }
+}
+static void casing(Slab s, int i) {
+    Color panel[] = {C(725655), C(875342), C(534855), C(4e6876), C(593d34)};
+    Vector3 p = s.p;
+    DrawCube(p, 1.16f, .98f, 1.06f, C(171824));
+    p.z = .53f;
+    DrawCube(p, 1.08f, .90f, .13f, panel[(i * 17 + s.column * 23) % 5]);
+    if (s.kind >= 2) {
+        Color col = s.kind == 2 ? C(34efff) : C(ff4719);
+        bar(p, add(p, P(0, 0, .14f)), .405f, C(171b2d));
+        bar(p, add(p, P(0, 0, .15f)), .338f, emissive(col));
+        bar(p, add(p, P(0, 0, .16f)), .272f, C(132136));
+        DrawSphereEx(add(p, P(0, 0, .18f)), .2f, 8, 10, emissive(col));
+        for (int j = -1; j <= 1; j += 2)
+            DrawCube(add(p, P(.48f * j, 0, .09f)), .063f, .84f, .06f, emissive(col));
+    } else {
+        for (int j = -1; j <= 1; j += 2) {
+            float off = i % 3 == 0 ? .27f : .39f;
+            DrawCube(add(p, P(off * j, 0, .09f)), .1f, .91f, .09f, C(34323a));
+            for (int k = -1; k <= 1; k += 2)
+                DrawCube(add(p, P(off * j, .33f * k, .16f)), .07f, .06f, .05f, SUN);
+        }
+        if (i % 4 == 0)
+            for (int k = -1; k <= 1; k++)
+                DrawCube(add(p, P(0, .12f * k, .09f)), .39f, .055f, .05f, INK);
+        if (i % 5 == 1)
+            bar(add(p, P(-.41f, -.42f, .12f)), add(p, P(.41f, .42f, .12f)), .074f, C(b8772d));
+    }
+}
+static void cannon(void) {
+    Vector3 base = P(aim.x * .35f, 2.4f, 12);
+    Vector3 forward = Vector3Normalize(sub(aim, base)),
+            side = Vector3Normalize(Vector3CrossProduct(forward, P(0, 1, 0)));
+    Color glow = emissive(magnet ? SEA : C(ff912b));
+    bar(add(base, P(0, -1.2f, 0)), base, .96f, C(2a3041));
+    base = sub(base, mul(forward, .55f * heat / 24));
+    Color trim = C(c78336), steel = C(354554);
+    bar(base, add(base, mul(forward, 2.63f)), .47f, steel);
+    bar(base, add(base, mul(forward, 1.06f)), .49f, trim);
+    for (int i = 0; i < 6; i++) {
+        Vector3 a = add(base, mul(forward, i * .2f + 1.08f));
+        bar(a, add(a, mul(forward, .15f)), .52f, C(1d2434));
+        bar(a, add(a, mul(forward, .032f)), .54f, glow);
+    }
+    for (int i = -1; i <= 1; i += 2) {
+        Vector3 a = add(base, mul(side, i * .59f));
+        bar(a, add(a, mul(forward, 2.74f)), .163f, steel);
+        for (int j = 0; j < 3; j++) {
+            Vector3 q = add(a, mul(forward, .82f * j));
+            bar(q, add(q, mul(forward, .16f)), .198f, trim);
+            bar(q, add(q, mul(forward, .036f)), .20f, glow);
+        }
+        DrawCube(a, .38f, .68f, .55f, C(62391d));
+        DrawCube(add(a, P(0, .338f, 0)), .28f, .041f, .39f, steel);
+        bar(add(a, P(0, .19f, .28f)), add(a, P(0, .19f, .33f)), .076f, glow);
+    }
+    Vector3 dial = add(base, P(0, .37f, .25f));
+    bar(base, dial, .32f, C(121c2f));
+    bar(dial, add(dial, P(0, 0, .036f)), .28f, trim);
+    bar(dial, add(dial, P(0, 0, .042f)), .247f, emissive(C(101421)));
+    float pointer = 3.14159f * rest / 172.f;
+    bar(add(dial, P(0, 0, .05f)), add(dial, P(.185f * cosf(pointer), .185f * sinf(pointer), .05f)),
+        .015f, glow);
+    for (int j = 0; j < 9; j++) {
+        float a = PI * j / 8;
+        Vector3 v = P(cosf(a), sinf(a), 0);
+        bar(add(add(dial, P(0, 0, .055f)), mul(v, .19f)),
+            add(add(dial, P(0, 0, .055f)), mul(v, .228f)), .009f, emissive(j > 5 ? ROSE : MILK));
+    }
+    if (flight) {
+        DrawSphereEx(shell, .32f, 9, 15, glow);
+        DrawCylinderEx(shell, sub(shell, mul(dir, 3)), .24f, .016f, 10, emissive(MILK));
+    }
+}
+static void render(void) {
+    static Shader sky, metal;
+    if (!sky.id) {
+        sky = LoadShader(NULL, "fumes.fs");
+        metal = LoadShader("foundry.vs", "foundry.fs");
+    }
+    float t = mode == TITLE ? age : tick, seconds = t / 60;
+    Vector4 pulse = {blast.x, blast.y, blast.z + 1, heat * .17f};
+    SetShaderValue(sky, GetShaderLocation(sky, "clock"), &seconds, SHADER_UNIFORM_FLOAT);
+    BeginShaderMode(sky);
+    DrawRectangle(0, 0, 800, 450, WHITE);
+    EndShaderMode();
+    EndMode2D();
+    Camera3D cam = {P(0, 5, 17), P(0, 3.2f, 0), P(0, 1, 0), 44, CAMERA_PERSPECTIVE};
+    BeginMode3D(cam);
+    BeginShaderMode(metal);
+    SetShaderValue(metal, GetShaderLocation(metal, "clock"), &seconds, SHADER_UNIFORM_FLOAT);
+    SetShaderValue(metal, GetShaderLocation(metal, "blast"), &pulse, SHADER_UNIFORM_VEC4);
+    factory(t);
+    for (int i = 0; i < blockCount; i++)
+        if (slabs[i].kind)
+            casing(slabs[i], i);
+    for (int i = 0; i < 360; i++)
+        if (bits[i].life) {
+            Cinder b = bits[i];
+            if (b.size > .14f)
+                DrawCubeV(b.p, P(b.size, b.size * .6f, b.size), C(915448));
+            else
+                DrawCylinderEx(b.p, sub(b.p, mul(b.v, 2)), b.size, .001f, 4,
+                               emissive(b.life > 30 ? MILK : SUN));
+        }
+    cannon();
+    EndShaderMode();
+    EndMode3D();
+    beginLayout();
+    if (mode == TITLE)
+        return;
+    Vector2 target = GetWorldToScreenEx(aim, cam, 800, 450);
+    Color color = magnet ? SEA : MILK;
+    for (int i = 0; i < 4; i++) {
+        DrawRing(target, 18, 22, t * 2 + i * 90, t * 2 + i * 90 + 45, 9, INK);
+        DrawRing(target, 19, 21, t * 2 + i * 90, t * 2 + i * 90 + 45, 9, color);
+    }
+    DrawCircleV(target, 3, INK);
+    DrawCircleV(target, 1.8f, color);
+    if (flight) {
+        Vector3 projected = add(shell, mul(dir, flight));
+        Vector2 center = GetWorldToScreenEx(projected, cam, 800, 450);
+        float r = magnet ? 80 : 51;
+        DrawRing(center, r, r + 1, 0, 360, 66, Fade(magnet ? SEA : SUN, .76f));
+    }
+    if (magnet && !flight)
+        DrawRing(GetWorldToScreenEx(blast, cam, 800, 450), magnet * 6, magnet * 6 + 2, 0, 360, 75,
+                 SEA);
+    pill(16, 14, 170, 41, Fade(INK, .86f));
+    text(TextFormat("REACTORS   %02d", reactors), 101, 25, 18, SEA);
+    pill(617, 14, 166, 41, Fade(INK, .86f));
+    text(TextFormat("%07d", score), 700, 25, 19, MILK);
+    text(TextFormat("FURNACE   %d / 3", stage + 1), 400, 23, 19, WHITE);
+    pill(15, 387, 183, 49, Fade(INK, .87f));
+    wcGlyph(WC_SOUTH, 36, 400, 22, "");
+    text("SHELLS", 87, 393, 15, SUN);
+    for (int i = 0; i < rounds; i++)
+        DrawRectangle(29 + i * 12, 414, 8, 14, SUN);
+    pill(608, 387, 175, 49, Fade(INK, .87f));
+    wcGlyph(WC_EAST, 631, 400, 22, "");
+    text("MAGNET", 693, 393, 15, SEA);
+    DrawRectangle(621, 416, 148 * (172 - rest) / 172, 7, rest ? SUN : SEA);
+    if (delay && mode == PLAY)
+        text("MELTDOWN", 400, 87, 31, SUN);
+}
