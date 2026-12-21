@@ -8,10 +8,10 @@
 #undef main
 
 static int button, saved;
-#ifdef CIRCUIT
+#if defined(CIRCUIT) || defined(REEF)
 static int wing[4];
 #endif
-#if defined(BRINE) || defined(SUNSKIP) || defined(CIRCUIT) || defined(MOTH)
+#if defined(BRINE) || defined(SUNSKIP) || defined(CIRCUIT) || defined(MOTH) || defined(REEF)
 static int pad;
 #endif
 bool IsGamepadAvailable(int pad) { return true; }
@@ -19,12 +19,12 @@ int GetRandomValue(int min, int max) { return min + rand() % (max - min + 1); }
 bool IsKeyPressed(int key) { return false; }
 bool IsKeyDown(int key) { return false; }
 bool IsGamepadButtonPressed(int port, int key) {
-#if defined(BRINE) || defined(SUNSKIP) || defined(CIRCUIT) || defined(MOTH)
+#if defined(BRINE) || defined(SUNSKIP) || defined(CIRCUIT) || defined(MOTH) || defined(REEF)
     int flag = key == A ? 1 : key == GAMEPAD_BUTTON_RIGHT_FACE_LEFT ? 4 :
                key == GAMEPAD_BUTTON_RIGHT_FACE_UP ? 8 :
                key == GAMEPAD_BUTTON_LEFT_TRIGGER_1 ? 16 :
                key == GAMEPAD_BUTTON_RIGHT_TRIGGER_1 ? 32 : key == B ? 2 : key == U ? 256 : key == D ? 512 : key == L ? 1024 : key == R ? 2048 : 0;
-#ifdef CIRCUIT
+#if defined(CIRCUIT) || defined(REEF)
     if (port > 0 && port < 4 && (wing[port] & flag))
         return true;
 #endif
@@ -96,6 +96,7 @@ static void navigate(void) {
 #include "silk.h"
 #elif defined(REEF)
 #include "reef-upgrade.h"
+#include "ink.h"
 #elif defined(CIRCUIT)
 #include "mantis.h"
 #elif defined(COURT)
@@ -106,6 +107,7 @@ static void mechanics(void) {
     mode = PLAY;
     reset();
 #if defined(REEF)
+    checkInk();
     checkReef();
     for (int i = 0; i < 4; i++)
         party.device[i] = i;

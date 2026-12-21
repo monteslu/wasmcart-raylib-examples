@@ -29,6 +29,8 @@ static Font font;
 static Music music;
 #ifdef SHOWCASE
 #include "foley.h"
+#elif defined(REEF_GAME)
+#include "reef/sound.h"
 #elif defined(CIRCUIT_GAME)
 #include "circuit/audio.h"
 #elif defined(MOTH_GAME)
@@ -86,6 +88,10 @@ static int readNumber(const char *key) {
     return value;
 }
 static const char *scoreKey(void) {
+#ifdef REEF_GAME
+    static const char *inkKeys[]={"ink-easy","ink","ink-expert","ink-remix"};
+    if(inkTide) return inkKeys[difficulty];
+#endif
 #ifdef MOTH_GAME
     static const char *flightKeys[] = {"silk-easy", "silk", "silk-expert", "silk-remix"};
     if (nightFlight) return flightKeys[difficulty];
@@ -100,6 +106,9 @@ static const char *scoreKey(void) {
     return records[difficulty];
 }
 static int badgeFor(bool multiplayer) {
+#ifdef REEF_GAME
+    if(inkTide) return 1 << (difficulty+8);
+#endif
 #ifdef MOTH_GAME
     if (nightFlight) return 1 << (difficulty + 8);
 #endif
@@ -284,7 +293,7 @@ int main(void) {
 #endif
     short sample[6000];
     for (int i = 0; i < 12; i++) {
-#if defined(SHOWCASE) || defined(CIRCUIT_GAME) || defined(MOTH_GAME)
+#if defined(SHOWCASE) || defined(CIRCUIT_GAME) || defined(MOTH_GAME) || defined(REEF_GAME)
         makeCue(sample, i);
 #else
         for (int j = 0; j < 6000; j++) {
@@ -301,6 +310,13 @@ int main(void) {
     reset();
     while (!WindowShouldClose()) {
         if (mode == TITLE) {
+#ifdef REEF_GAME
+            if (wcAnyPress(L,KEY_LEFT)||wcAnyPress(R,KEY_RIGHT)) {
+                inkTide=!inkTide;
+                readRecords();
+                ping(4);
+            }
+#endif
 #ifdef CIRCUIT_GAME
             if (wcAnyPress(L, KEY_LEFT) || wcAnyPress(R, KEY_RIGHT)) {
                 hunt = !hunt;

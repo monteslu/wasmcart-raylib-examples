@@ -45,7 +45,7 @@ Select a game below for its illustrated **how-to-play guide**. All six run at 19
 |---|---|---|---|
 | [<img src="art/sunskip/cover.png" width="132" alt="sunskip cover">](games/sunskip/README.md) | [![Hoisting a survivor](art/sunskip/screenshot-3.png)](games/sunskip/README.md) | **[Sunskip](games/sunskip/README.md)**<br>Helicopter rescue, Slalom and split-screen Racing | 1–4 |
 | [<img src="art/court/cover.png" width="132" alt="court cover">](games/court/README.md) | [![A four-player volley](art/court/screenshot-6.png)](games/court/README.md) | **[Comet Court](games/court/README.md)**<br>Quick Strikes in Singles and team smashes in Doubles | 1–4 |
-| [<img src="art/reef/cover.png" width="132" alt="reef cover">](games/reef/README.md) | [![Chasing glowing pearls](art/reef/screenshot-3.png)](games/reef/README.md) | **[Reef Raiders](games/reef/README.md)**<br>Steal pearls, parry pulses and bank the crown | 1–4 |
+| [<img src="art/reef/cover.png" width="132" alt="reef cover">](games/reef/README.md) | [![Burst paints the lagoon gold](art/reef/screenshot-3.png)](games/reef/README.md) | **[Reef Raiders](games/reef/README.md)**<br>Paint the lagoon in Ink Tide or steal the crown in Pearl Raid | 1–4 |
 | [<img src="art/circuit/cover.png" width="132" alt="circuit cover">](games/circuit/README.md) | [![Breaking the Mantis shield](art/circuit/screenshot-5.png)](games/circuit/README.md) | **[Circuit Panic](games/circuit/README.md)**<br>Fight Mantis together or turn the rails against your rivals | 1–4 |
 | [<img src="art/brine/cover.png" width="132" alt="brine cover">](games/brine/README.md) | [![Evading the trench predator](art/brine/screenshot-2.png)](games/brine/README.md) | **[Brine & Brass](games/brine/README.md)**<br>Pilot a sub and explore flooded decks in a diving suit | 1 |
 | [<img src="art/moth/cover.png" width="132" alt="moth cover">](games/moth/README.md) | [![Looping two flowers in Night Flight](art/moth/screenshot-4.png)](games/moth/README.md) | **[Mothlight](games/moth/README.md)**<br>Weave silk around flowers in flight or solve 12 lantern gardens | 1 |
@@ -83,7 +83,9 @@ In Singles, hit the ball in the first four frames of a dash for a Quick Strike a
 
 ### Reef Raiders
 
-Bring pearls to the dock marked with your color and number. South dashes and East pulses nearby rivals to steal cargo. Dash into a pulse to parry it and recharge your own pulse immediately. Gold pearls count twice. The gold segments around your diver show your cargo. Six units weigh you down but pay a 30 gold bonus when banked together. Only banked gold counts after 60 seconds.
+**Ink Tide** opens by default. Swim to paint the lagoon and take the largest share in 30 seconds. Dash with South to paint a wide stripe. Pulse with East to shove rivals out of your patch. Aim with your last movement and press West or C to fire your [character’s special](games/reef/README.md#ink-tide).
+
+Select **Pearl Raid** with Left or Right at the title. Bring pearls to the dock marked with your color and number. South dashes and East pulses nearby rivals to steal cargo. Dash into a pulse to parry it and recharge your own pulse immediately. Gold pearls count twice. The gold segments around your diver show your cargo. Six units weigh you down but pay a 30 gold bonus when banked together. Only banked gold counts after 60 seconds.
 
 Watch for the roaming crown six seconds into the match. Carry it back to your own dock for 50 gold, even with empty hands. A pulse steals the crown before ordinary pearls. Expert divers chase the carrier. Remix brings the crown back sooner and raises its value to 80 gold.
 
@@ -172,7 +174,7 @@ Each original uses an 800 × 450 coordinate system and rasterizes the world, int
 scripts/test.sh
 ```
 
-The [workflow](.github/workflows/carts.yml) builds every cart and uploads all 16 binaries. Rule tests exercise win conditions and save calls with a stub host. Node drives the packed games through GLES, checks their manifests and audio, captures title and gameplay frames and checks player two in Comet Court. Chromium runs separate WebGL2 startup and input checks. The four games with lobbies run 12 simulated CPU matches per difficulty each (192 matches) plus packed four-pad tests for joining, reconnecting, CPU substitution and restarting. The flight, dive and garden scripts play through Sunskip, Brine & Brass and Mothlight via the Node host and check saved scores and unlocks. The Mantis tests replay both a solo victory and a four-controller victory and check the saved scores. On CI, long score replays skip fragment shading with GLES rasterizer discard. The separate screenshot and browser tests render full frames. The dive test replays the directional and sonar inputs from a native waypoint pilot against the packed cartridge.
+The [workflow](.github/workflows/carts.yml) builds every cart and uploads all 16 binaries. Rule tests exercise win conditions and save calls with a stub host. Node drives the packed games through GLES, checks their manifests and audio, captures title and gameplay frames and checks player two in Comet Court. Chromium runs separate WebGL2 startup and input checks. The four games with lobbies run 12 simulated CPU matches per difficulty across five modes (240 matches total) plus packed four-pad tests for joining, reconnecting, CPU substitution and restarting. The flight, dive and garden scripts play through Sunskip, Brine & Brass and Mothlight via the Node host and check saved scores and unlocks. Mantis and Ink Tide tests replay solo and four-controller victories and check the saved scores. On CI, long score replays skip fragment shading with GLES rasterizer discard. The separate screenshot and browser tests render full frames. The dive test replays the directional and sonar inputs from a native waypoint pilot against the packed cartridge.
 
 ### Replaying the 3D games in Romdev
 
@@ -222,19 +224,19 @@ scripts/build.sh $games
 
 ### Earlier games and music
 
-Sunskip and Brine & Brass use winning mission replays for their artwork. Comet Court, Mothlight, Reef Raiders and Circuit Panic use [staged scenes](games/print.c) built from their own characters, lighting and scenery. To recreate their portraits, icons, backgrounds and titles with Romdev and Pillow, run the commands below. The first run captures actual gameplay for the gallery, including Racing and Doubles against CPU players. The deep runs capture the rescue missions, a solo Mantis victory, Night Flight and all twelve lantern gardens. The art run creates the launcher images.
+Sunskip and Brine & Brass use winning mission replays for their artwork. Comet Court, Mothlight, Reef Raiders and Circuit Panic use [staged scenes](games/print.c) built from their own characters, lighting and scenery. To recreate their portraits, icons, backgrounds and titles with Romdev and Pillow, run the commands below. The first run captures actual gameplay for the gallery, including Racing and Doubles against CPU players. The deep runs capture the rescue missions, a solo Mantis victory, Ink Tide, Night Flight and all twelve lantern gardens. The art run creates the launcher images.
 
 ```sh
 classic="brine court sunskip moth reef circuit"
 scripts/rules.sh
 scripts/build.sh $classic
 node scripts/review.mjs $classic
-CW_GAME_DEEP=1 node scripts/review.mjs brine sunskip circuit moth
+CW_GAME_DEEP=1 node scripts/review.mjs brine sunskip circuit moth reef
 CW_GAME_DEEP=1 CW_JOB=gardens node scripts/review.mjs moth
 CW_GAME_VIDEO=1 node scripts/review.mjs court circuit moth reef
 # Optional full mission recordings with sound
 CW_GAME_VIDEO=full node scripts/review.mjs brine sunskip
-CW_GAME_VIDEO=full CW_GAME_DEEP=1 node scripts/review.mjs circuit moth
+CW_GAME_VIDEO=full CW_GAME_DEEP=1 node scripts/review.mjs circuit moth reef
 CAPTURE_ART=1 scripts/build.sh $classic
 CW_GAME_ART=1 node scripts/review.mjs $classic
 python3 scripts/art.py --classics

@@ -70,7 +70,7 @@ def classics():
         'sunskip': ([52, 829, 978], 'Ferry approach|Broken bridge|Hoisting the survivor|Race start|First gate|Fuel pickup'),
         'court': ([1, 3, 5], 'First serve|Comet return|Second volley|Team serve|In the air|Return volley'),
         'brine': ([414, 1320, 703, 1970, 3650], 'Docking at the wreck|The predator|Radio salon|Rescue pods|Turbine hall'),
-        'reef': ([1, 5, 11], 'Pearl rush|Pulse|Crown chase'),
+        'reef': ([1, 5, 11], 'First clash|Trident|Burst|Pearl rush|Pulse|Crown chase'),
         'circuit': ([6, 3, 8], 'Rail reversal|Dodge the surge|Shield pickup|Return the plasma|Break the shield|Final attack'),
         'moth': ([], 'Honeybank|Wildfire Fen|Dawn Chorus|Double loop|Amber Vale|Last pond'),
     }
@@ -83,6 +83,8 @@ def classics():
             copyfile(src / spec[key], dest / spec[key])
         prefix = 'tick' if name in ('brine', 'sunskip') else 'play'
         shots = [f'{prefix}-{frame}' for frame in frames]
+        if name == 'reef':
+            shots = ['tick-240', 'tick-689', 'tick-907'] + shots
         if name == 'moth':
             shots = ['../gardens/tick-139', '../gardens/tick-992', '../gardens/tick-2907',
                      'tick-165', 'tick-1470', 'tick-2450']

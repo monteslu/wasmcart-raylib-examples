@@ -7,17 +7,34 @@ static void arrangePrint(void) {
     mode = PLAY;
     tick = 94;
 #if STYLE == 1
+    for (int i = 0; i < 4; i++) {
+        for (int k = 0; k < 61; k++) {
+            float a = k * .073f + i * PI * .5f;
+            float distance = 34 + k * 2.71f + 7 * sinf(i * 3 + k * .31f);
+            paint(i, V(400 + cosf(a) * distance, 228 + sinf(a) * distance), 16 + .42f * k);
+        }
+    }
     crownWait = 0;
     carrier = -1;
     crown = V(400, 219);
     for (int i = 0; i < 4; i++) {
         divers[i].origin = divers[i].p =
-            V(400 + (i % 2 ? 1 : -1) * (i < 2 ? 34 : 32), i < 2 ? 190 : 255);
-        divers[i].cargo = 1 + i;
+            ((Vector2[]){{355, 187}, {438, 206}, {366, 270}, {440, 283}})[i];
+        divers[i].cargo = 0;
         divers[i].charge = 0;
         divers[i].stun = 0;
     }
-    divers[3].charge = 0;
+    for (int i = 0; i < 4; i++)
+        for (int k = 0; k < 4; k++) {
+            float angle = i * PI * .5f + k * .25f + 1.9f;
+            Vector2 dir = V(cosf(angle), sinf(angle));
+            spores[i * 4 + k] =
+                (Spore){.p = Vector2Add(divers[i].p, Vector2Scale(dir, 47 + 13 * sinf(k + 3 * i))),
+                        .v = Vector2Scale(dir, 3),
+                        .age = 15,
+                        .owner = i,
+                        .size = 11 + k * 2};
+        }
     gems[0] = V(411, 328);
 #elif STYLE == 3
     side[0].p = V(361, 236);

@@ -7,14 +7,26 @@
   "screenshots": [
     {
       "path": "screenshot-1.png",
-      "label": "Pearl rush"
+      "label": "First clash"
     },
     {
       "path": "screenshot-2.png",
-      "label": "Pulse"
+      "label": "Trident"
     },
     {
       "path": "screenshot-3.png",
+      "label": "Burst"
+    },
+    {
+      "path": "screenshot-4.png",
+      "label": "Pearl rush"
+    },
+    {
+      "path": "screenshot-5.png",
+      "label": "Pulse"
+    },
+    {
+      "path": "screenshot-6.png",
       "label": "Crown chase"
     }
   ]

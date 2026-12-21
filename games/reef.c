@@ -1,7 +1,9 @@
-#define TIP "Dash through a pulse to parry it. Stolen pearls pay 15 gold."
+#include <stdbool.h>
+static bool inkTide=true;
+#define TIP inkTide ? "Paint by swimming. West or C releases your special." : "Dash through a pulse to parry it. Stolen pearls pay 15 gold."
 #define PARTY
 #define NAME "REEF RAIDERS"
-#define RULE "Bank pearls and the gold crown at your dock. Pulse to steal."
+#define RULE inkTide ? "Paint the reef. Keep the biggest share when the timer runs out." : "Bank pearls and the gold crown at your dock. Pulse to steal."
 #define MOVE "Swim"
 #define PRIMARY "Dash"
 #define SECONDARY "Pulse"
@@ -10,6 +12,7 @@
 #define REEF_GAME
 static void reefPortrait(int i, float x, float y, float t);
 static void reefLobby(float t);
+static void reefWater(float t);
 #include "arcade.h"
 
 typedef struct {
@@ -36,6 +39,7 @@ static void place(int k) {
     gems[k] = V(400 + (111 + 17 * (k % 10)) * cosf(a), 246 + (65 + 17 * (k % 6)) * sinf(a));
     respawn[k] = 0;
 }
+static void inkReset(void);
 static void reset(void) {
     score = 0;
     carrier = -1;
@@ -44,8 +48,8 @@ static void reset(void) {
     roundSeed = GetRandomValue(0, 314);
     for (int i = 0; i < 4; i++)
         divers[i] = (Diver){.p = dock(i)};
-    for (int k = 0; k < 18; k++)
-        place(k);
+    if (inkTide) inkReset();
+    else for (int k = 0; k < 18; k++) place(k);
 }
 static int haul(Diver *d) {
     return d->cargo * 10 + d->stolen * 5 + (d->cargo == 6 ? 30 : 0) +
@@ -89,7 +93,9 @@ static void steal(int i, int j) {
     d->raidTime = 47;
     spray(r->p, SUN, 16);
 }
+#include "reef/ink.h"
 static void step(void) {
+    if(inkTide){inkStep();return;}
     // Resolve movement inputs before any pulse so a last-frame dash works
     // regardless of controller number.
     Vector2 motion[4];
@@ -235,6 +241,6 @@ static void standings(void) {
     for (int i = 0; i < 4; i++) {
         int cx = 193 + 138 * i;
         text(TextFormat("P%d  %s", i + 1, human(i) ? "" : "CPU"), cx, 206, 18, wcColor(i));
-        text(TextFormat("%d GOLD", divers[i].bank), cx, 237, 20, MILK);
+        text(inkTide?TextFormat("%.2f%%",divers[i].bank*100.f/(COLS*ROWS)):TextFormat("%d GOLD", divers[i].bank), cx, 237, 20, MILK);
     }
 }

@@ -46,7 +46,7 @@ static void helmet(int x, int y, float radius, Color c) {
     DrawRing(V(x, y), radius * .79f, radius * .85f, 55, 126, 12, Fade(MILK, .7f));
 }
 static void lightInit(void) {
-#if STYLE != 2 && STYLE != 5
+#if STYLE != 2 && STYLE != 5 && !defined(REEF_GAME)
     scenery = LoadTexture("scene.jpg");
     SetTextureFilter(scenery, TEXTURE_FILTER_BILINEAR);
 #endif
@@ -153,7 +153,11 @@ static void seaFan(Vector2 p, unsigned seed, float h, float t) {
 }
 static void ocean(void) {
     float t = GetTime();
+#ifdef REEF_GAME
+    reefWater(t);
+#else
     backdrop();
+#endif
     // Light shafts break into different widths as surface ripples drift across them.
     for (int i = 1; i < 16; i++) {
         float x = reefNoise(i * 719) * 905 + 32 * sinf(t * .23f + i);

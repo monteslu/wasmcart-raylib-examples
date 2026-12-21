@@ -12,3 +12,4 @@ node test/flight.mjs
 node test/gardens.mjs
 node test/dive.mjs
 node test/missions.mjs
+node test/ink.mjs

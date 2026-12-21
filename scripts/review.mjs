@@ -45,7 +45,8 @@ for (const name of process.argv.slice(2)) {
     // Start launches without swallowing a South press on the first tick.
     const mantis = name === "circuit" && process.env.CW_GAME_DEEP && !art;
     const silk = !gardens && name === "moth" && process.env.CW_GAME_DEEP && !art;
-    const mission = gardens || silk || mantis || name === "brine" || name === "sunskip";
+    const tide = name === "reef" && process.env.CW_GAME_DEEP && !art;
+    const mission = tide || gardens || silk || mantis || name === "brine" || name === "sunskip";
     const original = [
       "brine",
       "reef",
@@ -116,14 +117,14 @@ for (const name of process.argv.slice(2)) {
       return timeline;
     }
     async function replay(first, last) {
-      const timeline = schedule(first, last, mantis ? 17 : 14);
+      const timeline = schedule(first, last, mantis || tide ? 17 : 14);
       if (silk && !first) timeline.unshift({ frame: 13, until: 14, buttons: ["west"] });
-      if (mantis && !first) timeline.unshift({frame: 14, until: 15, buttons: ["south"]});
+      if ((mantis || tide) && !first) timeline.unshift({frame: 14, until: 15, buttons: ["south"]});
       if (timeline.length)
         await call("input", {
           op: "timeline",
           timeline,
-          untilFrame: (mantis ? 18 : 15) + last,
+          untilFrame: (mantis || tide ? 18 : 15) + last,
         });
       else await call("frame", { op: "step", frames: last - first });
     }
@@ -242,6 +243,7 @@ for (const name of process.argv.slice(2)) {
         sunskip: [610, 152, 720],
         moth: [635, 156, 650],
         circuit: [718, 198, 484],
+        reef: [627, 232, 666],
       }[name] || [600, 252, 720];
       await shot("background");
       await call("frame", {
@@ -278,6 +280,11 @@ for (const name of process.argv.slice(2)) {
         await play(null, 2);
       }
       const party = ["circuit", "reef"].includes(name);
+      if (name === "reef") {
+        await play("right");
+        await shot("pearl-title");
+        await play(null, 1);
+      }
       if (name === "circuit") {
         await play("right");
         await play("up");
@@ -385,6 +392,7 @@ for (const name of process.argv.slice(2)) {
     if (process.env.CW_GAME_DEEP) {
       const samples = {
         moth: gardens ? [86,139,243,334,529,719,992,1076,1245,1452,1628,1751,2027,2250,2372,2664,2742,2907,3050,3103] : [27,83,115,137,165,207,302,445,535,652,770,978,1130,1470,1630,1980,2290,2450,2730,2980],
+        reef: [50,111,132,149,176,240,362,432,620,689,711,907,1163,1212,1394,1550,1664,1708,1755,1798],
         circuit: [85,132,203,218,252,384,451,525,669,812,979,1030,1145,1260,1310,1355,1422,1500,1601,1648],
         sunskip: [52, 163, 214, 345, 604, 829, 978, 1120, 1390, 1470, 1800],
         brine: [
@@ -447,7 +455,7 @@ for (const name of process.argv.slice(2)) {
       if (route === "yard" || route === "press") continue; // Side jobs leave the city open.
       await call("input", { op: "press", button: "south", frames: 3 });
       await shot("retry");
-      if (mantis || silk) {
+      if (mantis || tide || silk) {
         await call("input", {op:"press",button:"start",frames:2});
         await shot("pause");
       }

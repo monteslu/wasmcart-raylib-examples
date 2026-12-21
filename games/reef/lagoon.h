@@ -1,5 +1,6 @@
 #pragma once
 #include "cast.h"
+#include "ink_art.h"
 // Recessed volcanic vents, shelf fungi and branching fans at the edge of
 // the playfield. Keep landmarks asymmetrical to help with navigation.
 static void garden(float t) {
@@ -162,6 +163,7 @@ static void regal(void) {
 static void render(void) {
     float t = GetTime();
     garden(t);
+    if(inkTide){tideView(t);return;}
     treasure(t);
     for (int i = 0; i < 4; i++) {
         Diver d = divers[i];

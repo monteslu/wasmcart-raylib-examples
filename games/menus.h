@@ -54,7 +54,12 @@ static void joinScene(void) {
     marquee(NAME "  /  " MATCH_LABEL, 13, 697);
     label(MATCH_RULE, 400, 87, 735, 19, MILK);
 #else
+#ifdef REEF_GAME
+    marquee(NAME, 1, 498);
+    wcHint(400,68,22,WC_HORIZONTAL,"",inkTide?"INK TIDE":"PEARL RAID");
+#else
     marquee(NAME, 13, 697);
+#endif
     label(RULE, 400, 87, 735, 19, MILK);
 #endif
     difficultyBar(107, true);
@@ -98,6 +103,9 @@ static void joinScene(void) {
         wcHint(577, 403, 23, WC_KEY, "X", SECONDARY);
     } else
         controlBar(403);
+#ifdef REEF_GAME
+    if(inkTide)wcHint(400,370,19,WC_WEST,"","Special / C");
+#endif
 #endif
 }
 #endif
@@ -122,6 +130,25 @@ static void overlay(void) {
 #endif
     if (mode == PLAY)
         return;
+#ifdef REEF_GAME
+    if (mode == PAUSE && inkTide) {
+        DrawRectangle(0,0,800,450,Fade(INK,.67f));
+        panel(55,28,690,394,SEA);
+        text("INK TIDE",400,48,36,MILK);
+        text("Cover the most reef in 30 seconds.",400,96,21,SEA);
+        wcHint(166,153,25,WC_DPAD,"","Paint");
+        wcHint(369,153,25,WC_SOUTH,"","Dash");
+        wcHint(578,153,25,WC_EAST,"","Pulse");
+        text("Dash for a wider trail. Pulse to repaint and push rivals.",400,185,16,WHITE);
+        text("Dash into a pulse to parry it and refill your own.",400,211,16,MILK);
+        wcHint(400,262,24,WC_WEST,"","Special / C");
+        text("Aim with your last direction. The wide bar shows recharge.",400,290,16,MILK);
+        text("Arrows swim    /    Space dashes    /    X pulses",400,320,15,SUN);
+        wcHint(241,374,27,WC_SOUTH,"","Resume / Space");
+        wcHint(547,374,27,WC_EAST,"","Title / X");
+        return;
+    }
+#endif
 #ifdef CIRCUIT_GAME
     if (mode == PAUSE) {
         DrawRectangle(0, 0, 800, 450, Fade(INK, .65f));
