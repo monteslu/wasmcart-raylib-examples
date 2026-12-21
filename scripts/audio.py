@@ -1,4 +1,4 @@
-"""Render twelve loop arrangements and arcade cues with additive synthesis."""
+"""Render original loop arrangements and arcade cues with additive synthesis."""
 from pathlib import Path
 import subprocess
 import numpy as np
@@ -85,6 +85,9 @@ def classics():
 # Each phrase is eight eighth notes in the tonic's natural minor scale.
 # The final two bars of each section answer the motif in a new register.
 scores = {
+    'hydra': (39, 142, '03605243', ['0-0--4--','-620-4--','0-2-3-6-','--5-120-'], 'abyss'),
+    'palm': (43, 96, '03650245', ['-4-2-6-5','3-4--2--','02-5--4-','---2-0--'], 'keys'),
+    'breaks': (34, 164, '00620533', ['4--4---6','------20','2--3----','-064-2--'], 'breaks'),
     'hydro': (42, 125, '03642513', ['4-62-451','-4421-2-','6-45-432','-120-41-'], 'surf'),
     'neon': (38, 111, '05230625', ['0--42--1','-6--4-21','4--6-5-4','32-12---'], 'analog'),
     'wildwood': (45, 94, '25362103', ['2-4-5--4','-2-1-04-','6-54-2--','14--21--'], 'wood'),
@@ -99,7 +102,7 @@ def score_game(name):
     step = round(rate*30/bpm)
     mix = np.zeros(32*8*step)
     echo = np.zeros_like(mix)
-    scale = (0, 2, 3, 5, 7, 8, 10)
+    scale = (0, 2, 4, 5, 7, 9, 11) if style=='keys' else (0, 2, 3, 5, 7, 8, 10)
     rand = np.random.default_rng(root)
     def key(degree):
         return root+scale[degree % 7]+12*(degree//7)
@@ -113,6 +116,15 @@ def score_game(name):
         bus = mix
         if voice == 'bass':
             note = np.sin(phase)+.26*np.sin(2*phase)+.14*np.sin(3*phase)*np.exp(-t*6)
+        elif voice == 'rhodes':
+            attack, release = .004, .083
+            note = np.sin(phase+.63*np.sin(2*phase)*np.exp(-9*t))
+            note += .17*np.sin(4.02*phase)*np.exp(-11*t)
+            note *= np.exp(-4*t)
+        elif voice == 'reese':
+            attack = .035
+            note = np.tanh(1.6*(np.sin(phase)+np.sin(phase*.985)))
+            note += .28*np.sin(phase*2+.65*np.sin(t*27))
         elif voice == 'wash':
             attack, release = .36, .85
             note = (np.sin(phase)+np.sin(phase*1.003)+np.sin(phase*.998))/3
@@ -147,6 +159,54 @@ def score_game(name):
         chord = int(chords[bar%8])
         section = bar//8
         chord += -7 if chord > 4 else 0
+        if style == 'abyss':
+            # Dark counterpoint to the 71 BPM exploration theme. The bass
+            # follows the chamber progression at double time.
+            for k in (0,2,4):
+                event(base+.08*k,9,chord+k+7,.067,'wash')
+            for k in (0,3,6):
+                event(base+k,1.6,0,.26,'kick')
+                event(base+k,1.3,chord,.14,'reese')
+                event(base+k+1,.65,chord+4,.095,'bass')
+            for k in (2,4.5,7.5):
+                event(base+k,.75,0,.128,'brush')
+            if section!=2:
+                for k,c in enumerate(phrases[bar%4]):
+                    if c!='-': event(base+k,1.87,int(c)+14,.09,'glass')
+            continue
+        if style == 'keys':
+            # Offbeat electric-piano sevenths over syncopated bass and rim taps.
+            for k in (1, 3.33, 5, 7.12):
+                for j in (0,2,4,6):
+                    event(base+k+.016*j,1.45,chord+j+7,.085,'rhodes')
+            for k,deg in ((0,0),(2.5,4),(4,7),(6.5,4)):
+                event(base+k,1.65,chord+deg,.17,'bass')
+            for k in (0,3,5.5):
+                event(base+k,1.3,0,.21,'kick')
+                event(base+k+1.45,1,0,.1,'brush')
+            for k in range(8):
+                event(base+k+.13*(k%2),.4,0,.035,'hat')
+            if section!=2:
+                for k,c in enumerate(phrases[bar%4]):
+                    if c!='-': event(base+k+.12*(k%2),2,int(c)+14,.11,'wood')
+            continue
+        if style == 'breaks':
+            # A two-bar broken beat with ghost snares, bass drops and half-time bridges.
+            for k in ([0,5] if section==2 else [0,1.5,5] if bar%2 else [0,3.5,5.5]):
+                event(base+k,1.3,0,.28,'kick')
+            for k in ([4] if section==2 else [2,6]):
+                event(base+k,1,0,.21,'snare')
+                event(base+k-.5,.45,0,.052,'snare')
+            for k in range(16):
+                event(base+k*.5,.42,0,.028 if k%2 else .054,'hat')
+            if bar%8!=7:
+                event(base,3.5,chord,.16,'reese')
+                event(base+4.5,2.5,chord+(7 if bar%2 else 2),.14,'reese')
+            for k in (0,2,4):
+                event(base,8,chord+k+7,.052,'wash')
+            for k,c in enumerate(phrases[bar%4]):
+                if c!='-': event(base+k,1.65,int(c)+14,.11,'steel')
+            continue
         for k in (0,2,4,8 if quiet else 6):
             event(base+k*.017,10,chord+k+7,.058,'wash')
         pattern = [0,5] if quiet else [0,3,4.5,6] if style in ('steel','surf') else [0,1.5,3,4,6,7]
@@ -168,7 +228,9 @@ def score_game(name):
             for j,k in enumerate((4,2,0,2)):
                 event(base+2*j+.5,1.6,chord+14+k,.044,style)
     mix += echo + .26*np.roll(echo,3*step)+.12*np.roll(echo,5*step)
-    export('games/'+name+'/theme.ogg', mix)
+    path = 'games/neon/'+name+'.ogg' if name in ('breaks','palm') else 'games/'+name+'/theme.ogg'
+    if name == "hydra": path = "games/crystal/hydra.ogg"
+    export(path, mix)
 
 
 if __name__ == '__main__':

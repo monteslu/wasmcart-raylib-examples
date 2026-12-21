@@ -211,6 +211,57 @@ static void tuft(Vector3 v, float radius, Color color, unsigned seed, int densit
         DrawTriangle3D(root, tip, right, wind(color));
     }
 }
+// The crossing, the festival clearing, the autumn shrine, the lantern pass.
+static void landmarks(float t) {
+    const float gates[] = {34, 173, 314, 449};
+    for (int i = 0; i < 4; i++) {
+        float d = gates[i];
+        if (d < s - 3 || d > s + 51)
+            continue;
+        float x = bend(d);
+        Color wood = Fade(i == 2 ? C(d54929) : C(762d37), .90f);
+        Color gold = Fade(SUN, .54f);
+        for (int j = -1; j <= 1; j += 2) {
+            Vector3 foot = P(x + j * 5.55f, 0, -d);
+            Vector3 high = P(x + j * 5.26f, 6.5f, -d);
+            rod(foot, high, .43f, .32f, 8, wood);
+            rod(foot, Vector3Lerp(foot, high, .24f), .59f, .44f, 7, C(364256));
+            for (int b = 0; b < 3; b++) {
+                float u = .23f + b * .31f;
+                rod(Vector3Lerp(foot, high, u), Vector3Lerp(foot, high, u + .022f), .49f - .04f * b,
+                    .49f - .04f * b, 9, gold);
+            }
+            if (i == 2 || i == 0) {
+                Vector3 v = P(x + j * 6.98f, 6.65f, -d);
+                rod(v, P(x, 6.1f, -d), .35f, .32f, 7, wood);
+                rod(Vector3Add(v, P(j * .36f, .54f, 0)), P(x, 6.41f, -d), .24f, .28f, 7, C(24304a));
+            }
+        }
+        Vector3 prev = P(x - 5.6f, 5.6f, -d);
+        for (int b = 1; b <= 18; b++) {
+            float q = b / 18.f;
+            Vector3 v =
+                P(x - 5.6f + 11.2f * q, 5.66f - .83f * sinf(q * PI), -d + .17f * sinf(q * 5 + t));
+            rod(prev, v, .053f, .043f, 4, C(804534));
+            prev = v;
+            if ((b + i) % 3 == 0) {
+                Vector3 end =
+                    Vector3Add(v, P(.13f * sinf(b + t * 2), -.39f - rand01(81 * i + b) * .45f, 0));
+                rod(v, end, .024f, .023f, 4, SUN);
+                stone(end, .33f, i % 2 ? gold : Fade(C(ff6541), .54f));
+                rod(Vector3Add(end, P(0, .27f, 0)), Vector3Add(end, P(0, .37f, 0)), .25f, .12f, 6,
+                    C(412444));
+                rod(Vector3Add(end, P(0, -.32f, 0)),
+                    Vector3Add(end, P(.11f * sinf(t * 4 + b), -.71f, 0)), .06f, .017f, 4, ROSE);
+            } else if (i == 1 || i == 3) {
+                Vector3 tail = Vector3Add(v, P(.29f * cosf(b + t * 2), -.85f, .29f * sinf(b + t)));
+                Color c = b % 2 ? C(f28a49) : C(44bbbc);
+                DrawTriangle3D(v, tail, Vector3Add(v, P(.34f, 0, 0)), c);
+                DrawTriangle3D(v, Vector3Add(v, P(.34f, 0, 0)), tail, c);
+            }
+        }
+    }
+}
 static void forest(float time, Camera3D cam) {
     DrawPlane(P(0, -.021f, -s - 20), V(160, 140), (Color){0, 0, 0, 51});
     // Skip entire clusters outside the chase camera's horizontal cone.
@@ -226,11 +277,34 @@ static void forest(float time, Camera3D cam) {
             if (dz < -2)
                 continue;
             float edge = bend(d);
+            if ((d > 71 && d < 126 && j < 0) || (d > 227 && d < 291 && j > 0) ||
+                (d > 483 && d < 526)) {
+                // Bankside reeds and drifting paper lights replace the understory.
+                if (d < s + 37) {
+                    for (int q = 0; q < 5; q++) {
+                        float off = rand01(k + q * 131);
+                        float u = rand01(k + q + 322);
+                        Vector3 v = P(edge + j * (3.49f + off * .79f), 0, -d - u * 2);
+                        rod(v, Vector3Add(v, P(.2f * sinf(u + time), .22f + .72f * u, 0)), .066f,
+                            .009f, 4, C(7bb963));
+                    }
+                    if (rand01(k + 176) > .44f) {
+                        Vector3 v = P(edge + j * (5.1f + rand01(k + 32) * 9), .08f, -d);
+                        rod(v, Vector3Add(v, P(0, .09f, 0)), .41f, .46f, 5, C(893f33));
+                        rod(Vector3Add(v, P(0, .09f, 0)),
+                            Vector3Add(v, P(0, .52f + .09f * sinf(time + k), 0)), .21f, .26f, 6,
+                            Fade(SUN, .54f));
+                    }
+                }
+                continue;
+            }
             float x = edge + j * (5.3f + rand01(k + 1) * 7 + Clamp((d - 470) * .45f, 0, 23));
             float r = .39f + rand01(k + 2) * .78f;
             float h = 7.45f + rand01(k + 3) * 4;
             Vector3 base = P(x, -.5f, -d), top = P(x + (rand01(k + 8) - .5f) * 4, h, -d + 1);
             Color c = leaf[(int)(rand01(k + 6) * 6)];
+            if (d > 42 && d < 136)
+                c = ColorLerp(C(eb6494), C(ffe8c4), rand01(k + 13));
             float dx = x - cam.position.x;
             float lateral = fabsf(dx * facing.z + dz * facing.x);
             float ahead = dx * facing.x - dz * facing.z;
@@ -532,6 +606,19 @@ static void render(void) {
         float x = 400 + cosf(s * .036f) * 151;
         DrawCircleGradient(V(x, 93), 111, Fade(SUN, .6f * f), Fade(SUN, 0));
         DrawCircle(x, 93, 39, Fade(MILK, f));
+        for (int layer = 0; layer < 3; layer++) {
+            Vector2 prev = V(-12, 232);
+            for (int i = 0; i < 65; i++) {
+                float u = i * 13 - 13 + (s - 482) * .16f;
+                float h = 158 + layer * 20 + 17 * sinf(i * .36f + layer) +
+                          11 * cosf(i * .9f - layer * 4) + 17 * rand01(i * 21 + layer);
+                Vector2 v = V(u, h);
+                Color rock = Fade(layer == 0 ? C(e2949e) : layer == 1 ? C(9f6b91) : C(643f75), f);
+                DrawTriangle(prev, V(prev.x, 280), v, rock);
+                DrawTriangle(v, V(prev.x, 280), V(u, 280), rock);
+                prev = v;
+            }
+        }
         for (int i = 0; i < 15; i++) {
             float u = fmodf(i * 1.16f + t * .11f, 1);
             Vector2 pt = V(u * 900 - 50, 95 + 40 * sinf(i * 4.23f + t * .48f));
@@ -555,6 +642,7 @@ static void render(void) {
     Vector3 bark = P(originX, wave ? .1f + (20 - wave) * .37f : 0, originZ);
     SetShaderValue(grove, waveLoc, &bark, SHADER_UNIFORM_VEC3);
     forest(t, cam);
+    landmarks(t);
     if (s > 484)
         home(t);
     for (int i = 0; i < ROWS; i++) {

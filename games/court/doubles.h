@@ -139,36 +139,21 @@ static void doubles_step(void) {
 }
 static void doubles_render(void) {
     emitter(0, orb, power ? 1 : 0, 0, SUN);
-    skyline();
+    skyline(orb, speed, hits, delay, power, points[0], points[1], server);
     for (int i = 0; i < 2; i++) {
         text(TextFormat("%d   /   7", points[i]), 135 + 530 * i, 12, 27, wcColor(i));
         DrawRectangle(i * 400, 382, 400, 4, wcColor(i));
     }
     for (int i = 0; i < 4; i++) {
         Jumper j = team[i];
-        int x = j.p.x, y = j.p.y;
         Color c = wcColor(i);
-        DrawEllipse(x, 390, 29, 5, Fade(BLACK, .5f));
-        glow(x, y, 50, c);
-        for (int k = -1; k <= 1; k += 2) {
-            DrawEllipse(x + k * 13, y + 18, 9, 5, c);
-            DrawCircle(x + k * 23, y + (j.flash ? -13 : 3), 6, MILK);
-        }
-        helmet(x, y, 21, c);
-        pill(x - 16, y - 12, 32, 20, INK);
-        text(TextFormat("%d", i + 1), x, y - 11, 17, WHITE);
-        if (j.flash) {
-            DrawRing(V(x, y), 29, 32, 0, 360, 32, SUN);
-            glow(x, y, 37, SUN);
-        }
+        champion(i, j.p, j.v, orb, j.flash, true, c);
         int panel = 100 + 200 * ((int[]){0, 3, 1, 2})[i];
         text(TextFormat("P%d  %s", i + 1, human(i) ? "" : "CPU"), panel, 400, 15, c);
         pill(panel - 69, 425, 138 * (95 - j.cool) / 95, 6, c);
     }
-    cometTrail(tail, 30, power ? SUN : ROSE);
-    glow(orb.x, orb.y, 60, SUN);
-    DrawCircleV(orb, 15, SUN);
-    DrawCircleV(orb, 11, WHITE);
+    cometTrail(tail, 30, power ? SUN : wcColor(contact < 0 ? server : contact));
+    comet(orb, speed, 15, power);
     text(delay   ? TextFormat("P%d  SERVES", server + 1)
          : power ? "SUPER RETURN"
                  : TextFormat("RALLY   %02d", hits),

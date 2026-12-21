@@ -49,7 +49,9 @@ static unsigned pick(int n) {
     return (seed >> 8) % n;
 }
 static void garden(void) {
-    side = difficulty == EASY ? 3 + stage / 4 : difficulty == EXPERT ? 6 + stage / 6 : 4 + stage / 3;
+    side = difficulty == EASY     ? 3 + stage / 4
+           : difficulty == EXPERT ? 6 + stage / 6
+                                  : 4 + stage / 3;
     par = 0;
     root = cursor = side / 2 * side + side / 2;
     moves = hold = hints = solved = 0;
@@ -166,24 +168,110 @@ static void step(void) {
             spray(pos(i), SUN, 5);
     }
 }
+static float pollen(unsigned k) {
+    k ^= k >> 16;
+    k *= 0x7feb352du;
+    k ^= k >> 15;
+    k *= 0x846ca68bu;
+    k ^= k >> 16;
+    return (k >> 8) * (1.f / 16777216.f);
+}
+// Split petals down the central vein. One side catches the lantern light.
+static void petal(Vector2 p, float angle, float reach, float width, Color color) {
+    Vector2 dir = V(cosf(angle), sinf(angle));
+    Vector2 tip = Vector2Add(p, Vector2Scale(dir, reach));
+    Vector2 mid = Vector2Lerp(p, tip, .63f);
+    Vector2 offset = V(dir.y * width, -dir.x * width);
+    DrawTriangle(p, tip, Vector2Add(mid, offset), color);
+    DrawTriangle(p, Vector2Subtract(mid, offset), tip, ColorLerp(color, INK, .27f));
+}
+static void mothAt(Vector2 p, float t, float scale, Color accent) {
+    float wing = (.7f + .28f * cosf(14 * t + .45f * sinf(t * 7))) * scale;
+    for (int j = -1; j <= 1; j += 2) {
+        float x = p.x + j * 10 * wing;
+        DrawEllipse(x, p.y + 5 * scale, 6.9f * wing, 7 * scale, accent);
+        DrawEllipse(x, p.y + 4 * scale, 4.4f * wing, 4.2f * scale, C(f98e58));
+        Vector2 top = V(x + j * 6 * wing, p.y - 10 * scale);
+        line(p, top, 10 * wing, MILK);
+        DrawEllipse(x, p.y - 5 * scale, 9 * wing, 7.9f * scale, MILK);
+        DrawEllipse(x, p.y - 4 * scale, 5.2f * wing, 5.3f * scale, accent);
+        DrawCircle(x, p.y - 4 * scale, 3.3f * wing, INK);
+        DrawCircle(x + j * .64f, p.y - 5 * scale, 1.46f * wing, MILK);
+        Vector2 end = Vector2Add(p, V(j * 5 * scale, -14 * scale));
+        line(p, end, 1.35f * scale, SUN);
+        DrawCircleV(end, 1.47f * scale, MILK);
+    }
+    DrawEllipseV(p, 3.73f * scale, 9 * scale, C(422734));
+    DrawEllipseV(p, 2.22f * scale, 7 * scale, SUN);
+    DrawCircle(p.x, p.y - 4 * scale, 3.25f * scale, INK);
+    for (int j = -1; j <= 1; j += 2)
+        DrawCircle(p.x + j * 1.55f * scale, p.y - 5 * scale, .94f * scale, MILK);
+}
+static void duskGarden(float t) {
+    backdrop();
+    DrawCircleGradient(V(132, 126), 155, Fade(C(ffb45e), .42f), Fade(SUN, 0));
+    DrawCircleGradient(V(695, 187), 132, Fade(C(fb8068), .33f), Fade(ROSE, 0));
+    for (int i = 0; i < 165; i++) {
+        float depth = pollen(i + 344);
+        float x = pollen(i * 23) * 800 + 14 * sinf(.6f * t + i),
+              y = 451 - fmodf(pollen(i + 7) * 470 + t * (4 + depth * 11), 470);
+        float f = .53f + .42f * sinf(t * 2 + 721 * pollen(i + 985));
+        DrawCircleGradient(V(x, y), 5 + depth * 11, Fade(SUN, f * .48f), Fade(SUN, 0));
+        DrawCircle(x, y, .41f + depth * 1.43f, Fade(MILK, f));
+    }
+    for (int i = 1; i < 73; i++) {
+        float x = 11 + 197 * pollen(i * 931);
+        if (i % 2)
+            x = 800 - x;
+        float z = pollen(i + 51);
+        float y = 408 - 44 * z + 23 * sinf(i * 4.01f);
+        Vector2 p = V(x + 3 * sinf(t * .81f + i), y);
+        line(V(x - 5, 453), p, 1 + z, C(193951));
+        Color c = ColorLerp(C(f37b84), C(ffca78), pollen(i * 139));
+        for (int j = 0; j < 5; j++)
+            petal(p, j * PI * .4f + i + t * .1f, 3 + z * 6, 1.5f + z * 1.4f, c);
+        DrawCircleV(p, 1.9f, MILK);
+        if (z > .64f)
+            glow(x, y, 13, C(ffb04b));
+    }
+    for (int i = 0; i < 6; i++) {
+        float phase = t * .49f + i * 3.82f;
+        Vector2 pt = V((i % 2 ? 684 : 111) + 72 * sinf(phase),
+                       214 + 89 * cosf(phase * 1.77f + i) + 14 * sinf(t * 2 + i));
+        for (int j = 1; j < 9; j++) {
+            float a = phase - j * .057f;
+            float x = (i % 2 ? 684 : 111) + 72 * sinf(a);
+            float y = 214 + 89 * cosf(a * 1.77f + i) + 14 * sinf((t - j * .116f) * 2 + i);
+            DrawCircle(x, y, 2 - .17f * j, Fade(SUN, .73f - .073f * j));
+        }
+        glow(pt.x, pt.y, 21, SUN);
+        mothAt(pt, t + i, .32f + .19f * pollen(i), i % 3 ? SUN : ROSE);
+    }
+}
 static void render(void) {
     emitter(0, pos(cursor), size(), solved, SUN);
-    gardenSky(GetTime());
     float t = GetTime();
-    for (int i = 0; i < 120; i++) {
-        float x = (i * i * 31 + i * 137) % 800, y = (i * 73) % 450 + 6 * sinf(t + i);
-        glow(x, y, 9, SUN);
-        DrawCircle(x, y, 1.4f + sinf(i + t), MILK);
-    }
+    duskGarden(t);
     int s = size();
     for (int i = 0; i < side * side; i++) {
         Vector2 p = pos(i);
         bool active = lit[i];
-        Color color = active ? SUN : C(75929e);
+        unsigned seedling = stage * 713 + i * 431;
+        float variation = pollen(seedling);
+        Color color = active ? SUN : C(92c7cc);
+        Color tile = active ? ColorLerp(C(49283f), C(643632), variation)
+                            : ColorLerp(C(1d374e), C(134546), variation);
+        pill(p.x - s / 2, p.y - s / 2 + 4, s, s, Fade(INK, .8f));
         pill(p.x - s / 2 + 2, p.y - s / 2 + 3, s - 4, s - 4, C(10162c));
-        pill(p.x - s / 2 + 2, p.y - s / 2, s - 4, s - 5, active ? C(584149) : C(274050));
-        DrawRectangleRoundedLinesEx((Rectangle){p.x - s / 2 + 4, p.y - s / 2 + 2, s - 8, s - 9}, .31f,
-                                    5, 1, Fade(color, .47f));
+        pill(p.x - s / 2 + 2, p.y - s / 2, s - 4, s - 5, tile);
+        DrawRectangleRoundedLinesEx((Rectangle){p.x - s / 2 + 4, p.y - s / 2 + 2, s - 8, s - 9},
+                                    .31f, 5, 1, Fade(color, .47f));
+        DrawCircleGradient(p, s * .47f, Fade(active ? SUN : C(6ccbcd), .18f), Fade(INK, 0));
+        for (int j = 0; j < 18; j++) {
+            Vector2 mote = Vector2Add(p, V((pollen(seedling + 57 * j) - .5f) * s * .73f,
+                                           (pollen(seedling + 19 * j) - .5f) * s * .73f));
+            DrawCircleV(mote, .32f + .78f * pollen(seedling + j), Fade(color, .41f));
+        }
         for (int d = 0; d < 4; d++)
             if (cell[i] & (1 << d)) {
                 Vector2 end = V(p.x + dx[d] * s * .5f, p.y + dy[d] * s * .5f);
@@ -191,8 +279,12 @@ static void render(void) {
                 line(p, end, 4, color);
                 Vector2 stem = Vector2Lerp(p, end, .55f);
                 Vector2 leaf = Vector2Add(stem, V(9 * dy[d] + 5 * dx[d], -9 * dx[d] + 5 * dy[d]));
-                line(stem, leaf, 3, color);
-                DrawCircleV(leaf, 2.7f, color);
+                float angle = atan2f(leaf.y - stem.y, leaf.x - stem.x);
+                petal(stem, angle, s * .176f, 3.69f, color);
+                if (s >= 72)
+                    petal(Vector2Lerp(p, end, .68f), angle + 1.94f, s * .135f, 3.1f, color);
+                if (active)
+                    line(p, end, 1.3f, MILK);
             }
         if (active)
             for (int d = 0; d < 4; d++)
@@ -208,35 +300,30 @@ static void render(void) {
             star(p.x, p.y, 13, MILK);
         } else {
             float opening = bloomSize[i];
-            float reach = 4 + 5 * opening;
-            for (int j = 0; j < 6; j++) {
-                float a = j * PI / 3 + .45f * opening + .06f * sinf(t * 2 + i);
-                Vector2 tip = V(p.x + reach * cosf(a), p.y + reach * sinf(a));
-                Vector2 base = Vector2Lerp(p, tip, .51f);
-                DrawCircleV(tip, 3 + opening, active ? C(ff8264) : C(7498aa));
-                DrawCircleV(base, 3.3f, color);
-                DrawCircleV(tip, 1.3f, active ? MILK : C(b6d1cd));
+            int petals = 5 + (int)(variation * 4);
+            float reach = fminf(s * .26f, 10 + 9 * opening);
+            Color hue = active ? ColorLerp(C(f56271), C(ffc169), variation) : C(6198aa);
+            for (int j = 0; j < petals; j++) {
+                float a =
+                    j * 2 * PI / petals + .74f * opening + .077f * sinf(t * 2 + i) + variation * PI;
+                petal(p, a, reach, reach * .34f, hue);
+                petal(p, a + PI / petals, reach * .76f, reach * .22f, color);
+                DrawCircle(p.x + .78f * reach * cosf(a), p.y + .78f * reach * sinf(a), 1.17f,
+                           active ? MILK : C(afd3db));
             }
-            DrawCircleV(p, 4.8f, INK);
-            DrawCircleV(p, 3.3f, active ? MILK : C(577587));
+            DrawCircleV(p, 5.3f, INK);
+            DrawCircleV(p, 3.1f, active ? MILK : C(6194af));
         }
         if (reverseTile(i))
             text("CCW", p.x - s * .28f, p.y - s * .4f, 10, ROSE);
         if (i == cursor) {
             DrawRectangleRoundedLinesEx((Rectangle){p.x - s / 2 + 3, p.y - s / 2 + 1, s - 6, s - 6},
                                         .34, 6, 3, SEA);
-            float x = p.x + s * .31f, y = p.y - s * .32f;
-            for (int j = -1; j <= 1; j += 2) {
-                float flap = 6 + 2.5f * sinf(16 * t), tx = x + j * flap;
-                DrawEllipse(tx, y + 5, flap - 1, 6, SUN);
-                DrawEllipse(tx, y - 3, flap, 9, MILK);
-                DrawCircle(tx, y - 5, 3, INK);
-                DrawCircle(tx, y - 5, 1.6f, SEA);
-                line(V(x, y - 3), V(x + j * 6, y - 14), 1.6f, MILK);
-            }
-            DrawEllipse(x, y, 3, 8, SEA);
         }
     }
+    Vector2 perch = Vector2Add(pos(cursor), V(s * .29f, s * -.32f + 1.84f * sinf(t * 4)));
+    glow(perch.x, perch.y, 24, SEA);
+    mothAt(perch, t, Clamp(s / 76.f, .69f, 1.02f), SEA);
     text(TextFormat("GARDEN  %02d / 12", stage + 1), 146, 16, 20, MILK);
     text(TextFormat("%d / %d   LIT", lightCount, side * side), 400, 16, 21, SUN);
     text(TextFormat("TURNS %d   PAR %d", moves, par), 664, 16, 20, MILK);

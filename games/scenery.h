@@ -60,7 +60,7 @@ static void lightInit(void) {
     haloLoc = GetShaderLocation(optics, "halo");
     int style = STYLE;
 #ifdef SHOWCASE
-    style = 6; // no Sunskip screen-space ocean on land, skies or other water
+    style = 5 + SHOWCASE;
 #endif
     SetShaderValue(optics, GetShaderLocation(optics, "scene"), &style, SHADER_UNIFORM_INT);
     world = LoadRenderTexture(SCREEN_W, SCREEN_H);
@@ -107,21 +107,102 @@ static void backdrop(void) {
     DrawTexturePro(scenery, (Rectangle){0, 0, scenery.width, scenery.height},
                    (Rectangle){0, 0, 800, 450}, V(0, 0), 0, WHITE);
 }
+static float reefNoise(unsigned k) {
+    k ^= k >> 16;
+    k *= 0x7feb352du;
+    k ^= k >> 15;
+    k *= 0x846ca68bu;
+    k ^= k >> 16;
+    return (k >> 8) * (1.f / 16777216.f);
+}
+static void seaFan(Vector2 p, unsigned seed, float h, float t) {
+    Color hue = ColorLerp(C(38cbb2), C(88ccf5), reefNoise(seed + 17));
+    if (reefNoise(seed + 43) > .44f)
+        hue = ColorLerp(C(af509e), C(ff9956), reefNoise(seed + 57));
+    int branches = 3 + seed % 6;
+    for (int i = 0; i < branches; i++) {
+        unsigned a = seed + i * 813;
+        float bend = (i / (float)(branches - 1) - .5f) * 1.69f;
+        float len = h * (.43f + .64f * reefNoise(a + 123));
+        Vector2 prev = p;
+        for (int j = 1; j <= 5; j++) {
+            float u = j * .2f;
+            float sway = .19f * sinf(t * 1.3f + seed * .18f + u * 1.77f);
+            Vector2 end =
+                V(p.x + len * u * (bend + sway), p.y - len * u * (1 - .46f * fabsf(bend)));
+            Color c = ColorLerp(C(183451), hue, u);
+            line(prev, end, 3.2f - 1.9f * u, c);
+            if (j >= 2 && reefNoise(a + j) > .35f) {
+                Vector2 bud = Vector2Add(end, V((j % 2 ? 1 : -1) * len * .18f, -.12f * len));
+                line(end, bud, 1.27f, c);
+                DrawCircleV(bud, 1.17f, hue);
+            }
+            prev = end;
+        }
+        DrawCircleV(prev, 1.46f, hue);
+        if (i % 3 == 0) {
+            glow(prev.x, prev.y, 7, hue);
+            DrawCircleV(prev, .88f, MILK);
+        }
+    }
+}
 static void ocean(void) {
     float t = GetTime();
     backdrop();
-    for (int i = 0; i < 49; i++) {
-        float x = fmodf(893 + i * 81 - t * (6 + i % 5), 900) - 40,
-              y = 82 + i * 145 % 280 + 10 * sinf(t + i);
-        DrawCircleLines(x, y, 1 + i % 4, Fade(SEA, .38f));
+    // Light shafts break into different widths as surface ripples drift across them.
+    for (int i = 1; i < 16; i++) {
+        float x = reefNoise(i * 719) * 905 + 32 * sinf(t * .23f + i);
+        float w = 12 + reefNoise(i + 72) * 71;
+        DrawTriangleGradient(V(x, 37), V(x - 158, 390), V(x + w, 37), Fade(SEA, .12f), BLANK,
+                             Fade(MILK, .048f));
     }
-    for (int i = 0; i < 32; i++) {
-        float x = fmodf(t * (20 + i % 4) + i * 51, 900) - 60,
-              y = 102 + (i % 3) * 103 + 28 * sinf(i * 71 + t * .7f);
-        Color c = Fade(INK, .37f);
-        DrawEllipse(x, y, 9, 3, c);
-        DrawTriangle(V(x - 7, y), V(x - 15, y - 5), V(x - 15, y + 5), c);
+    for (int i = 0; i < 102; i++) {
+        unsigned id = 401 * i + 19;
+        float y = 460 - fmodf(448 * reefNoise(id) + t * (5 + 17 * reefNoise(id + 2)), 429);
+        float x = 800 * reefNoise(id + 11) + 14 * sinf(t + i + y * .08f);
+        float r = .76f + reefNoise(id + 29) * 3;
+        if (i % 3) {
+            DrawCircleLines(x, y, r, Fade(SEA, .43f));
+            DrawCircle(x - r * .43f, y - r * .51f, .27f * r, Fade(MILK, .76f));
+        } else {
+            DrawCircleGradient(V(x, y), r * 3.5f, Fade(SEA, .38f), Fade(SEA, 0));
+            DrawCircle(x, y, .5f * r, SEA);
+        }
     }
+    // Flocks pass each other at different depths. Each fish banks into its turn.
+    for (int i = 1; i < 7; i++) {
+        float dir = i % 2 ? -1 : 1;
+        float phase = t * (14 + reefNoise(137 * i) * 16) + 1361 * reefNoise(87 * i);
+        float center = 400 + dir * (fmodf(phase, 1200) - 600);
+        float y = 94 + 224 * reefNoise(149 * i) + 16 * sinf(t * .46f + i);
+        for (int k = 0; k < 5 + i; k++) {
+            unsigned id = i * 914 + k * 23;
+            float x = center + dir * (110 * reefNoise(id) - 51 + 8 * sinf(t * .68f + k));
+            float z = y + 57 * reefNoise(id + 32) + 5 * sinf(t * 1.72f + k);
+            float w = 3 + 8 * reefNoise(id + 64);
+            float wave = cosf(t * 7 + k);
+            Color c = Fade(C(0c2445), .48f);
+            DrawEllipse(x, z, w, .43f * w, c);
+            float tail = x - dir * w * 1.46f;
+            line(V(tail, z + w * (.36f + .21f * wave)), V(x - dir * w * .7f, z), w * .27f, c);
+            line(V(tail, z - w * (.36f - .21f * wave)), V(x - dir * w * .7f, z), w * .27f, c);
+            DrawEllipse(x, z - .19f * w, .78f * w, .08f * w, Fade(SEA, .48f));
+            DrawCircle(x + dir * .63f * w, z - .06f * w, .1f * w, Fade(SUN, .54f));
+        }
+    }
+    // A slow sea turtle glides behind the playfield.
+    float x = 891 - fmodf(t * 13.7f + 231, 977), y = 111 + 18 * sinf(t * .43f);
+    Color jade = Fade(C(0c4853), .65f);
+    for (int dir = -1; dir <= 1; dir += 2) {
+        Vector2 tip = V(x - 16 + 9 * sinf(t * 2), y + dir * (18 + 7 * cosf(t * 2)));
+        line(V(x - 6, y), tip, 6, jade);
+        line(V(x + 8, y), V(x + 21, y + dir * 11), 4, jade);
+    }
+    DrawEllipse(x, y, 17, 11, jade);
+    DrawEllipse(x - 18, y, 6, 4, jade);
+    for (int i = 0; i < 6; i++)
+        DrawPoly(V(x + 9 * cosf(i * 1.05f), y + 5 * sinf(i * 1.05f)), 6, 4.1f, 21, Fade(SEA, .23f));
+    DrawCircle(x - 20, y - 1, 1, SUN);
 }
 static void gardenSky(float t) {
     backdrop();

@@ -199,39 +199,19 @@ static void render(void) {
         return;
     }
     emitter(0, ball, 0, 0, SUN);
-    skyline();
+    skyline(ball, v, rally, wait, 0, side[0].points, side[1].points, last);
     for (int i = 0; i < 2; i++) {
         Runner r = side[i];
         Color c = i ? ROSE : SEA;
-        int f = i ? -1 : 1;
-        int x = r.p.x, y = r.p.y;
         DrawRectangle(i * 400, 382, 400, 5, c);
-        DrawEllipse(x, 388, 32, 5, Fade(BLACK, .5f));
-        for (int j = -1; j <= 1; j += 2) {
-            DrawEllipse(x + j * 14, y + 19 + j * 3 * sinf(tick * .35f) * r.v.x * .14f, 11, 7, c);
-            DrawCircle(x + j * 26, y + 3, 8, MILK);
-        }
-        glow(x, y, 56, c);
-        helmet(x, y, 24, c);
-        if (fabsf(r.v.x) > 6)
-            for (int j = -1; j <= 1; j++) {
-                line(V(x - r.v.x * 2, y + j * 15), V(x - r.v.x * 6, y + j * 12), 3, Fade(c, .66f));
-            }
-        pill(x - 18 + 4 * f, y - 13, 36, 23, INK);
-        for (int j = -1; j <= 1; j += 2)
-            pill(x + 6 * f + j * 8 - 2, y - 8, 5, 12, MILK);
-        if (r.cool >= 62)
-            DrawCircleLines(x, y, 35, SUN);
+        champion(i, r.p, r.v, ball, r.cool >= 62, false, c);
         pill(100 + 400 * i, 413, 200, 10, INK);
         if (r.cool < 72)
             pill(100 + 400 * i, 413, 200 * (72 - r.cool) / 72, 10, c);
-        text(TextFormat("%s     %02d", i ? (duo ? "PINK" : "CPU") : "MINT", r.points), 146 + 508 * i,
-             15, 25, c);
+        text(TextFormat("%s     %02d", i ? (duo ? "PINK" : "CPU") : "MINT", r.points),
+             146 + 508 * i, 15, 25, c);
     }
     cometTrail(trail, 18, last ? ROSE : SEA);
-    glow(ball.x, ball.y, 43, SUN);
-    DrawRing(ball, 20, 21, tick * 7, tick * 7 + 248, 28, SUN);
-    DrawCircleV(ball, 16, SUN);
-    DrawCircleV(ball, 12, MILK);
+    comet(ball, v, 16, false);
     text(wait ? "SERVE" : TextFormat("RALLY   %02d", rally), 400, 16, 21, MILK);
 }

@@ -1,143 +1,16 @@
 #define STYLE 2
 #define SHOWCASE 4
 #define NAME "CRYSTAL DEPTHS"
-#define RULE "Pulse near each gold spire. Evade the red sentries."
-#define TIP "Pulse within 5 m. Steer through three pink gems to turbocharge."
-#define MOVE "Turn"
-#define PRIMARY "Thrust"
-#define SECONDARY "Pulse"
+#define RULE "Pulse three gold pearls. Defeat the vault hydra."
+#define TIP "Hold Pulse to attack and clear shots. Dash through danger."
+#define MOVE "Sail"
+#define PRIMARY "Pulse"
+#define SECONDARY "Dash"
 #define PROMPT "Dive"
 #include "arcade.h"
 #define P(x, y, z) ((Vector3){x, y, z})
-enum { COUNT = 9 };
-static const Vector2 deposits[COUNT] = {{0, 3},  {-14, -5}, {-16, -16}, {6, -21}, {14, -9},
-                                        {20, 8}, {9, 17},   {-12, 15},  {-2, -12}};
-static Vector2 hull, velocity, source;
-static float yaw, steer;
-static int treasures, streak, turbo, boosts, buffer;
-static Vector2 stream[3];
-static int perfect, fuel, shield, grace, pulse, stun[8], harvest, flash;
-static int foeCount(void) { return difficulty == EASY ? 3 : difficulty == ARCADE ? 5 : 8; }
-static Vector2 foe(int i) {
-    int index = 1 + i % (COUNT - 1);
-    float a = i * 4.1f + tick * (.019f + .004f * (i % 3));
-    if (difficulty == REMIX && (i % 2))
-        a = -a;
-    float r = 1;
-    // Later sentries close ranks and sweep across the final approach.
-    if (index == harvest && harvest >= 3 && difficulty != EASY)
-        r = .76f + .34f * sinf(a * 1.87f);
-    return Vector2Add(deposits[index], V(5.7f * r * cosf(a), 4.2f * r * sinf(a)));
-}
-static Vector2 goal(void) { return deposits[harvest < COUNT ? harvest : COUNT - 1]; }
-static void reset(void) {
-    hull = V(0, 17);
-    velocity = source = V(0, 0);
-    yaw = steer = 0;
-    shield = difficulty == EASY ? 6 : difficulty == ARCADE ? 4 : 3;
-    fuel = (int[]){7200, 5400, 4200, 3300}[difficulty];
-    treasures = streak = turbo = boosts = buffer = 0;
-    perfect = pulse = flash = harvest = grace = score = 0;
-    for (int i = 0; i < 8; i++)
-        stun[i] = 0;
-}
-// Thread a curved path from the actual pulse position toward the next spire.
-static void scatter(void) {
-    treasures = 0;
-    Vector2 dir = Vector2Subtract(goal(), hull);
-    Vector2 normal = Vector2Normalize(V(-dir.y, dir.x));
-    float shape = 1.33f * sinf(harvest * 4.7f + .48f);
-    for (int i = 0; i < 3; i++) {
-        float q = .20f + .19f * i;
-        stream[i] = Vector2Add(
-            hull, Vector2Add(Vector2Scale(dir, q), Vector2Scale(normal, sinf(q * PI) * shape)));
-    }
-}
-static void step(void) {
-    if (turbo)
-        turbo--;
-    if (buffer)
-        buffer--;
-    if (pressed(B, KEY_X))
-        buffer = 9;
-    if (pulse)
-        pulse--;
-    if (flash)
-        flash--;
-    if (grace)
-        grace--;
-    steer = Lerp(steer, axis(0), .23f);
-    yaw += steer * .046f;
-    float power = down(A, KEY_SPACE) ? 1 : -axis(1) * .6f;
-    float speed = (turbo ? .294f : .205f) * power;
-    velocity =
-        Vector2Lerp(velocity, V(speed * sinf(yaw), -speed * cosf(yaw)), turbo ? .136f : .096f);
-    hull = Vector2ClampValue(Vector2Add(hull, velocity), 0, 24);
-    float range = Vector2Distance(hull, goal());
-    if (harvest && treasures != 7) {
-        for (int i = 0; i < 3; i++) {
-            if ((treasures & (1 << i)) || Vector2Distance(hull, stream[i]) > 1.75f)
-                continue;
-            treasures |= 1 << i;
-            score += 150;
-            ping(7 + i);
-            spray(V(400, 284), ROSE, 10);
-            if (treasures == 7) {
-                score += 550;
-                turbo = 58;
-                boosts++;
-                ping(11);
-            }
-        }
-    }
-    if (!pulse && buffer) {
-        buffer = 0;
-        source = hull;
-        pulse = 66;
-        ping(3);
-        if (range <= 5) {
-            streak++;
-            score += 1000 - 80 * (int)range + 125 * (streak - 1);
-            flash = 54;
-            perfect = range <= 2;
-            if (perfect) {
-                score += 500;
-                fuel += 180;
-                if (shield < 6)
-                    shield++;
-            }
-            harvest++;
-            ping(8);
-            spray(V(400, 202), SUN, 45);
-            if (harvest == COUNT) {
-                score += fuel + shield * 500;
-                finish("CAVERN RESONANCE", true);
-                return;
-            }
-            scatter();
-        }
-    }
-    for (int i = 0; i < foeCount(); i++) {
-        if (stun[i])
-            stun[i]--;
-        float dist = Vector2Distance(hull, foe(i));
-        if (pulse == 66 && dist <= 8)
-            stun[i] = 165;
-        if (!grace && !stun[i] && dist < 1.86f) {
-            streak = turbo = 0;
-            shield--;
-            grace = 96;
-            ping(0);
-            velocity = Vector2Scale(velocity, -.46f);
-            if (!shield) {
-                finish("HULL BREACHED", false);
-                return;
-            }
-        }
-    }
-    if (--fuel <= 0)
-        finish("OUT OF OXYGEN", false);
-}
+#include "crystal/logic.h"
+static bool hydraMusic(void) { return fight && !victory && remaining > 0; }
 static float fraction(unsigned k) {
     k ^= k >> 16;
     k *= 0x7feb352d;
@@ -161,7 +34,7 @@ static void gem(Vector3 a, Vector3 b, float r, Color c) {
     column(a, middle, r, shoulder, sides, c);
     column(middle, b, shoulder, 0, sides, c);
 }
-static void cavern(float t) {
+static void titleCavern(float t) {
     DrawCube(P(0, 25, 0), 125, 4, 125, Fade(C(130e30), .46f));
     Color ore[] = {C(3961ff), C(13f4da), C(d953ff), C(8bd6ff), C(8f5aff)};
     for (int i = 0; i < 55; i++) {
@@ -222,7 +95,7 @@ static Vector3 localPt(float x, float y, float z) {
 static void craft(float t) {
     float h = .47f + .052f * sinf(t * 4);
     Color brass = C(b67338), steel = C(304164);
-    float thrust = Vector2Length(velocity) * 4.87f;
+    float thrust = Clamp(Vector2Length(velocity) * 5.7f, 0, 1.3f);
     Color engine = ColorLerp(C(24c9fa), MILK, thrust * .56f);
     if (turbo) {
         engine = Fade(C(ff619c), 1);
@@ -292,201 +165,441 @@ static void craft(float t) {
         }
     }
 }
-static void pulseFx(float t) {
-    if (pulse > 31) {
-        float q = (66 - pulse) / 35.f;
-        for (int i = 0; i < 70; i++) {
-            float a = i * 2.399963f;
-            float r = .17f + q * (10.84f + fraction(i) * 1.45f);
-            float h = .12f + (1 - q) * (.18f + fraction(i + 100) * .72f);
-            Vector3 root = P(source.x + cosf(a) * r, .06f, source.y + sinf(a) * r);
-            Vector3 tip = Vector3Add(root, P(-.46f * cosf(a), h, -.46f * sinf(a)));
-            DrawCylinderEx(root, tip, .082f * (1 - q), .004f, 4, i % 4 ? SEA : MILK);
+
+static Vector3 heightAt(Vector2 p, float y) { return P(p.x, y, p.y); }
+static void link3(Vector3 a, Vector3 b, float r, float r2, Color c) {
+    DrawCylinderEx(a, b, r, r2, 7, c);
+}
+static void ball(Vector3 p, float r, Color c) { DrawSphereEx(p, r, 6, 9, c); }
+static void ridge(float t) {
+    // Generate only the visible shoreline. Low foreground cliffs preserve sightlines.
+    Color ore[] = {C(53dcff), C(50ffd2), C(da6eff), C(5addba),
+                   C(ff876a), C(857cff), C(ffbe63), C(aa70fa)};
+    for (int i = (int)floorf(hull.x / 2) - 12; i <= hull.x / 2 + 12; i++)
+        for (int j = (int)floorf(hull.y / 2) - 14; j <= hull.y / 2 + 10; j++) {
+            unsigned id = (i + 128) * 1351u + (j + 128) * 919u;
+            Vector2 v = V(2 * i + fraction(id) * .69f, 2 * j + fraction(id + 57) * .69f);
+            float d = coast(v, true);
+            if (d < .72f)
+                continue;
+            float near = 1000;
+            int k = 0;
+            for (int m = 0; m < ROOMS; m++) {
+                float r = Vector2DistanceSqr(lake[m], v);
+                if (r < near) {
+                    near = r;
+                    k = m;
+                }
+            }
+            float roof = Clamp((hull.y - v.y + 6) * .12f, .04f, 1);
+            float nearSide = Clamp((fabsf(v.x - hull.x) - 2.1f) * .36f, 0, 1);
+            float clear = Clamp((hull.y - v.y + 1.1f) * .34f, 0, 1);
+            roof *= fmaxf(nearSide, clear);
+            float w = fraction(id + 21);
+            float h = .28f + roof * (1.1f + w * 3.17f + 1.3f * sinf(.47f * v.x + .36f * v.y));
+            h = fmaxf(h, .45f);
+            Color rock = Fade(ColorLerp(C(111029), C(274164), .66f * fraction(id + 99)), .46f);
+            float r = Clamp(d + .56f, 1.4f, 2.31f);
+            Vector3 root = heightAt(v, -.48f), top = heightAt(v, h);
+            link3(root, top, r, r * (.72f + w * .26f), rock);
+            if (d < 2.64f && roof > .15f)
+                link3(root, heightAt(v, -h), r, r * (.72f + w * .26f), rock);
+            if (d > 5.4f)
+                continue;
+            Color hue = ColorLerp(ore[k], C(4775ff), fraction(id + 511) * .5f);
+            if (d < 3.5f && w < .32f && roof > .51f && (k == 1 || k == 6 || k == 0)) {
+                for (int u = -4; u <= 4; u++) {
+                    float x = v.x + u * .19f;
+                    float z = v.y + 1.22f + fraction(id + u) * .44f;
+                    column(P(x, 0, z), P(x, h + .04f, z - .5f), .14f, .12f, 5, Fade(WHITE, .24f));
+                    DrawSphereEx(P(x, .13f + .11f * sinf(t * 9 + u), z), .34f, 3, 6,
+                                 Fade(WHITE, .24f));
+                }
+            } else if (d < 4.1f && (k == 3 || w > .89f)) {
+                // The garden's trumpet fungi sprout in eccentric whorls.
+                for (int a = 0; a < 3 + id % 5; a++) {
+                    float phi = a * 2.4f + w * 7;
+                    Vector3 base = Vector3Add(top, P(.91f * cosf(phi), -.27f, .91f * sinf(phi)));
+                    float size = (.48f + .72f * fraction(id + 137 * a)) * roof;
+                    Vector3 tip =
+                        Vector3Add(base, P(.32f * cosf(phi), .32f + size, .32f * sinf(phi)));
+                    link3(base, tip, .089f, .086f, C(264852));
+                    link3(tip, Vector3Add(tip, P(0, .23f, 0)), .56f * size, .14f * size, hue);
+                    link3(tip, Vector3Add(tip, P(0, -.09f, 0)), .55f * size, .22f * size, SUN);
+                }
+            } else if (fraction(id + 19) < .47f) {
+                for (int m = 0; m < 2 + id % 4; m++) {
+                    float phi = m * 2.4f + id;
+                    float size = (.28f + fraction(id + m * 69 + 13) * .84f) * (.31f + .94f * roof);
+                    Vector3 b = Vector3Add(top, P(cosf(phi) * .74f, -.71f, .74f * sinf(phi)));
+                    gem(b,
+                        Vector3Add(b, P(size * cosf(phi), size * (1.4f + 2.2f * fraction(id + 85)),
+                                        size * sinf(phi))),
+                        size * .43f, Fade(hue, .74f));
+                }
+            }
+        }
+    for (int i = 0; i < 196; i++) {
+        float x = fraction(i * 311) * 40, z = fraction(i * 831) * 32;
+        x -= 40 * floorf((x - hull.x + 20) / 40);
+        z -= 32 * floorf((z - hull.y + 16) / 32);
+        float y = fmodf(7 * fraction(i * 49) + t * .4f, 7);
+        DrawSphereEx(P(x + .44f * sinf(t + i), y, z), .023f + .042f * fraction(i * 17), 3, 4,
+                     i % 3 ? SEA : SUN);
+    }
+}
+static void relicsOfTheFlood(float t) {
+    // Half-sunken colonnades crown the northern bank. Caps follow broken arches.
+    for (int m = 0; m < ROOMS; m++) {
+        if (Vector2Distance(lake[m], hull) > 27)
+            continue;
+        bool garden = m == 1 || m == 3;
+        int count = m == 7 ? 9 : m == 0 ? 4 : 5;
+        Vector3 last = P(0, 0, 0);
+        for (int i = 0; i < count; i++) {
+            unsigned seed = 1197 * m + 336 * i;
+            float u = i / (float)(count - 1);
+            float angle = (u - .5f) * 1.67f;
+            float r = radius[m] - .62f;
+            Vector2 x = Vector2Add(lake[m], V(r * sinf(angle), -r * cosf(angle)));
+            if (garden) {
+                for (int j = 0; j < 11; j++) {
+                    float a = j * 2.4f;
+                    float h = 1.67f + 3.29f * fraction(seed + j);
+                    Vector3 b = heightAt(x, 0);
+                    Vector3 tip =
+                        Vector3Add(b, P(1.3f * cosf(a) + .3f * sinf(t + a), h, 1.3f * sinf(a)));
+                    link3(b, tip, .23f, .04f, C(137368));
+                    link3(tip, Vector3Add(tip, P(.29f * cosf(a), .42f, .29f * sinf(a))), .18f, 0,
+                          j % 3 ? SEA : SUN);
+                }
+                continue;
+            }
+            if (m == 7 || m == 0) {
+                x.y -= 1.15f;
+            }
+            float h = 1.38f + 3.88f * fraction(seed + 11);
+            if (m == 7)
+                h += 2;
+            Vector3 top = heightAt(x, h);
+            Color c = Fade(C(41507a), .46f);
+            column(heightAt(x, 0), top, .56f, .46f, 8, c);
+            column(heightAt(x, .45f), heightAt(x, .75f), .78f, .68f, 8, c);
+            column(heightAt(x, h - .22f), top, .57f, .78f, 8, c);
+            column(top, heightAt(x, h + .16f), .72f, .71f, 8, SUN);
+            if (i && fraction(seed + 18) > .32f) {
+                link3(last, top, .29f, .32f, c);
+                Vector3 mid = Vector3Lerp(last, top, .5f);
+                Vector3 chain = Vector3Add(mid, P(.22f * sinf(t + i), -1.32f, .12f * cosf(t)));
+                link3(mid, chain, .046f, .053f, C(c1834c));
+                link3(chain, Vector3Add(chain, P(0, -.66f, 0)), .21f, .27f, C(ff9123));
+                ball(Vector3Add(chain, P(0, -.71f, 0)), .29f, SUN);
+            }
+            last = top;
+        }
+        // Schools of lantern fish swim below the layer of refraction.
+        for (int f = 0; f < 12; f++) {
+            float a = t * (.44f + m * .015f) + .031f * f + m;
+            float r = radius[m] * (.48f + .29f * fraction(f * 53 + m));
+            Vector3 fish =
+                P(lake[m].x + r * cosf(a), -.38f + .09f * sinf(f + t), lake[m].y + r * sinf(a));
+            Vector3 tip = Vector3Add(fish, P(.63f * sinf(a), 0, -.63f * cosf(a)));
+            link3(fish, tip, .138f, .014f, f % 3 ? SEA : C(ff8798));
+            link3(tip, Vector3Add(tip, P(.19f * sinf(a + t * 7), 0, -.21f * cosf(a))), .014f, .129f,
+                  SUN);
         }
     }
-    if (flash && harvest) {
-        Vector2 p = deposits[harvest - 1];
-        float q = 1 - flash / 54.f;
-        for (int i = 0; i < 65; i++) {
-            float a = i * 2.39996f;
-            float r = (3.4f + fraction(i + 77) * 3.25f) * q;
-            float h = .083f + (1 - q) * (fraction(i + 51) * 3 + q * (7 + 13 * fraction(i)));
-            Vector3 base = P(p.x + r * cosf(a), h, p.y + r * sinf(a));
-            Vector3 axis =
-                P(.37f * sinf(t * 11 + i), .57f * cosf(t * 8 + i), .47f * sinf(t * 9 + i));
-            Color c = i % 3 ? SUN : perfect ? ROSE : SEA;
-            DrawCylinderEx(base, Vector3Add(base, Vector3Scale(axis, 1 - q)), .144f * (1 - q), 0, 4,
-                           c);
-            DrawCylinderEx(base, Vector3Subtract(base, Vector3Scale(axis, .61f * (1 - q))),
-                           .144f * (1 - q), 0, 4, c);
-        }
-    }
-    if (!harvest || harvest >= COUNT)
+}
+static void doors(void) {
+    if (unlocked())
         return;
+    for (int i = 8; i < 10; i++) {
+        Vector2 v = Vector2Normalize(delta(i));
+        Vector2 m = Vector2Add(lake[routes[i][0]], Vector2Scale(v, 10.2f));
+        for (int j = -5; j <= 5; j++) {
+            Vector2 p = Vector2Add(m, V(.58f * v.y * j, -.58f * v.x * j));
+            float h = 2.82f + .4f * cosf(j);
+            gem(heightAt(p, 0), heightAt(p, h), .53f, Fade(C(ff2571), .74f));
+        }
+        for (int j = -1; j <= 1; j++) {
+            Vector2 p = Vector2Add(m, V(1.24f * v.y * j, -1.24f * v.x * j));
+            ball(heightAt(p, 3.2f), .34f, j < harvest - 1 ? SUN : INK);
+        }
+    }
+}
+static void relic(int i, float t) {
+    Vector2 p = lake[i];
+    bool live = !(treasures & (1 << i));
+    Color c = live ? (i <= 4 ? SUN : SEA) : C(24609c);
+    Vector3 base = heightAt(p, .22f);
+    column(heightAt(p, 0), base, 1.62f, 1.47f, 9, C(33273b));
+    column(base, heightAt(p, .38f), 1.33f, 1.29f, 9, c);
+    for (int a = 0; a < 7; a++) {
+        float phi = a * 2 * PI / 7;
+        Vector3 v = Vector3Add(base, P(cosf(phi), 0, sinf(phi)));
+        gem(v, Vector3Add(v, P(.59f * cosf(phi), live ? 1.29f : .31f, .59f * sinf(phi))), .23f, c);
+    }
+    if (!live)
+        return;
+    Vector3 pos = heightAt(p, 2 + .31f * sinf(t * 2));
+    if (i <= 4) {
+        ball(pos, .76f, C(ffb830));
+        ball(Vector3Add(pos, P(-.29f, .55f, .40f)), .14f, MILK);
+    } else
+        for (int j = -1; j <= 1; j += 2)
+            link3(pos, Vector3Add(pos, P(0, 1.2f * j, 0)), .84f, 0, c);
+    for (int j = 0; j < 14; j++) {
+        float a = j * 2.39996f + t;
+        ball(Vector3Add(pos, P(1.41f * cosf(a), .69f * sinf(2 * a + t), 1.41f * sinf(a))), .077f,
+             MILK);
+    }
+}
+static void hydra(float t) {
+    Vector3 heart = heightAt(lake[7], 1.34f);
+    heart.z -= 4;
+    Color black = Fade(C(351959), .74f), scale = Fade(C(8a479a), .74f);
+    ball(heart, 2.76f, black);
+    for (int i = 0; i < 17; i++) {
+        float a = i * 2.39996f;
+        Vector3 spine = Vector3Add(heart, P(cosf(a) * 2, 1.36f, sinf(a) * 1.88f));
+        gem(spine, Vector3Add(spine, P(cosf(a), 2.8f + 1.15f * sinf(i * 7 + t * .82f), sinf(a))),
+            .63f, scale);
+    }
     for (int i = 0; i < 3; i++) {
-        if (treasures & (1 << i))
+        if (!heads[i])
             continue;
-        Vector2 m = stream[i];
-        float a = t * 3 + i;
-        Vector3 center = P(m.x, .91f + .22f * sinf(a), m.y);
-        for (int k = -1; k <= 1; k += 2)
-            column(center, Vector3Add(center, P(.11f * cosf(a) * k, .61f * k, .11f * sinf(a) * k)),
-                   .34f, 0, 5, C(ff2276));
-        for (int k = 0; k < 8; k++) {
-            float angle = a + k * .785398f;
-            DrawSphereEx(Vector3Add(center, P(.47f * cosf(angle), .12f * cosf(angle + a),
-                                              .47f * sinf(angle))),
-                         .043f, 3, 4, MILK);
+        Vector2 p = headPos(i);
+        Vector3 head = heightAt(p, 2.63f + .28f * sinf(t * 4 + i));
+        Vector3 prev = heart;
+        bool ready = fight && i == exposed() && breath() >= 32 && breath() < 111;
+        Color glow = ready ? SUN : C(ff386b);
+        if (ready || (fight && i == exposed() && breath() < 32)) {
+            for (int j = 0; j < 20; j++) {
+                float a = t * 3 + j * PI * .1f;
+                ball(
+                    Vector3Add(head, P(1.78f * cosf(a), .7f + .21f * sinf(a * 2), 1.78f * sinf(a))),
+                    .087f, glow);
+            }
+        }
+        for (int j = 1; j <= 15; j++) {
+            float q = j / 15.f;
+            Vector3 v = Vector3Lerp(heart, head, q);
+            v.y += sinf(q * PI) * (i == 1 ? 3.94f : 2.58f);
+            v.x += sinf(q * PI) * ((i - 1) * 2 + .67f * sinf(t * 2 + q * PI + i));
+            link3(prev, v, .94f - .36f * q, .91f - .36f * q, j % 3 ? black : scale);
+            if (j % 2 == 0)
+                link3(v, Vector3Add(v, P((i - 1) * .47f, 1.29f, -.4f)), .32f, .02f, glow);
+            prev = v;
+        }
+        ball(head, 1.24f, ready ? SUN : scale);
+        Vector3 jaw = Vector3Add(head, P(0, -.39f, 1.08f));
+        link3(jaw, Vector3Add(jaw, P(0, .49f, 0)), 1, .83f, ready ? SUN : black);
+        ball(Vector3Add(jaw, P(0, -.13f, .61f)), .52f, glow);
+        for (int dir = -1; dir <= 1; dir += 2) {
+            Vector3 eye = Vector3Add(head, P(.66f * dir, .52f, .88f));
+            ball(eye, .298f, SUN);
+            Vector3 brow = Vector3Add(eye, P(-.22f * dir, .1f, .145f));
+            link3(brow, Vector3Add(brow, P(.78f * dir, .56f, -.23f)), .145f, .046f, black);
+            link3(Vector3Add(eye, P(0, .21f, .18f)), Vector3Add(eye, P(0, -.014f, .284f)), .089f,
+                  .058f, INK);
+            Vector3 horn = Vector3Add(head, P(.71f * dir, .7f, -.35f));
+            link3(horn, Vector3Add(horn, P(dir * .72f, 1.42f, -.74f)), .41f, .017f, SUN);
+            Vector3 tooth = Vector3Add(jaw, P(.58f * dir, .1f, .65f));
+            for (int toothNo = 0; toothNo < 3; toothNo++) {
+                Vector3 cusp = Vector3Add(jaw, P((.13f + .14f * toothNo) * dir, .079f, .91f));
+                link3(cusp, Vector3Add(cusp, P(0, -.33f, .087f)), .093f, 0, MILK);
+            }
+            for (int j = 0; j < 4; j++) {
+                Vector3 frill = Vector3Add(head, P(dir * .82f, .36f - .21f * j, .37f));
+                link3(frill, Vector3Add(frill, P(dir * (.99f - .16f * j), .46f - .26f * j, -.36f)),
+                      .21f, 0, ready ? SUN : ROSE);
+            }
+            link3(tooth, Vector3Add(tooth, P(0, -.65f, .15f)), .18f, .007f, MILK);
+        }
+        for (int k = 0; k < heads[i]; k++)
+            ball(Vector3Add(head, P((k - (heads[i] - 1) * .5f) * .39f, 1.96f, .87f)), .145f, glow);
+    }
+}
+static void hunters(float t) {
+    for (int i = 0; i < PACK; i++) {
+        Hunter a = creatures[i];
+        if (!a.life || Vector2Distance(hull, a.p) > 24)
+            continue;
+        Vector3 center = heightAt(a.p, .86f + .167f * sinf(t * 4 + i));
+        Color c = a.hit ? MILK : C(ff2758);
+        ball(center, .71f, C(6d1748));
+        if (a.kind == 2) {
+            Vector2 tail = Vector2Normalize(Vector2Subtract(a.p, hull));
+            for (int j = 1; j < 7; j++)
+                ball(Vector3Add(center,
+                                P(tail.x * .34f * j, .27f * sinf(t * 8 + j), tail.y * .34f * j)),
+                     .57f - .071f * j, j % 2 ? c : INK);
+        } else
+            for (int j = 0; j < 8; j++) {
+                float phi = j * PI / 4 + t * .84f;
+                Vector3 tip =
+                    Vector3Add(center, P(1.37f * cosf(phi), a.kind ? .95f : .47f * sinf(t * 3 + j),
+                                         1.37f * sinf(phi)));
+                link3(center, tip, .32f, .05f, c);
+                if (a.kind)
+                    ball(tip, .136f, SUN);
+            }
+        ball(Vector3Add(center, P(0, .43f, .42f)), .42f, c);
+        ball(Vector3Add(center, P(0, .61f, .68f)), .17f, MILK);
+    }
+    for (int i = 0; i < SHOTS; i++)
+        if (shots[i].ttl) {
+            Vector3 v = heightAt(shots[i].p, .5f);
+            link3(v, Vector3Subtract(v, Vector3Scale(heightAt(shots[i].v, 0), 9)), .28f, .02f,
+                  ROSE);
+            ball(v, .37f, C(ff1740));
+            ball(Vector3Add(v, P(0, .19f, .19f)), .23f, SUN);
+        }
+}
+static void fx(float t) {
+    if (pulse > 11) {
+        float q = (36 - pulse) / 25.f;
+        for (int i = 0; i < 63; i++) {
+            float a = i * 2.39996f;
+            float r = .07f + q * (range() + fraction(i) * .34f);
+            Vector3 base = P(source.x + r * cosf(a), .09f, source.y + r * sinf(a));
+            link3(base,
+                  Vector3Add(base,
+                             P(-.29f * cosf(a), .15f + (1 - q) * fraction(i + 1), -.29f * sinf(a))),
+                  .082f * (1 - q), .004f, i % 4 ? SEA : MILK);
+        }
+    }
+    if (flash) {
+        float q = 1 - flash / 38.f;
+        for (int i = 0; i < 51; i++) {
+            float a = i * 2.39996f;
+            float r = (2.4f + fraction(i + 77) * 3.25f) * q;
+            float h = .083f + (1 - q) * (fraction(i + 51) * 2 + q * (7 + 11 * fraction(i)));
+            Vector3 b = P(burst.x + r * cosf(a), h, burst.y + r * sinf(a));
+            Vector3 dir =
+                P(.37f * sinf(t * 11 + i), .57f * cosf(t * 8 + i), .47f * sinf(t * 9 + i));
+            link3(b, Vector3Add(b, Vector3Scale(dir, 1 - q)), .144f * (1 - q), 0,
+                  i % 3 ? SUN : SEA);
         }
     }
 }
-static void sonar(Vector2 target) {
-    Vector2 center = V(710, 366);
-    DrawCircleV(center, 62, Fade(INK, .79f));
-    DrawRing(center, 60, 61, 0, 360, 48, Fade(SEA, .73f));
-    DrawRing(center, 23, 24, 0, 360, 32, Fade(SEA, .38f));
-    DrawTriangle(V(710, 357), V(704, 372), V(716, 372), MILK);
-    for (int i = -4; i < foeCount(); i++) {
-        if (i < 0 && i != -4 && (!harvest || (treasures & (1 << (i + 3)))))
-            continue;
-        Vector2 delta = Vector2Subtract(i == -4 ? target : i < 0 ? stream[i + 3] : foe(i), hull);
-        float d = Vector2Length(delta);
-        if (i != -4 && d > 19)
-            continue;
-        Vector2 point = Vector2Rotate(Vector2ClampValue(Vector2Scale(delta, 3), 0, 54), -yaw);
-        point = Vector2Add(point, center);
-        if (i == -4)
-            star(point.x, point.y, 7, SUN);
-        else if (i < 0)
-            star(point.x, point.y, 4, C(ff76cf));
-        else {
-            DrawCircleV(point, 4, stun[i] ? GRAY : ROSE);
-            if (!stun[i] && d < 8)
-                DrawRing(point, 6, 7, 0, 360, 14, ROSE);
-        }
-    }
-}
+static Vector2 chart(Vector2 v) { return V(691 + v.x * 1.85f, 98 + v.y * 1.49f); }
 static void render(void) {
     static Shader basin;
-    static int loc[5];
+    static int loc[6], sailLoc;
     if (!basin.id) {
         basin = LoadShader("basin.vs", "basin.fs");
-        const char *names[] = {"eye", "beacon", "ship", "sound", "t"};
-        for (int i = 0; i < 5; i++)
-            loc[i] = GetShaderLocation(basin, names[i]);
+        sailLoc = GetShaderLocation(basin, "sail");
+        const char *uniforms[] = {"eye", "beacon", "ship", "sound", "t", "lagoon"};
+        for (int i = 0; i < 6; i++)
+            loc[i] = GetShaderLocation(basin, uniforms[i]);
     }
     float t = mode == TITLE ? GetTime() : tick / 60.f;
-    Vector3 eye = localPt(0, 4.3f, -6.4f);
-    if (mode == TITLE)
+    Vector3 look = heightAt(hull, .98f);
+    Vector3 eye = Vector3Add(look, P(0, 28, 39.598f));
+    Camera3D cam = {eye, look, P(0, 1, 0), 19.3f + .56f * sinf(PI * turbo / 12.f),
+                    CAMERA_ORTHOGRAPHIC};
+    if (mode == TITLE) {
         eye = localPt(-3.35f + .45f * sinf(t * .4f), 2.24f, -4.65f);
-    Vector2 target = goal();
-    Camera3D cam = {eye, localPt(0, 1.14f, 5.8f), P(0, 1, 0), 60, CAMERA_PERSPECTIVE};
+        cam = (Camera3D){eye, localPt(-.12f, -.19f, 3.51f), P(0, 1, 0), 60, CAMERA_PERSPECTIVE};
+    }
+    Vector2 target = lake[HYDRA];
+    if (!unlocked())
+        for (int i = 1; i <= 4; i++)
+            if (!(treasures & (1 << i)) &&
+                Vector2Distance(hull, lake[i]) < Vector2Distance(hull, target))
+                target = lake[i];
     if (mode == TITLE)
-        cam.target = localPt(-.12f, -.19f, 3.51f);
-    if (turbo)
-        cam.fovy += 6 * sinf(PI * turbo / 58.f);
+        target = V(0, -13);
     EndMode2D();
     BeginMode3D(cam);
     BeginShaderMode(basin);
-    Vector3 coords[] = {eye, P(target.x, harvest, target.y), localPt(0, .5f, 0),
-                        P(source.x, source.y, pulse > 31 ? (66 - pulse) * .34f : 0)};
+    float sail = 0;
+    SetShaderValue(basin, sailLoc, &sail, SHADER_UNIFORM_FLOAT);
+    Vector3 values[] = {eye, heightAt(target, harvest * 1.4f), localPt(0, .5f, 0),
+                        P(source.x, source.y, pulse > 11 ? (36 - pulse) * range() / 25.f : 0)};
     for (int i = 0; i < 4; i++)
-        SetShaderValue(basin, loc[i], &coords[i], SHADER_UNIFORM_VEC3);
+        SetShaderValue(basin, loc[i], &values[i], SHADER_UNIFORM_VEC3);
     SetShaderValue(basin, loc[4], &t, SHADER_UNIFORM_FLOAT);
-    cavern(t);
-    for (int i = 0; i < harvest; i++) {
-        Vector2 origin = deposits[i];
-        float grow = i == harvest - 1 ? 1 - flash / 54.f : 1;
-        for (int j = 0; j < 17; j++) {
-            float a = j * 2.39996f + t * .55f;
-            float r = 1 + fraction(i * 53 + j);
-            Vector3 anchor = P(origin.x + cosf(a) * r, .04f, origin.y + sinf(a) * r);
-            DrawSphereEx(anchor, .081f, 4, 6, SEA);
-            Vector3 rising =
-                P(origin.x + cosf(a) * r * .7f, grow * fmodf(t * 2 + fraction(i * 17 + j) * 12, 12),
-                  origin.y + sinf(a) * r * .7f);
-            DrawSphereEx(rising, .105f, 4, 6, SEA);
-        }
+    Vector3 palette[] = {P(.08f, .63f, 1), P(.01f, 1, .84f), P(.68f, .29f, 1), P(.16f, .91f, .52f),
+                         P(1, .27f, .19f), P(.32f, .53f, 1), P(1, .56f, .14f), P(.79f, .09f, .43f)};
+    Vector3 dye = P(0, 0, 0);
+    float weight = 0;
+    for (int i = 0; i < ROOMS; i++) {
+        float d = Vector2DistanceSqr(hull, lake[i]);
+        float w = 1.f / ((d + 19) * (d + 19));
+        dye = Vector3Add(dye, Vector3Scale(palette[i], w));
+        weight += w;
     }
-    for (int i = harvest; i < COUNT; i++) {
-        Vector2 p = deposits[i];
-        float scale = i == harvest ? 1 : .48f;
-        Color c = i == harvest ? SUN : Fade(C(81b3ec), .74f);
-        for (int j = 0; j < 6; j++) {
-            float a = j * 2.4f + t * .35f;
-            gem(P(p.x, 0, p.y),
-                P(p.x + scale * .93f * cosf(a), scale * (1.48f + .47f * sinf(j)),
-                  p.y + scale * .93f * sinf(a)),
-                .27f * scale, c);
-        }
-        gem(P(p.x, 0, p.y), P(p.x, scale * 3.92f, p.y), scale * .63f, c);
-        if (i == harvest) {
-            for (int j = 0; j < 12; j++) {
-                float a = t + j * PI / 6;
-                DrawSphereEx(
-                    P(p.x + cosf(a) * 1.47f, 2.51f + sinf(a * 2) * .5f, p.y + sinf(a) * 1.47f),
-                    .12f, 4, 7, MILK);
-            }
-        }
+    dye = Vector3Scale(dye, 1.f / weight);
+    SetShaderValue(basin, loc[5], &dye, SHADER_UNIFORM_VEC3);
+    if (mode == TITLE) {
+        titleCavern(t);
+        gem(P(0, 0, -12), P(0, 4, -12), .64f, SUN);
+    } else {
+        ridge(t);
+        relicsOfTheFlood(t);
+        doors();
+        for (int i = 1; i < HYDRA; i++)
+            if (Vector2Distance(hull, lake[i]) < 24)
+                relic(i, t);
+        if (unlocked() && Vector2Distance(hull, lake[7]) < 21)
+            hydra(t);
+        hunters(t);
+        fx(t);
     }
-    for (int i = 0; i < foeCount(); i++) {
-        Vector2 p = foe(i);
-        float h = .86f + sinf(i + t * 3) * .14f;
-        Color c = stun[i] ? C(698395) : C(ff193c);
-        for (int j = 0; j < 7; j++) {
-            float a = t * 3 + j * PI * 2 / 7;
-            DrawCylinderEx(P(p.x, h, p.y), P(p.x + cosf(a), h + sinf(a * 2) * .71f, p.y + sinf(a)),
-                           .29f, .014f, 5, c);
-        }
-        DrawSphereEx(P(p.x, h, p.y), .54f, 6, 9, C(4c143e));
-        DrawCylinderEx(P(p.x, h - .094f, p.y), P(p.x, h + .099f, p.y), .58f, .58f, 11, c);
-    }
-    pulseFx(t);
     DrawPlane(P(0, 0, 0), V(175, 175), Fade(BLUE, .08f));
+    // Keep the skiff visible behind near cliffs and tall relics, retaining its own depth.
+    if (mode != TITLE) {
+        EndShaderMode();
+        BeginShaderMode(basin);
+        sail = 1;
+        SetShaderValue(basin, sailLoc, &sail, SHADER_UNIFORM_FLOAT);
+    }
     craft(t);
     EndShaderMode();
     EndMode3D();
     beginLayout();
     if (hideHud())
         return;
-    sonar(target);
-    float distance = Vector2Distance(target, hull);
-    float a = atan2f(target.x - hull.x, hull.y - target.y) - yaw;
-    if (grace > 80)
-        DrawRectangle(0, 0, 800, 450, Fade(ROSE, .19f));
-    pill(16, 15, 174, 45, Fade(INK, .87f));
-    text(TextFormat("SPIRES   %d/%d", harvest, COUNT), 104, 28, 18, SUN);
+    if (grace > 60)
+        DrawRectangle(0, 0, 800, 450, Fade(ROSE, .17f));
+    pill(17, 14, 207, 74, Fade(INK, .85f));
+    text(TextFormat("PEARLS  %d/4", harvest), 118, 25, 20, SUN);
     for (int i = 0; i < shield; i++)
-        star(35 + 22 * i, 76, 9, SEA);
-    pill(620, 15, 165, 45, Fade(INK, .87f));
-    text(TextFormat("AIR   %02d:%02d", fuel / 3600, fuel / 60 % 60), 702, 28, 18,
-         fuel > 900 ? MILK : ROSE);
-    pill(326, 18, 148, 40, Fade(INK, .83f));
-    text(TextFormat("%02d m", (int)ceilf(distance)), 418, 27, 18, MILK);
-    Vector2 c = V(355, 38), f = V(sinf(a), -cosf(a));
-    DrawRing(c, 12, 14, 0, 360, 28, SEA);
-    line(c, Vector2Add(c, Vector2Scale(f, 14)), 4, SUN);
-    DrawCircleV(Vector2Add(c, Vector2Scale(f, 13)), 3.5f, SUN);
-    if (distance < 5 && !pulse) {
-        pill(322, 365, 156, 34, INK);
-        wcHint(345, 382, 24, WC_EAST, "", "Pulse");
-    } else if (pulse) {
-        pill(340, 386, 120, 9, INK);
-        pill(343, 388, 2 + (66 - pulse) * 1.69f, 5, SEA);
+        star(35 + i * 18, 67, 8, SEA);
+    pill(592, 17, 192, 123, Fade(INK, .8f));
+    for (int i = 0; i < CHANNELS; i++)
+        line(chart(lake[routes[i][0]]), chart(lake[routes[i][1]]), 3,
+             i >= 8 && !unlocked() ? ROSE : C(58788d));
+    for (int i = 0; i < ROOMS; i++) {
+        Vector2 at = chart(lake[i]);
+        DrawCircleV(at, 8, i == HYDRA ? ROSE : C(286b88));
+        if (i > 0 && i < 7 && !(treasures & (1 << i)))
+            star(at.x, at.y, 6, i <= 4 ? SUN : SEA);
     }
-    if (turbo)
-        text("GEM RUSH   +1000", 400, 78, 21, C(ff99df));
-    else if (flash)
-        text(perfect ? "PERFECT   +3s" : "SPIRE TUNED", 400, 78, 21, SUN);
-    if (streak > 1) {
-        pill(195, 19, 54, 36, Fade(INK, .8f));
-        text(TextFormat("x%d", streak), 222, 28, 18, SUN);
+    DrawCircleV(chart(hull), 4.6f, MILK);
+    if (fight) {
+        pill(275, 16, 250, 49, Fade(INK, .88f));
+        text("VAULT HYDRA", 400, 23, 17, MILK);
+        if (remaining)
+            pill(285, 46, 230.f * remaining / ((int[]){6, 9, 12, 15}[difficulty]), 10, ROSE);
     }
-    if (harvest && harvest < COUNT) {
-        pill(17, 377, 111, 59, Fade(INK, .75f));
-        for (int i = 0; i < 3; i++)
-            star(38 + i * 28, 395, 10, treasures & (1 << i) ? C(ff71be) : Fade(MILK, .37f));
+    if (message || !fight || remaining) {
+        pill(245, 388, 310, 39, Fade(INK, .84f));
+        text(message      ? caption
+             : fight      ? "PULSE THE GOLD HEAD"
+             : unlocked() ? "ENTER THE NORTH VAULT"
+                          : "PULSE THREE PEARLS",
+             400, 398, 17, SUN);
     }
-    if (harvest)
-        text(TextFormat("%06d", score), 73, 413, 16, MILK);
+    for (int j = 0; j < 2; j++) {
+        Vector2 c = V(54 + j * 66, 389);
+        DrawCircleV(c, 27, INK);
+        float q = j ? 1 - boostWait / 56.f : 1 - pulse / 36.f;
+        DrawRing(c, 21, 25, 0, 360 * q, 36, j ? ROSE : SEA);
+        wcGlyph(j ? WC_EAST : WC_SOUTH, c.x, c.y, 26, "");
+    }
+    pill(633, 389, 150, 38, Fade(INK, .83f));
+    text(TextFormat("%06d", score), 708, 399, 19, MILK);
 }

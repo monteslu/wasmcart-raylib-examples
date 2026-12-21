@@ -2,27 +2,45 @@
 
 ![Gameplay](../../art/neon/screenshot-1.png)
 
-Intercept three gold couriers on a rain-soaked expressway. The gold arrow shows your target and its distance ahead. Steer alongside the arrow and close to within 5.6 metres. You have 58 seconds, and a courier reaching the 1,800 metre exit ends the chase.
+Explore an island after a rainstorm. The Sunset Strip faces the sea. Follow it north past the wheel and the lighthouse, drift through the downtown nightlife, or collect the six hidden caches in the plazas.
+
+## Driving
 
 | Action | Pad | Keyboard |
 | --- | --- | --- |
+| Accelerate | South or Up | Space or Up |
 | Steer | Left stick or D-pad | Left / Right |
-| Nitro | Tap South | Space |
-| Brake | Hold East | X |
+| Brake, then reverse | Down | Down |
+| Handbrake drift | Hold East while steering | X |
+| Toggle cockpit | North | V |
+| Change radio station | West | C |
+| Step out or return to car | Left shoulder | E |
 | Pause | Start | Enter |
 
-**Use nitro to punch through traffic.** Each burst costs 36 of 100 units and protects you for a little over a second. The cyan bar refills gradually. Close passes give 15 units and 140 points. Keep threading through traffic within 2.8 seconds of each pass to build a multiplier up to five. An unprotected collision breaks the chain. Each interception adds 25 units and 1,000 points. Braking gives you extra steering authority.
+Hold the handbrake through a turn at speed, then release when the yellow meter is over half full. You get a burst of nitro, protection from collisions and 120 points on a job. The longer the slide, the longer the boost. Slow down before a tight corner to avoid sliding into a shop.
 
-**Get a free slingshot.** Sit on the tail of an ordinary car within 21 metres for about a third of a second. When the slipstream meter fills, dodge to one side and stay close as you pass. Aim for a gap of less than a metre between the two cars. A successful pass adds 450 bonus points and launches a full nitro burst, even with an empty tank. Smashing through the car forfeits that bonus.
+The map faces north. The white arrow shows your heading. Teal squares are open plazas. Cut across them to lose a patrol or grab a glowing cache for 300 points. Each cache you take during a job also adds three seconds.
 
-The green segments show your remaining armour. An unprotected collision costs one segment and slows you down. Brief immunity after a crash gives you time to steer clear. Lose the last segment and the car is wrecked. Finish with armour intact and distance to spare for bonus points.
+## Explore on foot
 
-Choose Easy, Arcade or Expert with Up and Down. Faster couriers and fewer armour segments make Expert tougher. A medal unlocks Remix, where traffic drifts across the lanes. South retries after the result screen. East returns to the title.
+| Behind the wheel | Back on foot |
+|---|---|
+| ![Driving at sunset](cockpit.png) | ![Standing beside the parked car](walk.png) |
+
+Slow to 21 km/h or less before stepping out. Turn with Left or Right, walk forward or back with Up and Down, sprint with South or Space and jump with East or X. Look around with the right stick or tilt the view with I and K. Your parked car stays on the map. Approach it and press Left Shoulder or E to get back in.
+
+You can collect the six plaza caches on foot or in the car. A live job keeps counting down while you walk.
+
+## Courier run
+
+You can free drive without a timer or police until you enter the gold ring straight ahead of the starting point. Pick up the package there, make three drops and reach the safehouse. The gold line suggests a route. Any path works.
+
+Each pickup or drop adds a patrol to the chase. Watch for flashing red and blue dots on the map. A ram costs you speed and pushes the arrest meter up. Break contact to bring it down. Fill the meter or miss the deadline and the run ends. Every delivery pays 1,000 points. Escaping adds 500 and another 50 per second left.
+
+Select a difficulty with Up and Down before starting. Easy gives 105 seconds, Arcade 78 and Expert 57. Earn a medal to unlock Remix, with alternate destinations. South retries after the result screen and East returns to the title.
 
 ## Build
 
-From the repository root, run `bash scripts/build.sh neon`. The cart lands in `dist/neon.wasc`. Test the simulation with `bash scripts/expedition.sh neon`.
-
-The city, bridge and underpass are built along a straight route in simulation space. A vertex shader bends the route ahead, with the same transform applied to the target marker. The asphalt shader uses puddles and road grain to break up the reflected street lights and tail lights.
+From the repository root run `bash scripts/build.sh neon` to create `dist/neon.wasc`. Run `bash scripts/expedition.sh neon` to check free drive, reversing, plaza rewards, arrest, timeout and completed runs at every difficulty.
 
 ![Later in the run](../../art/neon/screenshot-2.png)

@@ -2,7 +2,7 @@
 
 ![Gameplay](../../art/starbreaker/screenshot-1.png)
 
-Sweep the patrols out of the debris belt and bring down the flagship. This is a solo score attack. Hull damage carries between waves, so an early hit can matter all the way to the final volley.
+Launch above the city, climb past the spires and bring down the flagship. This is a solo score attack. Hull damage carries between waves, so an early hit can matter all the way to the final volley.
 
 ## Flying
 
@@ -11,9 +11,14 @@ Sweep the patrols out of the debris belt and bring down the flagship. This is a 
 | Fly and aim | Left stick or D-pad | Arrows |
 | Launch, fire twin cannons or retry | South | Space |
 | Pulse | East | X |
+| Toggle cockpit or chase camera | North | V |
 | Pause or resume | Start | Enter |
 
 Steer toward the pilot lights on the approaching ships. The targeting computer snaps to the nearest ship in your firing cone and marks it with a segmented mint ring. Hold fire as you turn. Keep moving after the burst leaves a hostile ship. Its aim is fixed when it shoots.
+
+You start inside the cockpit. Steer through a green repair beacon for 450 points and one hull segment up to your maximum. Switch to the chase camera for a clear view of your wings.
+
+![Chase view above the city](chase.png)
 
 The rocks give you a sense of speed. Only red plasma can damage the hull. Pulse wipes incoming plasma for a little under a second, awarding 60 points per bolt. Wait for the meter to turn mint again before pulsing. The standard recharge takes 3.6 seconds.
 
@@ -36,6 +41,6 @@ Use Up or Down on the title screen to choose difficulty. Easy widens the firing 
 
 ## Behind the scene
 
-The ringed planet, its bands, the nebula and the star field are synthesized in [orbit.fs](orbit.fs). [The game](../starbreaker.c) builds the ships in local coordinates and deforms the rocks into irregular rotating bodies. [alloy.fs](alloy.fs) shades the panels, craters, hot exhaust, plasma shields and supernova clouds. The shared arcade renderer applies bloom.
+[The spires and cockpit](spire.h) frame the climb into orbit. The ringed planet, its bands, the nebula and the star field are synthesized in [orbit.fs](orbit.fs). [The game](../starbreaker.c) builds the ships in local coordinates and deforms the rocks into irregular rotating bodies. [alloy.fs](alloy.fs) shades the panels, craters, hot exhaust, plasma shields and supernova clouds. The shared arcade renderer applies bloom.
 
 ![Later in the run](../../art/starbreaker/screenshot-2.png)

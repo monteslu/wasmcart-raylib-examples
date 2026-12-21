@@ -43,9 +43,9 @@ for (const name of process.argv.slice(2)) {
     ].includes(name);
     const exposures = {
       hydro: 840,
-      neon: 490,
+      neon: 110,
       wildwood: 335,
-      crystal: 72,
+      crystal: 312,
       starbreaker: 782,
       ironworks: 372,
     };
@@ -63,6 +63,7 @@ for (const name of process.argv.slice(2)) {
       const keys = {
         1: "south",
         2: "east",
+        8: "north",
         256: "up",
         512: "down",
         1024: "left",
@@ -99,6 +100,7 @@ for (const name of process.argv.slice(2)) {
     }
     if (process.env.CW_GAME_VIDEO) {
       const frames = 480;
+      if (name === "neon" || name === "starbreaker") masks[238] |= 8;
       const input = schedule(0, frames - 60, 59).map(
         ({ frame, buttons, until }) => ({
           frame,
@@ -144,13 +146,120 @@ for (const name of process.argv.slice(2)) {
       continue;
     }
     await shot("title");
-    if (original) continue;
+    if (original) {
+      const play = async (button, frames = 1) =>
+        button
+          ? call("input", { op: "press", button, frames })
+          : call("frame", { op: "step", frames });
+      const party = ["circuit", "reef"].includes(name);
+      if (name === "circuit") {
+        await play("up");
+        await play(null, 1);
+      }
+      await play("south");
+      if (party) {
+        await play(null, 2);
+        await play("start");
+      }
+      const plan = {
+        circuit: [
+          [null, 31],
+          [null, 18],
+          [null, 25],
+          ["south", 18],
+          ["right", 43],
+          ["east", 10],
+          [null, 16],
+          ["left", 55],
+        ],
+        reef: [
+          ["right", 55],
+          ["down", 44],
+          ["south", 11],
+          ["right", 38],
+          ["east", 14],
+          [null, 68],
+          ["right", 60],
+        ],
+        court: [
+          [null, 65],
+          ["right", 36],
+          ["south", 18],
+          [null, 49],
+          ["left", 27],
+        ],
+        sunskip: [
+          [null, 59],
+          [null, 59],
+          ["right", 22],
+          ["up", 13],
+          ["south", 29],
+          [null, 35],
+        ],
+        brine: [
+          ["down", 44],
+          ["right", 35],
+          ["east", 14],
+          ["down", 32],
+          ["south", 8],
+        ],
+        moth: [
+          [null, 15],
+          ["south", 1],
+          [null, 25],
+          ["down", 1],
+          [null, 1],
+          ["south", 1],
+          [null, 1],
+          ["south", 1],
+          [null, 1],
+          ["south", 1],
+          [null, 24],
+          ["right", 1],
+          [null, 1],
+          ["south", 1],
+          [null, 1],
+          ["south", 1],
+          [null, 1],
+          ["south", 1],
+          [null, 22],
+        ],
+      };
+      let idx = 0;
+      for (const [key, duration] of plan[name]) {
+        await play(key, duration);
+        await shot("play-" + ++idx);
+      }
+      if (name === "court" || name === "sunskip") {
+        await play("start");
+        await play(null, 2);
+        await play("east");
+        await play(null, 3);
+        await play("right");
+        await play(null, 2);
+        await play("south");
+        await play(null, 2);
+        await play("start");
+        await play(null, 73);
+        await shot("multi-1");
+        await play("right", 49);
+        await shot("multi-2");
+        await play("south", 46);
+        await shot("multi-3");
+      }
+      continue;
+    }
+
     if (process.env.CW_GAME_DEEP) {
       const samples = {
         hydro: [107, 145, 260, 620, 802, 840, 1370, 1780],
-        neon: [102, 195, 253, 490, 560, 760, 895, 915],
-        wildwood: [99, 114, 120, 335, 1020, 1880, 2277],
-        crystal: [68, 72, 123, 156, 223, 345, 419, 580, 720],
+        neon: [110, 390, 464, 670, 1100, 1250, 1500, 1690, 2050],
+        wildwood: [
+          110, 120, 335, 425, 500, 738, 1100, 1370, 1880, 1970, 2160, 2277,
+        ],
+        crystal: [
+          52, 94, 192, 312, 547, 689, 720, 907, 960, 1040, 1180, 1265, 1350,
+        ],
         starbreaker: [190, 216, 555, 782, 823, 915, 960, 985, 1089, 1100],
         ironworks: [62, 82, 355, 372, 832, 1330, 1353, 1373, 1855],
       };
@@ -181,6 +290,27 @@ for (const name of process.argv.slice(2)) {
       if (button) await call("input", { op: "press", button, frames });
       else await call("frame", { op: "step", frames });
       await shot(id);
+    }
+    if (name === "neon" || name === "starbreaker") {
+      await call("input", { op: "press", button: "north", frames: 1 });
+      await call("input", { op: "press", button: "south", frames: 33 });
+      await shot(name === "neon" ? "cockpit" : "chase");
+      if (name === "neon") {
+        for (const station of ["palm", "breaks", "silence", "night"]) {
+          await call("input", { op: "press", button: "west", frames: 1 });
+          await call("frame", { op: "step", frames: 6 });
+          await shot(station);
+        }
+      }
+    }
+    if (name === "neon") {
+      await call("frame", { op: "step", frames: 63 });
+      await call("input", { op: "press", button: "l", frames: 1 });
+      await shot("walk");
+      await call("input", { op: "press", button: "right", frames: 36 });
+      await call("input", { op: "press", button: "south", frames: 38 });
+      await call("input", { op: "press", button: "east", frames: 10 });
+      await shot("jump");
     }
     console.log(name, "captured");
     if (process.env.CW_GAME_PROFILE) {

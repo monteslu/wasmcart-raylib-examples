@@ -6,67 +6,71 @@ static void checkGame(void) {
         mode = PLAY;
         reset();
         pad = taps = 0;
-        // The same traffic hit should only cost armour without nitro.
-        for (int boost = 0; boost <= 1; boost++) {
-            reset();
-            road = front(0);
-            ped = lineX(0);
-            int initial = life;
-            taps = boost;
+        for (tick = 1; tick < 240; tick++)
             step();
-            assert(removed[0] && life == initial - 1 + boost);
-            assert(boost ? nitro && !hit : hit && !nitro);
-        }
-        taps = 0;
-        reset();
-        // Hold a draft without spending fuel, then steer out and overtake.
-        gas = 0;
-        road = front(0) - 20;
-        ped = lineX(0);
-        int initial = life;
-        float side = ped > 0 ? -1 : 1;
-        for (int j = 0; j < 100 && !removed[0]; j++) {
-            float aim = lineX(0) + (draft == LOCK ? side * 2.48f : 0);
-            float delta = aim - ped - .59f * steer;
-            pad = delta > .12f ? 2048 : delta < -.12f ? 1024 : 0;
-            step();
-        }
-        assert(life == initial && nitro && sling && combo == 1 && score == 590 && burst);
-        pad = 0;
-        reset();
-        target = 1799.9f;
+        assert(mode == PLAY && !job && deadline == 0);
+        taps=16;
         step();
-        assert(mode == END && !earned && life > 0);
-        mode = PLAY;
-        reset();
-        for (tick = 1; tick <= 3500 && mode == PLAY; tick++)
+        assert(walking && Vector2Distance(parked,driver)>2);
+        taps=2;
+        step();
+        assert(jumpY>0);
+        taps=16;
+        step();
+        assert(!walking && Vector2Distance(parked,driver)==0);
+        taps=0;
+        pad = 512;
+        for (int j = 0; j < 70; j++)
             step();
-        assert(mode == END && !earned && life == 0);
+        assert(motor < 0 && driver.y > 128);
+        reset();
+        pad = 0;
+        driver = tokens[0];
+        step();
+        assert(scenic == 1 && score == 300);
+        reset();
+        driver = target;
+        step();
+        assert(job == 1 && deadline > 0);
+        for (tick = 1; tick < 1000 && mode == PLAY; tick++)
+            step();
+        assert(mode == END && !earned && danger >= 1);
         mode = PLAY;
         reset();
-        assert(life > 0 && road == 0 && !caught && gas == 100);
-        for (tick = 1; tick <= 3500 && mode == PLAY; tick++) {
-            float delta = rival() - ped - steer * .65f;
-            pad = delta > .19f ? 2048 : delta < -.19f ? 1024 : 0;
-            taps = gas > 92;
-            for (int j = 0; j < 120; j++) {
-                if (removed[j] || front(j) < -4 || front(j) > 10)
-                    continue;
-                if (fabsf(lineX(j) - ped) < 2.35f) {
-                    if (gas >= 36)
-                        taps = 1;
-                    else if (!nitro)
-                        pad = lineX(j) > ped ? 1024 : 2048;
-                    break;
-                }
+        assert(!danger && !job && !score);
+        deadline = .001f;
+        job = 1;
+        step();
+        assert(mode == END && !earned && deadline <= 0);
+        mode = PLAY;
+        reset();
+        const Vector2 stops[] = {{192, 64},    {192, -64},  {64, -64}, {-128, -64},
+                                 {-128, -128}, {-128, 128}, {128, 128}};
+        int order = 0;
+        for (tick = 1; tick < 7000 && mode == PLAY; tick++) {
+            Vector2 destination = stops[order];
+            if (i == REMIX && order >= 2)
+                destination.x = -destination.x;
+            Vector2 to = Vector2Subtract(destination, driver);
+            if ((order == 0 && job == 1) || (order == 2 && job == 2) || (order == 4 && job == 3) ||
+                (order == 5 && job == 4) || ((order == 1 || order == 3) && Vector2Length(to) < 9)) {
+                order++;
+                destination = stops[order];
+                if (i == REMIX && order >= 2)
+                    destination.x = -destination.x;
+                to = Vector2Subtract(destination, driver);
             }
-            if (tick % 2 == 0)
-                taps = 0;
+            float angle = arc(atan2f(to.x, -to.y) - heading - .116f * steer);
+            pad = 1;
+            if (fabsf(angle) > .09f)
+                pad |= angle > 0 ? 2048 : 1024;
+            if (fabsf(angle) > .31f)
+                pad |= 2;
             if (i == ARCADE)
-                fprintf(trace, "%d\n", pad | taps);
+                fprintf(trace, "%d\n", pad);
             step();
         }
-        assert(mode == END && caught == 3 && earned && score > 3000);
+        assert(mode == END && earned && job == 4 && score >= 4500);
     }
     fclose(trace);
 }

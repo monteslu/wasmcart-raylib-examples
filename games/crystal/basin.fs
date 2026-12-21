@@ -7,6 +7,7 @@ uniform vec3 eye;
 uniform vec3 beacon;
 uniform vec3 ship;
 uniform vec3 sound;
+uniform vec3 lagoon;
 out vec4 finalColor;
 float hash(vec2 q){
     vec3 x=fract(vec3(q.xyx)*vec3(.1031,.103,.0973));
@@ -33,7 +34,9 @@ float caustics(vec2 p){
 void main(){
     vec3 ray=p-eye;
     float d=length(ray);
-    vec3 v=ray/d,n=normalize(cross(dFdx(p),dFdy(p)));
+    bool iso=eye.y>20.;
+    vec3 v=iso?vec3(0.,-.57735,-.8165):ray/d,n=normalize(cross(dFdx(p),dFdy(p)));
+    if(iso)d=length(p.xz-ship.xz);
     float rim=pow(max(0.,1.-abs(dot(n,v))),3.);
     float ang=atan(p.x,p.z);
     vec3 ambient=mix(vec3(.035,.09,.20),vec3(.22,.07,.30),.5+.5*sin(4.*ang+t*.16));
@@ -41,12 +44,14 @@ void main(){
     ambient+=charge*vec3(.12,.045,.017);
     float target=length(p.xz-beacon.xz);
     float flare=1./(1.+.25*target*target);
+    if(iso)flare*=.38;
     float light=1./(1.+.56*dot(p-ship,p-ship));
+    if(iso)light*=.45;
     vec3 hot=vec3(1.,.55,.12);
     vec3 rgb=tint.rgb;
     vec2 q=p.xz;
     // Keep the chase camera clear near cliff faces and dormant spires.
-    if(d<7.2&&tint.a>.15&&tint.a<.9&&d<4.7+hash(gl_FragCoord.xy)*2.5)discard;
+    if(!iso&&d<7.2&&tint.a>.15&&tint.a<.9&&d<4.7+hash(gl_FragCoord.xy)*2.5)discard;
     if(tint.a<.14){
         float bend=streak(q*vec2(.45,1.3));
         float stripes=pow(max(0.,1.-abs(bend-.77)),13.);
@@ -55,9 +60,18 @@ void main(){
         rgb=ambient*.55+pools*vec3(.02,.12,.17);
         rgb+=vec3(.03,.41,.45)*stripes*(.08+.64*pools);
         rgb+=vec3(.03,.34,.38)*shore*noise(q+vec2(0.,t*.57));
+        if(iso) {
+            // Vary depths with warped ribbons of silt and buried basalt.
+            float silt=noise(q*.24+vec2(pools,bend*.12));
+            float grit=noise(q*4.6);
+            float ridge=smoothstep(.45,.71,silt+grit*.13);
+            rgb=mix(rgb*.45,lagoon*(.16+.27*grit+.16*bend),.12+.62*ridge);
+            float rays=noise(vec2(.42*q.x-.14*q.y+t*.22,.052*q.y-.17*t));
+            rgb+=lagoon*pow(rays,4.)*.57;
+        }
         float ripple=length(q-sound.xy)+.11*bend;
         float network=caustics(q+vec2(bend,.26*bend));
-        rgb+=vec3(.18,.87,1.)*network*(.08+.48*pools);
+        rgb+= (iso ? mix(lagoon,vec3(.18,.87,1.),.2):vec3(.18,.87,1.))*network*(.08+.48*pools);
         if(sound.z>0.){
             float gap=ripple-sound.z;
             float power=1.-sound.z/12.;
@@ -66,7 +80,7 @@ void main(){
             rgb+=vec3(.42,1.,1.)*network*power*exp(-abs(gap)*.37);
         }
         float wavefront=sin(.97*length(q)+.43*noise(q)+2.8*t);
-        rgb+=charge*vec3(.24,.045,.29)*(1.+wavefront)*(.2+stripes);
+        rgb+=charge*vec3(.24,.045,.29)*(1.+wavefront)*(.2+stripes)*(iso?.47:1.);
         rgb+=hot*flare*(.6+bend);
         rgb+=light*vec3(.12,.63,.83)*bend;
     } else if(tint.a<.33){
@@ -79,6 +93,7 @@ void main(){
             float veins=noise(q*.7+p.y*.24)+.24*noise(q*3.+p.y*.64);
             rgb*=.7+veins+.37*dot(n,normalize(vec3(.4,.83,-.32)));
             rgb+=ambient*(.26+rim*.74);
+            if(iso)rgb+=lagoon*(.03+.27*rim+.16*exp(-abs(p.y)*.44));
             if(abs(p.y)<6.)rgb+=vec3(.17,.55,.81)*caustics(q+p.y*vec2(.43,.6))*.48*exp(-abs(p.y)*.34);
         } else if(tint.a<.9){
             float prism=.4+.44*sin(7.2*n.x+4.4*n.z+1.7*n.y);
@@ -92,21 +107,29 @@ void main(){
             vec3 metal=mix(vec3(.03,.14,.38),vec3(.55,.15,.84),.5+.5*sin(13.*reflected.x+7.*reflected.z));
             float gloss=pow(.5+.5*cos(18.*reflected.y+reflected.z*5.),12.);
             rgb*=.46+.86*max(0.,dot(n,normalize(vec3(-.38,.8,.21))));
-            rgb+=.32*metal+.32*gloss*vec3(.58,.85,1.);
-            rgb+=.32*rim+glitter;
-            if(tint.r>.9)rgb+=.46*tint.rgb;
+            rgb+=(iso?.14:.32)*metal+.32*gloss*vec3(.58,.85,1.);
+            rgb+=(iso?.17:.32)*rim+glitter;
+            if(tint.r>.9)rgb+=(iso?.19:.46)*tint.rgb;
         }
         rgb+=hot*flare*.35+vec3(.12,.63,.98)*light*.25;
         if(p.y<-.02){
             float wave=sin(gl_FragCoord.y*.84+2.*t+7.*noise(q*2.))+sin(gl_FragCoord.y*2.73-t);
             if(wave<-.44)discard;
-            rgb=mix(ambient*.41,rgb,.62*exp(p.y*.16))+.065*wave;
+            rgb=mix(ambient*.41,rgb,(iso?.89:.62)*exp(p.y*.16))+.065*wave;
         }
     }
     if(sound.z>0. && tint.a>.15){
         float glow=exp(-abs(length(q-sound.xy)-sound.z)*1.37-abs(p.y)*.32);
         rgb+=glow*vec3(.3,.8,1.)*(1.-sound.z/12.);
     }
-    rgb=mix(rgb,ambient,smoothstep(8.,65.,d)*.82);
-    finalColor=vec4(rgb,tint.a<.14?.57:1.);
+    rgb=mix(rgb,ambient,smoothstep(8.,iso?28.:65.,d)*.82);
+    if(iso){
+        float gradient=1.-smoothstep(12.,25.,d);
+        rgb*=.48+.52*gradient;
+        if(tint.a<.14){
+            rgb*=1.-.52*exp(-.72*length(q-ship.xz));
+            rgb+=lagoon*.12*noise(vec2(q.x*.41+.12*q.y-t*.11,q.y*.18));
+        }
+    }
+    finalColor=vec4(rgb,tint.a<.14?(iso?.68:.57):1.);
 }

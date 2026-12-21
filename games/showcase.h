@@ -7,9 +7,9 @@ static Color seriesColor(void) {
 static const char *seriesTag(void) {
     return (const char *[]){"",
                             "OFFSHORE SPRINT",
-                            "NIGHT INTERCEPT",
+                            "COASTAL GETAWAY",
                             "FOREST COURIER",
-                            "SUBTERRANEAN SALVAGE",
+                            "THE FLOODED VAULT",
                             "ORBITAL DEFENSE",
                             "FOUNDRY DEMOLITION"}[SHOWCASE];
 }
@@ -75,6 +75,9 @@ static void seriesIntermission(void) {
     if (mode == PAUSE) {
         label(TIP, 400, 197, 704, 17, WHITE);
         controls(245);
+#if SHOWCASE == 5
+        cartHint(400, 382, 25, WC_NORTH, "", "V   Switch view");
+#endif
         text("ARROWS", 200, 264, 12, ac);
         text("SPACE", 360, 264, 12, ac);
         text("X", 565, 264, 12, ac);

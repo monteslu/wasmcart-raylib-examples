@@ -32,15 +32,30 @@ void main(){
     float dusk=smoothstep(315.,460.,-p.z);
     float rim=pow(max(0.,1.-abs(dot(n,v))),3.);
     vec3 c=tint.rgb;
+    float pool=0.;
     if(tint.a<.36){
         vec2 q=p.xz;
         float w=noise(q*.55)+noise(q*1.6)*.35;
         float grain=noise(q*14.);
         float trail=abs(q.x+sin(q.y*.069)*2.4+sin(q.y*.041)*2.1+sin(q.y*.77)*.13);
+        float local=q.x+sin(q.y*.069)*2.4+sin(q.y*.041)*2.1;
+        float zone=max(smoothstep(69.,75.,-q.y)*(1.-smoothstep(124.,129.,-q.y))*step(local,0.),
+                   smoothstep(225.,231.,-q.y)*(1.-smoothstep(287.,292.,-q.y))*step(0.,local));
+        zone=max(zone,smoothstep(481.,485.,-q.y)*(1.-smoothstep(522.,528.,-q.y)));
+        pool=zone*smoothstep(3.32,4.1,abs(local)+.62*w);
         float dirt=1.-smoothstep(2.05,3.4,trail+.87*w+.26*grain);
         c=mix(mix(vec3(.032,.19,.157),vec3(.43,.65,.15),w),vec3(.64,.402,.26)*(.8+.49*grain),dirt);
         float flecks=step(.74,grain);
         c+=flecks*vec3(.28,.19,.01);
+        if(pool>0.){
+            float flow=noise(q*vec2(.44,3.1)+t*.37);
+            float ripple=noise(vec2(q.x*.78,q.y*5.+flow*2.5)-t*.51);
+            float stars=smoothstep(.78,.94,ripple);
+            vec3 lake=mix(vec3(.06,.33,.49),vec3(.22,.82,.83),flow);
+            lake=mix(lake,vec3(.93,.36,.58),dusk*(.22+.66*flow));
+            c=mix(c,lake+stars*vec3(1.,.92,.58),pool);
+            sun=mix(sun,.74,pool);
+        }
         vec2 offset=(p.xz-pup.xz)*vec2(1.6,1.);
         c*=1.-.82*exp(-dot(offset,offset)/(1.+.38*pup.y));
         c*=1.-.80*exp(-7.*dot(offset,offset))/(1.+pup.y);
@@ -52,7 +67,8 @@ void main(){
     } else if(tint.a>.59&&tint.a<.67){
         vec3 q=p-pup;
         float hair=noise(vec2((q.x+q.y*.47)*103.,q.z*15.));
-        c*=.74+.24*hair;
+        c*=.78+.2*hair;
+        c+=vec3(.22,.16,.08)*rim;
         sun=.67;
     } else if(tint.a>.87&&tint.a<.94){
         // layered grain along the trunk
@@ -62,6 +78,10 @@ void main(){
     }
     if(tint.a>.68&&tint.a<.85&&p.y>2.){
         c=mix(c,vec3(1.,.1+.49*c.g,.035),autumn*.86);
+    }
+    if(tint.a>.68 && tint.a<.85){
+        float transmitted=max(0.,dot(v,l));
+        c+=vec3(.41,.24,.086)*transmitted*transmitted*sun;
     }
     if(tint.a>.94) sun=max(sun,.65);
     float dif=max(.0,dot(n,l));
@@ -78,7 +98,10 @@ void main(){
         vec2 q=mix(origin,proj,(float(i)+hash(gl_FragCoord.xy))/7.);
         beams+=smoothstep(.62,.9,noise(q*.39+t*.014));
     }
-    rgb+=vec3(1.,.86,.47)*beams*.10*min(1.,d*.058);
+    rgb+=vec3(1.,.86,.47)*beams*.103*min(1.,d*.058);
+    float sheen=pow(max(0.,dot(v,l)),9.)*(.22+beams*.14);
+    rgb+=vec3(1.,.75,.36)*sheen;
+    if(pool>0.)rgb=mix(rgb,rgb*vec3(.71,.81,.91),pool);
     rgb=mix(rgb,rgb*vec3(.95,.65,.79)+vec3(.085,.017,.115),dusk);
     if(bark.y>0.){
         float ring=abs(length(p.xz-bark.xz)-bark.y);

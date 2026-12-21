@@ -19,15 +19,15 @@
     },
     {
       "path": "screenshot-4.png",
-      "label": "Four gliders"
+      "label": "Race start"
     },
     {
       "path": "screenshot-5.png",
-      "label": "Checkpoints"
+      "label": "First gate"
     },
     {
       "path": "screenshot-6.png",
-      "label": "The chase"
+      "label": "Fuel pickup"
     }
   ]
 }

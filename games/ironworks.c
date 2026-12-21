@@ -322,21 +322,56 @@ static Color emissive(Color c) {
     return c;
 }
 static void bar(Vector3 a, Vector3 b, float r, Color c) { DrawCylinderEx(a, b, r, r, 8, c); }
+// Insulated steam pipes with paired flange plates, split at the elbow.
+static void conduit(Vector3 a, Vector3 b, float r, Color c) {
+    bar(a, b, r, c);
+    for (int i = 0; i < 2; i++) {
+        float u = i ? .84f : .12f;
+        bar(Vector3Lerp(a, b, u), Vector3Lerp(a, b, u + .04f), r * 1.28f, C(141b25));
+        bar(Vector3Lerp(a, b, u + .012f), Vector3Lerp(a, b, u + .03f), r * 1.32f, C(ba7953));
+    }
+}
 static void factory(float t) {
     DrawCube(P(0, -1.5f, 0), 70, .2f, 42, (Color){0, 0, 0, 45});
     DrawCube(P(0, -.58f, 0), 19, 1.2f, 2.5f, C(302a30));
     DrawCube(P(0, -.34f, 1.26f), 15.8f, .13f, .06f, emissive(C(ff961f)));
+    // Truss below the staging rail. Individual slots open to different widths
+    // as liquid metal runs behind the grating.
+    DrawCube(P(0, -.77f, 1.28f), 18.92f, .47f, .12f, C(141826));
+    for (int i = -18; i <= 18; i++) {
+        Vector3 port = P(i * .48f, -.76f, 1.38f);
+        DrawCube(port, .38f, .26f, .09f, C(68423c));
+        float open = .13f + .07f * sinf(i * 12.46f + t * .054f);
+        DrawCube(add(port, P(0, 0, .05f)), .29f, open, .025f, emissive(C(ff5b14)));
+        if (i % 4 == 1)
+            DrawCube(add(port, P(.24f, .26f, 0)), .1f, .91f, .19f, C(272d39));
+    }
     // The converter bowl, a distant blast house and a cable-stayed crane.
     Vector3 tank = P(-6, 5, -11);
     DrawCylinderEx(add(tank, P(0, -4, 0)), tank, 1.4f, 3.1f, 17, C(835647));
     bar(tank, add(tank, P(0, 2, 0)), 3.1f, C(3e3636));
     bar(add(tank, P(0, 1.7f, 0)), add(tank, P(0, 1.85f, 0)), 3.18f, emissive(SUN));
     DrawCylinderEx(add(tank, P(0, 2, 0)), add(tank, P(0, 4, 0)), 3.12f, .86f, 17, C(402832));
+    conduit(P(-6, 9, -11), P(-6, 15, -11), .67f, C(6d5141));
+    conduit(P(-6, 12, -11), P(9, 12, -11), .54f, C(425166));
+    for (int i = 0; i < 7; i++) {
+        float a = i * .42f - 1.22f;
+        Vector3 pipe = add(tank, P(sinf(a) * 3.24f, 0, cosf(a) * 3.24f));
+        bar(add(pipe, P(0, -2.3f, 0)), add(pipe, P(0, 2.27f, 0)), .099f, C(ac6453));
+    }
     DrawCube(P(10, 3, -14), 10, 12, 4, C(29364e));
     for (int i = 0; i < 47; i++) {
         Vector3 pane = P(5.5f + i % 10, 8 - i / 10, -11.95f);
         DrawCube(pane, .64f, .43f, .15f, i % 7 > 2 ? emissive(C(ffad4d)) : INK);
     }
+    // Travelling crucible on the rear catwalk.
+    float shuttle = 3.4f * cosf(t * .011f) + 1.1f;
+    Vector3 pot = P(shuttle, 6.47f, -6);
+    for (int i = -1; i <= 1; i += 2)
+        bar(add(pot, P(.86f * i, 0, 0)), P(shuttle + .86f * i, 8, -6.98f), .039f, C(181324));
+    DrawCylinderEx(add(pot, P(0, -1.38f, 0)), pot, .69f, 1.15f, 14, C(804137));
+    bar(pot, add(pot, P(0, .14f, 0)), 1.16f, emissive(C(ff8322)));
+    DrawCube(P(shuttle, 7.89f, -6.68f), 2.34f, .46f, .6f, C(34253c));
     bar(P(4, -2, -7), P(4, 11, -7), .42f, C(814023));
     DrawCube(P(.5f, 8, -7), 11, .65f, .55f, C(a7662c));
     bar(P(-5, 8, -7), P(4, 11, -7), .041f, INK);
@@ -364,11 +399,32 @@ static void factory(float t) {
                 bar(P(x, y * 5, z), P(x, y * 5 + 5, z - 5), .19f, C(353244));
             bar(P(x + 1.6f * i, 10, z), P(x + 1.6f * i, -2, z), .42f, C(322333));
         }
+        // Overhead feed line with a large, slowly turning shutoff valve.
+        Vector3 valve = P(i * 8.58f, i > 0 ? 5.25f : 3.48f, -4.33f);
+        Color brass = C(926040);
+        conduit(P(valve.x, -1, valve.z), add(valve, P(0, 3.21f, 0)), .37f, brass);
+        conduit(add(valve, P(0, 3.21f, 0)), P(i * 12.6f, valve.y + 3.21f, valve.z), .37f, brass);
+        bar(valve, add(valve, P(0, 0, .72f)), .55f, C(17212e));
+        bar(valve, add(valve, P(0, 0, .82f)), .46f, C(9d4321));
+        for (int k = 0; k < 10; k++) {
+            float a = k * PI / 5 + i * t * .005f;
+            Vector3 rim = add(valve, P(.98f * cosf(a), .98f * sinf(a), .86f));
+            Vector3 next = add(valve, P(.98f * cosf(a + PI / 5), .98f * sinf(a + PI / 5), .86f));
+            bar(rim, next, .11f, brass);
+            if (k % 2 == 0)
+                bar(rim, add(valve, P(0, 0, .83f)), .073f, brass);
+        }
         float h = i > 0 ? 7.8f : 6.8f;
         Vector3 lip = P(x * .93f, h, -2);
         bar(lip, P(i * 12, h, -3), .91f, C(2c2839));
         DrawCylinderEx(add(lip, P(0, -9, 0)), lip, .51f, .79f, 15, (Color){255, 90, 10, 106});
         DrawCylinderEx(lip, add(lip, P(0, .92f, 0)), 1.22f, 1.6f, 14, C(462b2a));
+        for (int j = 0; j < 6; j++) {
+            float a = j * PI / 5;
+            Vector3 v = add(lip, P(1.24f * cosf(a), 0, 1.24f * sinf(a)));
+            bar(v, add(v, P(.36f * cosf(a), .86f, .36f * sinf(a))), .093f, C(944c26));
+        }
+        bar(add(lip, P(0, .08f, 0)), add(lip, P(0, .16f, 0)), 1.32f, emissive(C(ff5d16)));
         bar(P(x * .91f, -.4f, 2), P(i * 5, -.8f, 14), .46f, C(3d3753));
     }
     for (int i = 0; i < 3; i++) {
@@ -390,12 +446,35 @@ static void casing(Slab s, int i) {
     DrawCube(p, 1.16f, .98f, 1.06f, C(171824));
     p.z = .53f;
     DrawCube(p, 1.08f, .90f, .13f, panel[(i * 17 + s.column * 23) % 5]);
+    // Rolled metal lip with a recessed gasket, scuffed hinges and corner screws.
+    DrawCube(add(p, P(0, .431f, .08f)), 1.04f, .036f, .057f, C(c2936b));
+    DrawCube(add(p, P(0, -.396f, .084f)), 1.02f, .054f, .061f, C(221b25));
+    if (i % 3 == 0)
+        DrawCube(add(p, P(.308f, -.405f, .12f)), .31f, .029f, .02f, emissive(C(e35b1e)));
+    if (s.kind == 1 && i % 4 != 1) {
+        float side = i % 2 ? 1 : -1;
+        for (int j = -1; j <= 1; j += 2) {
+            Vector3 hinge = add(p, P(.492f * side, .229f * j, .105f));
+            bar(hinge, add(hinge, P(0, .14f, 0)), .054f, C(945e40));
+        }
+        if (i % 5 == 2) {
+            DrawCube(add(p, P(-.061f, .17f, .087f)), .292f, .23f, .051f, C(221f2c));
+            for (int j = 0; j < 3; j++)
+                DrawCube(add(p, P(-.111f + .072f * j, .159f, .12f)), .043f, .116f, .01f,
+                         j == 0 ? emissive(SUN) : C(ad7153));
+        }
+    }
     if (s.kind >= 2) {
         Color col = s.kind == 2 ? C(34efff) : C(ff4719);
         bar(p, add(p, P(0, 0, .14f)), .405f, C(171b2d));
         bar(p, add(p, P(0, 0, .15f)), .338f, emissive(col));
         bar(p, add(p, P(0, 0, .16f)), .272f, C(132136));
         DrawSphereEx(add(p, P(0, 0, .18f)), .2f, 8, 10, emissive(col));
+        for (int j = 0; j < 7; j++) {
+            float a = PI * 2 * j / 7 + tick * .021f;
+            Vector3 spot = add(p, P(.37f * cosf(a), .37f * sinf(a), .158f));
+            bar(spot, add(spot, P(0, 0, .046f)), .04f, C(c5945c));
+        }
         for (int j = -1; j <= 1; j += 2)
             DrawCube(add(p, P(.48f * j, 0, .09f)), .063f, .84f, .06f, emissive(col));
     } else {
@@ -528,6 +607,25 @@ static void render(void) {
     BeginShaderMode(metal);
     SetShaderValue(metal, GetShaderLocation(metal, "clock"), &seconds, SHADER_UNIFORM_FLOAT);
     SetShaderValue(metal, GetShaderLocation(metal, "blast"), &pulse, SHADER_UNIFORM_VEC4);
+    // One column is represented by its actual lower and upper faces. As
+    // blocks rise or fall the contact shadows shrink back onto the rail.
+    Vector4 occluders[13] = {0};
+    if (stage < 3)
+        for (int i = 0; i < blockCount; i++) {
+            Slab s = slabs[i];
+            if (!s.kind)
+                continue;
+            Vector4 *q = &occluders[s.column];
+            if (!q->z) {
+                q->x = s.p.x;
+                q->y = s.p.y - .49f;
+            }
+            q->z = s.p.y + .49f;
+            if (s.kind == 2)
+                q->w = s.p.y;
+        }
+    SetShaderValueV(metal, GetShaderLocation(metal, "stacks[0]"), occluders, SHADER_UNIFORM_VEC4,
+                    13);
     factory(t);
     if (stage == 3)
         turbine();
@@ -543,6 +641,15 @@ static void render(void) {
                 DrawCylinderEx(b.p, sub(b.p, mul(b.v, 2)), b.size, .001f, 4,
                                emissive(b.life > 30 ? MILK : SUN));
         }
+    // Billowing steam catches firelight where each stream meets the slag pool.
+    for (int side = -1; side <= 1; side += 2) {
+        float x = side * 9.3f;
+        Vector3 a = P(x - 3, -1.46f, -1.44f), b = P(x + 3, -1.46f, -1.44f);
+        Vector3 c = add(b, P(0, 10, 0)), d = add(a, P(0, 10, 0));
+        Color vapor = {74, 133, 251, 211};
+        DrawTriangle3D(a, b, c, vapor);
+        DrawTriangle3D(a, c, d, vapor);
+    }
     cannon();
     if (squeeze) {
         float r = (charged ? 3.35f : 2.45f) * squeeze / 12.f;

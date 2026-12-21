@@ -38,7 +38,7 @@ vec3 dawn(vec3 d) {
     sky += vec3(.91, .72, .33) * (.14 + .67 * rays) * exp(-disk * 3.7);
     sky += vec3(.89, .49, .24) * exp(-disk * 6.);
     sky += .15 * smoothstep(.61, .79, fbm(c * vec2(3, 4.5) + billow * 3.));
-    sky = mix(sky, vec3(1., 1., .96), 1. - smoothstep(.055, .057, disk));
+    sky = mix(sky, vec3(1.7, 2.17, .96), 1. - smoothstep(.055, .057, disk));
     for (int i = 0; i < 3; i++) {
         float v = float(i);
         float h = fbm(vec2(d.x * (4. + v) + race.x * .0005, 23. + 4. * v)) * (.33 - .055 * v) - .06;
@@ -50,7 +50,9 @@ vec3 dawn(vec3 d) {
 void main() {
     vec3 view = normalize(eye - pos);
     float dist = length(eye - pos);
-    float fog = 1. - exp(-.00019 * dist * dist);
+    float fog = 1. - exp(-.000116 * dist * dist);
+    float mistCrossing = smoothstep(294., 351., race.x) * (1. - smoothstep(511., 563., race.x));
+    fog += .26 * mistCrossing * exp(-abs(pos.y) * .32) * smoothstep(15., 76., dist);
     if (tint.b > .999 && tint.g < .001 && tint.r < .001) {
         vec3 c = dawn(-view);
         finalColor = vec4(
@@ -86,10 +88,19 @@ void main() {
         col += vec3(1.25, .99, .66) * glint;
         float froth = fbm(p * vec2(4., 1.66) + n.xz + .65 * t);
         // Broken reflections of the palm canopy and deep water at the headlands.
+        float inlet = abs(pos.x) - 18. + 4. * noise(vec2(.075 * p.y, 4.));
+        float shade = smoothstep(13., 26., abs(pos.x) + r.x * 7. + noise(p * .2) * 4.);
+        vec3 reflection = mix(vec3(.011, .132, .156), vec3(.09, .31, .22), noise(p * .48 + r.xz));
+        col = mix(col, reflection, .53 * shade);
         float tree = smoothstep(.2, .64, noise(vec2(p.x, .21 * p.y) + r.xz * 5.));
         col *= 1. - smoothstep(11., 25., abs(pos.x) + r.x * 3.) * (.23 + .44 * tree);
         col += vec3(.4, .85, .97) * pow(clamp(dot(r, light), 0., 1.), 48.) * froth;
-        float white = smoothstep(.72, .86, riffle + .4 * pos.y);
+        float surging = exp(-abs(inlet + 2. * riffle + sin(t * 2.1 + p.y * .7)) * .95);
+        float white = smoothstep(.72, .86, riffle + .4 * pos.y + .43 * surging);
+        col += vec3(.6, .35, .07) * pow(max(0., dot(r, light)), 25.) * smoothstep(.52, .68, froth);
+        float reef = smoothstep(.44, .73, coral) * exp(-.092 * dist);
+        col += vec3(.19, .42, .27) * reef * (.48 + .52 * cos(78. * lens)) *
+               smoothstep(.1, .38, abs(n.x));
         float stern = pos.z;
         float trail = abs(pos.x - race.w + race.z * (.15 + stern * .19) + .33 * (riffle - .5));
         float bow = smoothstep(-1., 1.6, stern) *
@@ -119,18 +130,35 @@ void main() {
         float spec = pow(max(0., dot(n, normalize(view + light))), 48.);
         col = tint.rgb * (vec3(.55, .7, .90) + diff * vec3(.92, .68, .41));
         if (abs(pos.x) > 15.5) {
-            vec2 rockUV = vec2(pos.z - race.x + pos.x * .65, pos.y);
+            // Project onto the dominant axis of each planar rock face.
+            vec3 local = vec3(pos.xy, pos.z - race.x);
+            vec3 axis = abs(n);
+            vec2 rockUV = axis.x > axis.z ? local.zy : local.xy;
+            if (axis.y > max(axis.x, axis.z))
+                rockUV = local.xz;
             float moss = fbm(rockUV * .64);
-            col += .05 * sin(rockUV.y * 6. + moss * 14.) + .04 * noise(rockUV * 9.);
-            col *= .56 + moss * .84;
-            if (pos.y < 1.)
-                col += .27 * vec3(.21, .79, .74);
+            float strata = fbm(rockUV * vec2(.49, 2.15) + moss * 1.8);
+            float cracks = smoothstep(.0, .043, abs(strata - .37));
+            float grit = noise(rockUV * 14.);
+            col *= (.5 + moss * .71 + .19 * grit) * (.77 + .42 * strata);
+            // Salt-stained rock, greenery on ledges and a dark intertidal band.
+            if (tint.r < .59 && tint.g < tint.r) {
+                col *= .48 + .52 * cracks;
+                float ledge = smoothstep(.51, .77, moss + .23 * n.y);
+                col = mix(col, vec3(.12, .34, .115) * (.62 + grit), ledge * .85);
+                col += vec3(.16, .12, .09) * smoothstep(.63, .73, strata);
+                col *= .52 + .48 * smoothstep(.1, 1.46, pos.y + grit * .44);
+                col += vec3(.073, .196, .2) * exp(-abs(pos.y * .73 + .35 * strata));
+            } else if (tint.g > tint.r)
+                col *= .57 + .87 * smoothstep(.18, .72, grit * .53 + moss * .76);
         } else {
             col += vec3(.21, .29, .34) * edge + vec3(1., .94, .73) * spec;
             if (tint.r > .95 && tint.g > .45)
                 col += tint.rgb * .12;
         }
-        col = mix(col, vec3(.57, .82, .86), fog);
+        float shaft = pow(max(0., dot(light, -view)), 9.);
+        col += vec3(.46, .35, .11) * shaft * smoothstep(6., 48., dist);
+        col = mix(col, vec3(.57, .82, .86), min(fog, 1.));
     }
     float dusk = smoothstep(542., 775., race.x);
     col = mix(col, col * vec3(1.28, .72, .87) + vec3(.12, .026, .08), dusk);

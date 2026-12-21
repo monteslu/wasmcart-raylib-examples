@@ -4,7 +4,7 @@
 
 Use Up or Down to choose difficulty. Press the bottom face button or Space to join. Friends can join on separate controllers. Press Start or Enter to play. The computer controls any remaining divers.
 
-![Divers competing for a crown worth 50 gold](../../art/reef/screenshot-3.png)
+![A diver pulses near the center of the reef](../../art/reef/screenshot-3.png)
 
 | Action | Controller | Keyboard |
 |---|---|---|

@@ -140,8 +140,58 @@ static float rnd(int k) {
     h = (h ^ (h >> 16)) * 2246822519u;
     return (h >> 8) / 16777216.f;
 }
+static void marina(int key, float side, float z) {
+    float x = 20 * side;
+    float l = 2.3f + 2 * rnd(key + 32);
+    DrawCube(P(x, 1, z), 5, .25f, l * 2, C(ac795a));
+    for (int s = -1; s <= 1; s += 2) {
+        for (int j = -1; j <= 1; j++) {
+            float px = x + 2.26f * s, pz = z + j * l * .93f;
+            rod(P(px, -.9f, pz), P(px, 1.76f, pz), .094f, .121f, C(5c3740));
+            rod(P(px, 1.6f, pz), P(px, 1.8f, pz), .13f, .144f, MILK);
+        }
+    }
+    Color paint = key == 4 ? C(ff7148) : key == 28 ? SEA : C(ffb344);
+    DrawCube(P(x, 2.5f, z), 3.7f, 2.8f, 3.9f, paint);
+    DrawCube(P(x - side * 1.88f, 2.58f, z), .15f, 1.31f, 2.97f, C(294757));
+    for (int k = -2; k <= 2; k++)
+        DrawCube(P(x - side * 1.97f, 2.58f, z + k * .73f), .12f, 1.48f, .075f, MILK);
+    for (int s = -1; s <= 1; s += 2) {
+        DrawCube(P(x, 2.57f, z + s * 1.98f), 2.42f, 1.24f, .11f, C(15415b));
+        sheet(P(x, 5.16f, z - 2.38f), P(x, 5.16f, z + 2.38f), P(x + s * 2.56f, 3.7f, z + 2.38f),
+              P(x + s * 2.56f, 3.7f, z - 2.38f), C(8c392c));
+        tri(P(x, 5.16f, z + s * 1.95f), P(x - 2, 3.88f, z + s * 1.95f),
+            P(x + 2, 3.88f, z + s * 1.95f), MILK);
+    }
+    float mx = x + 1.61f * side;
+    rod(P(mx, 1, z + 2.29f), P(mx, 8, z + 2.29f), .062f, .043f, WHITE);
+    tri(P(mx, 8, z + 2.29f), P(mx, 6.9f, z + 2.29f),
+        P(mx - 2.1f, 7.41f, z + 2.4f + .66f * sinf(surf * 6)), paint);
+}
+static void catboat(float x, float z, int k) {
+    float y = wave(x, z);
+    rod(P(x, y + .21f, z - 2.52f), P(x, y + .22f, z + 2.13f), .18f, .68f, MILK);
+    rod(P(x, y, z), P(x, y + 7, z), .061f, .042f, INK);
+    Color fabric = k % 2 ? C(ff5443) : C(ffc455);
+    for (int s = -1; s <= 1; s += 2) {
+        Vector3 top = P(x, y + (s > 0 ? 6.9f : 5.66f), z);
+        Vector3 base = P(x, y + 1.16f, z);
+        for (int i = 1; i <= 9; i++) {
+            float f = i / 9.f;
+            Vector3 q = P(x + .68f * sinf(f * PI) + .083f * sinf(surf * 2 + 4 * f),
+                          y + 1.14f + .27f * f, z + s * 2.34f * f);
+            tri(top, base, q, i == 6 || i < 3 ? MILK : fabric);
+            base = q;
+        }
+    }
+}
 static void shore(int seed, float x, float z) {
     float rise = 1 + 14 * rnd(seed);
+    float side = x > 0 ? 1 : -1;
+    if (seed == 4 || seed == 28 || seed == 64 || seed == 76)
+        marina(seed, side, z);
+    if (seed == 6 || seed == 17 || seed == 55 || seed == 71)
+        catboat(side * 17.86f, z, seed);
     // Sand aprons, intertidal boulders and outlying pinnacles.
     DrawCylinderEx(P(x, -1.1f, z), P(x, 1.5f, z), 10, 6, 12, C(f2c989));
     for (int i = 0; i < 12; i++) {
@@ -163,7 +213,21 @@ static void shore(int seed, float x, float z) {
         DrawCylinderEx(base, top, r + 1, r * .78f, 8, C(886454));
         DrawCylinderEx(top, P(top.x, h + .74f, b - 1), r * .87f, r * .68f, 9,
                        i % 2 ? C(75b344) : C(5f9335));
-        if (seed % 5 == 3 && i == 0) {
+        // Break the plateau with tree crowns and vines silhouetted against the sky.
+        if (z > -77 && h > 2) {
+            for (int j = 0; j < 7; j++) {
+                float theta = 2.4f * j + k;
+                float size = .6f + 1.44f * rnd(k * 37 + j);
+                Vector3 q =
+                    P(top.x + r * .5f * cosf(theta), top.y + .65f, top.z + r * .52f * sinf(theta));
+                DrawSphereEx(q, size, 4, 6, j % 3 ? C(316733) : C(6c9c38));
+                if (j < 3) {
+                    Vector3 lip = P(top.x - side * r * .81f, top.y + .36f, top.z + (j - 1) * .65f);
+                    rod(lip, Vector3Add(lip, P(-.44f * side, -size, 0)), .36f, .04f, C(457439));
+                }
+            }
+        }
+        if ((seed == 3 || seed == 21 || seed == 62) && i == 0) {
             float mx = top.x, mz = top.z;
             for (int j = 0; j < 5; j++)
                 rod(P(mx, h + .8f + 1.4f * j, mz), P(mx, h + 2.2f + 1.4f * j, mz), 1.7f - .14f * j,

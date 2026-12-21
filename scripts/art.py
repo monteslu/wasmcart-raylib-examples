@@ -19,10 +19,10 @@ def lettering(draw, center, label, size, color, width):
 def package_3d():
     gallery = {
         'hydro': ('HYDRO RUSH', '3bf6ff', 107, 840, 1780, 'Jump timing|Perfect landing|Sunset finish'),
-        'neon': ('NEON PURSUIT', 'ff5293', 253, 490, 760, 'Interception|Skybridge|Underpass'),
+        'neon': ('NEON PURSUIT', 'ff5293', 110, 1100, 2050, 'Sunset Strip|Drift boost|Break contact'),
         'wildwood': ('WILDWOOD', 'ffee85', 120, 1880, 2277, 'Sky chain|Autumn leap|The keepers'),
-        'crystal': ('CRYSTAL DEPTHS', '75fff5', 72, 156, 580, 'First pulse|Shattering a spire|Gem rush'),
-        'starbreaker': ('STARBREAKER', 'ff9564', 216, 782, 915, 'Overdrive|The flagship|Counter burst'),
+        'crystal': ('CRYSTAL DEPTHS', '75fff5', 52, 312, 1180, 'Sun pearl|Echo upgrade|Vault hydra'),
+        'starbreaker': ('STARBREAKER', 'ff9564', 190, 782, 915, 'Above the city|The flagship|Counter burst'),
         'ironworks': ('IRONWORKS', 'ffb633', 372, 1330, 1855, 'Perfect magnet|Rotor arms|Meltdown'),
     }
     for name, (title, accent, first, second, third, labels) in gallery.items():
@@ -47,13 +47,29 @@ def package_3d():
 
 
 def classics():
-    for name in ('sunskip','court','brine','reef','circuit','moth'):
+    selections = {
+        'sunskip': ([1, 3, 5], 'Approach|Through the ring|Island chain|Race start|First gate|Fuel pickup'),
+        'court': ([1, 3, 5], 'First serve|Fresh point|Comet return|Team serve|In the air|Return volley'),
+        'brine': ([1, 3, 5], 'Below the buoy|Sonar pulse|Jellyfish crossing'),
+        'reef': ([1, 3, 5], 'Pearl rush|The chase|Pulse'),
+        'circuit': ([8, 3, 5], 'Electric rails|Dodge the surge|Across the arena'),
+        'moth': ([1, 11, 19], 'Red root|Branch rotation|Twilight garden'),
+    }
+    for name, (frames, labels) in selections.items():
         src = Path('out/gate') / name
         dest = Path('art') / name
         spec = json.loads((dest/'art.json').read_text())
         for key in ('icon', 'cover', 'background', 'title'):
             spec[key] = key+'.png'
             copyfile(src / spec[key], dest / spec[key])
+        shots = [f'play-{frame}' for frame in frames]
+        if name in ('sunskip', 'court'):
+            shots.extend(['multi-1', 'multi-2', 'multi-3'])
+        for shot, label, item in zip(shots, labels.split('|'), spec['screenshots'], strict=True):
+            copyfile(src / (shot+'.png'), dest / item['path'])
+            item['label'] = label
+        if name == 'circuit':
+            copyfile(src / 'play-1.png', Path('games/circuit/first-round.png'))
         (dest/'art.json').write_text(json.dumps(spec, indent=2)+'\n')
 
 

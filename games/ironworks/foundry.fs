@@ -3,6 +3,7 @@ precision highp float;
 in vec3 pos;
 in vec4 tint;
 uniform vec4 blast;
+uniform vec4 stacks[13];
 uniform float clock;
 out vec4 finalColor;
 float hash(vec2 p){
@@ -23,6 +24,19 @@ void main(){
  vec3 view=normalize(eye-pos),n=normalize(cross(dFdx(pos),dFdy(pos)));
  vec3 heat=vec3(1.,.234,.044);
  vec3 c=tint.rgb;
+ if(tint.a>.815 && tint.a<.84){
+   float x=abs(pos.x)-9.3;
+   float h=pos.y+1.5;
+   vec2 q=vec2(pos.x*1.42,pos.y-.93*clock);
+   float body=billow(q*.74+vec2(.2*clock,0.));
+   float scatter=billow(q+body*2.4);
+   float lobe=1.-smoothstep(.3,2.85,abs(x+.45*sin(h+clock)+body-.58));
+   float opacity=smoothstep(.42,.94,scatter)*lobe*(1.-smoothstep(1.,9.,h))*.75;
+   vec3 smoke=mix(vec3(.12,.13,.18),vec3(.76,.55,.45),body);
+   smoke+=heat*1.4*exp(-h*.63);
+   finalColor=vec4(smoke,opacity);
+   return;
+ }
  if(tint.a>.53 && tint.a<.8){
    vec3 q=pos+clock*vec3(-.84,-3.82,.26);
    float f=grain(q.xy*1.69+q.z*.6)+.6*grain(q.yz*4.2);
@@ -42,7 +56,12 @@ void main(){
    vec3 lava=mix(vec3(1.8,.77,.14),vec3(.99,.075,.006),crust);
    if(tint.a<.3){
      c=mix(lava,vec3(.13,.036,.048),smoothstep(.13,.18,abs(.49-f)+.11*(flow-.5)));
-     c*=.49+.24*grain(p*3.);
+     c*=.4+.19*grain(p*3.);
+     c+=vec3(1.,.62,.09)*pow(clamp(1.-abs(.57-f)*27.,0.,1.),4.)*.44;
+     float reflection=abs(abs(pos.x)-9.3+.5*sin(pos.z+flow*6.));
+     c+=heat*.6*exp(-reflection*2.);
+     c*=.38+.62*smoothstep(.9,3.,abs(pos.z));
+     c+=heat*.18*smoothstep(.77,1.,flow);
    }else c=lava;
  }else if(tint.a>.99){
    vec2 uv=pos.xy+vec2(pos.z*.34,pos.z*.79);
@@ -52,7 +71,33 @@ void main(){
    vec3 r=reflect(-view,n);
    c=mix(c,vec3(.45,.17,.06),age*.74);
    c*=vec3(.38,.48,.66)+max(dot(n,h),0.)*vec3(1.,1.16,1.24);
-   c*=.57+rust*.8;
+   c*=.44+rust*.77;
+   vec2 steel=uv*vec2(.87,26.);
+   float brush=grain(steel*5.1);
+   c+=vec3(.29,.36,.54)*pow(max(dot(r,h),0.),3.)*brush;
+   float band=pow(max(0.,1.-abs(.22+r.y)*3.4),8.);
+   c+=vec3(.64,.72,.85)*(.13+.58*brush)*band;
+   // Furnace light moves over raised rims, including the underside of the gun.
+   float flame=.76+.17*sin(4.3*clock+pos.x)+.09*cos(clock*9.-pos.z);
+   c+=heat*flame*(.055+.28*max(0.,-n.y))*exp(-abs(pos.y)*.38);
+   c*=.77+.23*smoothstep(.02,.44,abs(pos.y));
+   if(abs(pos.x)<9.4&&pos.z<1.49&&pos.z>-.98&&pos.y<8.){
+       float shadow=0.; float glow=0.;
+       for(int i=0;i<13;i++){
+           vec4 stack=stacks[i];
+           float dx=abs(pos.x-stack.x);
+           if(stack.z>0. && dx<2.){
+               if(pos.y<.058 && pos.z>.42){
+                   float y=stack.y;
+                   float reach=.46+stack.z*.14;
+                   shadow=max(shadow,exp(-max(0.,dx-.45)*4.-abs(y)*1.7-max(0.,pos.z-reach)*5.));
+               }
+               if(stack.w>0.)glow=max(glow,exp(-3.*length(vec2(dx,stack.w-pos.y))));
+           }
+       }
+       c*=1.-.81*shadow;
+       c+=vec3(.02,.73,.93)*glow*.47;
+   }
    c+=vec3(.9,.94,1.)*pow(max(dot(r,h),0.),23.)*(1.-rust);
    c+=heat*(.06+.52*max(-r.y,0.)+.5*max(-n.y,0.))/(.61+abs(pos.y+.6)*.47);
    c+=vec3(.74,.82,.82)*pow(max(0.,1.-abs(dot(view,n))),4.)*.38;
@@ -60,10 +105,21 @@ void main(){
    c+=heat*.59*exp(-abs(abs(pos.x)-9.)*.57);
    if(tint.b>.75 && tint.r<.3)c+=vec3(.05,.3,.53);
  }
+ vec3 source=blast.xyz-pos;
+ float pulseDist=length(source);
+ float lobe=pow(max(dot(reflect(-view,n),normalize(source)),0.),12.);
+ float bounce=abs(blast.w)*(.35*lobe+.11*max(0.,dot(n,normalize(source))))/(1.+.21*pulseDist);
+ c+=bounce*(blast.w<0.?vec3(.03,.87,1.):vec3(1.,.44,.1));
  c+=(blast.w<0.?vec3(.07,.76,1.):vec3(1.,.65,.25))*abs(blast.w)/(1.+dot(pos-blast.xyz,pos-blast.xyz));
  float steam=exp(-abs(pos.y-2.)*.41)*.34;
  vec3 fog=mix(vec3(.093,.146,.215),vec3(.91,.285,.048),steam);
  float depth=max(0.,-pos.z-1.);
- c=mix(c,fog,1.-exp(-depth*.045));
+ c=mix(c,fog,1.-exp(-depth*.046));
+ if(depth>1.) {
+   float smoke=billow(pos.xy*.42+vec2(pos.z*.4,clock*-.27));
+   float shaft=exp(-abs(pos.x-.39*pos.y+1.59)*1.7);
+   c+=vec3(.27,.43,.62)*shaft*smoke*.66;
+   c+=mix(vec3(.12,.28,.53),heat,steam*2.)*smoothstep(.6,1.,smoke)*.34;
+ }
  finalColor=vec4(c,1.);
 }

@@ -6,11 +6,11 @@
 
 1. Choose **Easy** with Up or Down. Press the bottom face button or Space to join. Friends can join on their own pads. Start or Enter launches the match and fills empty seats with computer players.
 2. Find your number. If you joined first, you are the mint **1** in the upper left. Keep still for the first line so you can practice timing.
-3. Watch the arrows at the edge. In the picture below, red arrows on the right point left. A vertical line will sweep from right to left.
+3. Watch the arrows at the edge. In the picture below, gold arrows along the bottom point up. A horizontal line will sweep toward the top.
 4. **Wait until the line is close.** When the Jump prompt appears over your drone, tap the bottom face button or Space. You can jump in place. If you jump as soon as the arrows appear, you may land on the line.
 5. When the colored bar under your health fills, you can jump again. If another line arrives sooner, dash toward it to pass through safely.
 
-![The mint player is on the left. Red arrows on the right warn of a line moving left.](first-round.png)
+![The mint player is on the left. Gold arrows at the bottom warn of a line moving up.](first-round.png)
 
 ## Controls
 

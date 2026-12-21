@@ -161,14 +161,14 @@ static void step(void) {
 }
 static void render(void) {
     ocean();
-    for (int i = 0; i < 34; i++) {
-        float x = 128 + i * 16, y = 455 - (i * 47 % 42);
-        DrawEllipse(x, y, 19, 17, C(071828));
-        for (int k = -1; k <= 1; k++) {
-            Vector2 tip = V(x + k * 9 + sinf(i + GetTime()) * 3, y - 18 + 8 * abs(k));
-            line(V(x, y), tip, 3, C(148389));
-            DrawCircleV(tip, 3, ROSE);
-        }
+    float t = GetTime();
+    for (int i = 1; i < 23; i++) {
+        unsigned key = i * 1387;
+        float x = 99 + 609 * reefNoise(key), y = 442 + 14 * reefNoise(key + 37);
+        float r = 9 + 18 * reefNoise(key + 13);
+        DrawPoly(V(x, y), 6, r, key * 81, C(071828));
+        if (reefNoise(key + 51) > .37f)
+            seaFan(V(x, y - r * .39f), key, 11 + 36 * reefNoise(key + 57), t);
     }
     for (int k = 0; k < 18; k++)
         if (!respawn[k]) {
@@ -200,22 +200,43 @@ static void render(void) {
             DrawCircleLinesV(d.origin, (175 - d.charge) * 4, c);
         int x = d.p.x, y = d.p.y;
         glow(x, y, 41, c);
-        for (int j = -1; j <= 1; j += 2)
-            DrawEllipse(x + j * 10, y + 13, 6, 8, c);
-        for (int j = -1; j <= 1; j++) {
-            line(V(x + j * 13, y), V(x + j * 20, y + 4 * sinf(tick * .15f + i)), 6, c);
-            DrawCircle(x + j * 20, y + 4 * sinf(tick * .15f + i), 4, MILK);
+        float swim = sinf(t * 9 + i * 3);
+        float lean = Clamp(d.v.x * .84f, -5, 5);
+        for (int j = -1; j <= 1; j += 2) {
+            Vector2 foot = V(x + j * (9 + swim * 3) - lean, y + 19 + j * 3 * swim);
+            Vector2 hand = V(x + j * (21 + swim * 2), y + 5 + j * 4 * swim);
+            line(V(x + j * 6, y + 5), foot, 6, INK);
+            line(foot, Vector2Add(foot, V(j * 6 - lean, 3)), 5, c);
+            line(V(x + j * 13, y), hand, 7, INK);
+            line(V(x + j * 13, y), hand, 4, c);
+            DrawCircleV(hand, 4.83f, INK);
+            DrawCircleV(hand, 3.68f, MILK);
         }
         helmet(x, y, 18, c);
         DrawRectangle(x - 2, y - 22, 4, 7, INK);
-        DrawCircle(x, y - 20, 3, c);
+        DrawCircle(x, y - 21, 3.36f, c);
+        float angle = t * 4 + i;
+        for (int j = 0; j <= i; j++) {
+            float a = angle + j * 2 * PI / (i + 1);
+            DrawCircle(x + 15 * cosf(a), y + 15 * sinf(a), 1.54f, MILK);
+        }
         if (Vector2Length(d.v) > 1)
             for (int k = 0; k < 4; k++) {
                 Vector2 bubble = Vector2Subtract(d.p, Vector2Scale(d.v, 5 + k * 1.9f));
                 DrawCircleLinesV(bubble, 1 + k * .65f, Fade(c, .53f));
             }
-        pill(x - 14, y - 9, 28, 15, INK);
-        text(d.stun ? "X" : TextFormat("%d", i + 1), x, y - 10, 15, MILK);
+        pill(x - 14, y - 10, 28, 18, INK);
+        if (d.stun)
+            text("X", x, y - 10, 16, ROSE);
+        else {
+            float blink = fmodf(t + i * .86f, 3.2f) < .13f ? .66f : 3.85f;
+            for (int eye = -1; eye <= 1; eye += 2) {
+                DrawEllipse(x + lean * .57f + eye * 5, y - 1, 2.03f, blink, MILK);
+                DrawCircle(x + lean * .57f + eye * 5, y - 2, 1.36f, c);
+            }
+        }
+        DrawCircle(x - 16, y + 11, 8.4f, INK);
+        text(TextFormat("%d", i + 1), x - 16, y + 4, 13, c);
         for (int j = 0; j < d.cargo; j++)
             DrawCircle(x + 7 * j - (d.cargo - 1) * 3.5f, y - 25, 3, SUN);
     }
@@ -233,6 +254,8 @@ static void render(void) {
             DrawCircleV(peak, 3, MILK);
         }
         line(V(pos.x - 11, pos.y + 6), V(pos.x + 11, pos.y + 6), 5, SUN);
+        DrawPoly(pos, 4, 5.2f, 0, C(c32947));
+        DrawCircle(pos.x - 1, pos.y - 1, 1.5f, MILK);
         if (carrier < 0) {
             pill(pos.x - 25, pos.y + 12, 50, 19, INK);
             text(TextFormat("+%d", bounty()), pos.x, pos.y + 13, 15, SUN);

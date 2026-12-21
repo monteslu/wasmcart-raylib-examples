@@ -108,11 +108,30 @@ void main(){
  c+=radiance*(1.-c);
  // Screen blend protects highlights from clipping as halos overlap.
  c+=bloom*(1.-c)*(scene==4||scene==3?.89:scene==2?.35:.66);
+ if(scene>=6){
+   // Lens diffusion: blur the already isolated quarter-resolution highlights,
+   // leaving the primary image sharp. Blue-hour signs and flares scatter
+   // horizontally through the anamorphic lens.
+   vec3 scatter=vec3(0.), streak=vec3(0.);
+   for (int j=0;j<8;j++){
+     float a=float(j)*2.399963;
+     vec2 tap=vec2(.6*cos(a),sin(a))*(.008+.004*float(j));
+     scatter+=texture(halo,uv+tap).rgb*.125;
+     if(scene==7||scene==10){
+       vec2 u=vec2(.007*float(j+1),0.);
+       streak+=(texture(halo,uv-u).rgb+texture(halo,uv+u).rgb)*(.10-.011*float(j));
+     }
+   }
+   // Keep bright surfaces distinct and preserve deep blacks.
+   float strength=scene==7?.36:scene==10?.33:scene==8?.22:.17;
+   c+=(1.-c)*(scatter*strength+streak*vec3(.23,.19,.16));
+   if(scene==7)c=mix(vec3(.015,.032,.052),c,smoothstep(.0,.13,max(c.r,max(c.g,c.b))));
+ }
  if(scene==4){
    c+=.031*sin(3.1415926*gl_FragCoord.y);
    c+=vec3(.065,.03,.085)*dark*pow(.5+.5*sin(p.x*11.+p.y*4.-t),4.);
  }
- c=mix(vec3(dot(c,vec3(.24,.65,.11))),c,1.12);
+ c=mix(vec3(dot(c,vec3(.24,.65,.11))),c,scene==7?1.02:1.12);
  c*=1.065-.49*edge;
  finalColor=vec4(c,1.);
 }

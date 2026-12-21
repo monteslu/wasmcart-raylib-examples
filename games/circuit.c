@@ -46,7 +46,8 @@ static void shove(int i) {
 }
 static void newRound(void) {
     for (int i = 0; i < 4; i++)
-        nodes[i] = (Node){.p = V(i % 2 ? 608 : 192, i < 2 ? 152 : 318), .life = 3, .won = nodes[i].won};
+        nodes[i] =
+            (Node){.p = V(i % 2 ? 608 : 192, i < 2 ? 152 : 318), .life = 3, .won = nodes[i].won};
     for (int i = 0; i < 8; i++)
         rails[i] = (Rail){0};
     inset = elapsed = breakTime = 0;
@@ -124,7 +125,8 @@ static void step(void) {
             if (difficulty == EXPERT && !n->dash)
                 for (int j = 0; j < 4; j++) {
                     Vector2 delta = Vector2Subtract(nodes[j].p, n->p);
-                    if (i != j && nodes[j].life && !airborne(nodes[j]) && Vector2Length(delta) < 87) {
+                    if (i != j && nodes[j].life && !airborne(nodes[j]) &&
+                        Vector2Length(delta) < 87) {
                         move = Vector2Normalize(delta);
                         dash = true;
                         break;
@@ -166,8 +168,9 @@ static void step(void) {
             ping(9);
             spray(n->p, wcColor(i), 19);
         }
-        n->v = n->pushed ? Vector2Scale(n->v, .94f)
-                         : Vector2Lerp(n->v, Vector2Scale(Vector2ClampValue(move, 0, 1), 4.4f), .17f);
+        n->v = n->pushed
+                   ? Vector2Scale(n->v, .94f)
+                   : Vector2Lerp(n->v, Vector2Scale(Vector2ClampValue(move, 0, 1), 4.4f), .17f);
         n->p = Vector2Add(n->p, n->v);
         n->p.x = Clamp(n->p.x, 44 + inset * 2, 756 - inset * 2);
         n->p.y = Clamp(n->p.y, 84 + inset, 395 - inset);
@@ -225,41 +228,121 @@ static void step(void) {
         }
     }
 }
-static void render(void) {
-    float t = GetTime();
-    for (int i = 0; i < 4; i++)
-        emitter(i, nodes[i].p, nodes[i].jump, nodes[i].life, wcColor(i));
-    backdrop();
-    int x = 27 + 2 * inset, y = 67 + inset, w = 800 - 2 * x, h = 412 - y - inset;
-    for (int i = 0; i < 18; i++) {
-        float col = 18 + (i % 9) * 96;
-        DrawRectangle(col, 57, 54, 3, Fade(ROSE, .5f + .45f * sinf(i + t * 3)));
-        DrawRectangle(col, 414, 54, 3, Fade(SEA, .5f + .45f * sinf(i + t * 3)));
+static float altitude(Node n) { return airborne(n) ? 33 * sinf(PI * (58 - n.jump) / 26) : 0; }
+static void accelerator(int x, int y, int width, int height, float t) {
+    static Shader glass;
+    if (!glass.id)
+        glass = LoadShader(NULL, "arc.fs");
+    Vector4 bounds = {x, y, width, height}, phase = {t, roundNo, slow / 144.f, breakTime};
+    Vector4 pilots[4], colors[4], sweeps[8];
+    for (int i = 0; i < 4; i++) {
+        Node n = nodes[i];
+        pilots[i] = (Vector4){n.p.x, n.p.y, altitude(n), n.life};
+        colors[i] = ColorNormalize(wcColor(i));
     }
-    pill(x, y, w, h, C(10122c));
-    BeginScissorMode(pixels(x), pixels(y), pixels(x + w) - pixels(x), pixels(y + h) - pixels(y));
-    for (int i = 0; i < 26; i++)
-        for (int j = 0; j < 15; j++) {
-            float phase = .5f + .5f * sinf(i * .6f + j * .44f - t * 2);
-            DrawRectangle(i * 32, j * 32, 30, 30, ColorLerp(C(131433), C(24285c), phase));
-            DrawCircle(i * 32, j * 32, 1.5f, C(675da6));
-            line(V(i * 32 + 2, j * 32 + 1), V(i * 32 + 29, j * 32 + 1), 1, Fade(SEA, .14f));
-            if ((i * 13 + j * 11) % 6 == 0)
-                DrawPolyLines(V(i * 32 + 15, j * 32 + 15), 6, 9, 0, Fade(SEA, .19f));
+    for (int i = 0; i < 8; i++) {
+        Rail r = rails[i];
+        sweeps[i] = (Vector4){r.pos, r.speed, r.vertical + 2 * r.returning, r.warn};
+    }
+    SetShaderValue(glass, GetShaderLocation(glass, "phase"), &phase, SHADER_UNIFORM_VEC4);
+    SetShaderValue(glass, GetShaderLocation(glass, "bounds"), &bounds, SHADER_UNIFORM_VEC4);
+    SetShaderValueV(glass, GetShaderLocation(glass, "pilots[0]"), pilots, SHADER_UNIFORM_VEC4, 4);
+    SetShaderValueV(glass, GetShaderLocation(glass, "neon[0]"), colors, SHADER_UNIFORM_VEC4, 4);
+    SetShaderValueV(glass, GetShaderLocation(glass, "sweeps[0]"), sweeps, SHADER_UNIFORM_VEC4, 8);
+    BeginShaderMode(glass);
+    DrawRectangle(0, 0, 800, 450, WHITE);
+    EndShaderMode();
+}
+// Rail gantries throw sparks in the direction opposite their motion.
+static void carriage(Vector2 p, Vector2 travel, Color c, float t, int side) {
+    Vector2 normal = V(-travel.y * side, travel.x * side);
+    glow(p.x, p.y, 32, c);
+    DrawPoly(p, 6, 11, 30, INK);
+    DrawPolyLinesEx(p, 6, 10, 30, 2, c);
+    enamel(p.x, p.y, 5, 5, c);
+    for (int j = 0; j < 11; j++) {
+        float f = fmodf(t * (1.8f + j * .037f) + j * .3819f, 1);
+        float speed = 18 + 14 * sinf(j * 4.43f);
+        Vector2 dir =
+            Vector2Add(Vector2Scale(travel, -speed), Vector2Scale(normal, 12 + 9 * sinf(j * 1.7f)));
+        Vector2 a = Vector2Add(p, Vector2Scale(dir, f * 1.65f));
+        line(a, Vector2Add(a, Vector2Scale(dir, .19f)), 1.45f, Fade(j % 3 ? c : MILK, 1 - f));
+    }
+}
+static void drone(int id, Node n, Color c, float t) {
+    float z = altitude(n);
+    float angle = t * (id % 2 ? -.68f : .68f);
+    DrawEllipse(n.p.x, n.p.y + 9, 18, 6, Fade(BLACK, .67f));
+    if (z > 0)
+        DrawRing(n.p, 12 + z * .25f, 13 + z * .25f, 0, 360, 40, Fade(c, .67f));
+    n.p.y -= z;
+    float velocity = Vector2Length(n.v);
+    bool dash = n.dash > 89;
+    if (velocity > .32f) {
+        Vector2 back = Vector2Scale(n.v, -1 / velocity);
+        Vector2 side = V(-back.y, back.x);
+        for (int j = -1; j <= 1; j += 2) {
+            Vector2 q = Vector2Add(n.p, Vector2Scale(side, 9 * j));
+            Vector2 tail = Vector2Add(q, Vector2Scale(back, 17 + velocity * (dash ? 3.3f : 2.2f)));
+            line(q, tail, dash ? 8 : 4, Fade(c, dash ? .57f : .28f));
+            line(q, Vector2Lerp(q, tail, .87f), dash ? 3 : 1.5f, dash ? MILK : c);
+            glow(tail.x, tail.y, 10, c);
         }
+    }
+    glow(n.p.x, n.p.y, 42, c);
+    DrawPoly(n.p, 12, 20, 0, INK);
+    DrawRing(n.p, 16, 19, 0, 360, 44, n.inv && tick % 14 < 7 ? WHITE : c);
+    for (int k = 0; k < id + 3; k++) {
+        float a = angle + k * 2 * PI / (id + 3);
+        Vector2 dir = V(cosf(a), sinf(a));
+        Vector2 p = Vector2Add(n.p, Vector2Scale(dir, 21));
+        DrawPoly(p, 6, 6.45f, a * RAD2DEG, INK);
+        DrawPoly(p, 6, 5.04f, a * RAD2DEG, C(554878));
+        DrawPoly(p, 4, 3.66f, a * RAD2DEG, c);
+        DrawCircleV(p, 1.42f, WHITE);
+        DrawRing(n.p, 21, 22, a * RAD2DEG + 14, a * RAD2DEG + 34, 6, c);
+    }
+    enamel(n.p.x, n.p.y, 15, 15, ColorLerp(c, INK, .67f));
+    text(TextFormat("%d", id + 1), n.p.x, n.p.y - 11, 20, MILK);
+    if (n.inv > 66) {
+        glow(n.p.x, n.p.y, 36, SUN);
+        for (int i = 0; i < 3; i++)
+            DrawRing(n.p, 29, 32, 120 * i + t * 100, 120 * i + 103 + t * 100, 21, SUN);
+    } else if (dash || z > 0)
+        DrawCircleLinesV(n.p, 27, MILK);
+    if (n.inv > 38 && n.inv <= 66) {
+        float progress = (66 - n.inv) / 28.f;
+        DrawRing(n.p, 23 + 33 * progress, 27 + 33 * progress, 0, 360, 48, Fade(c, 1 - progress));
+    }
+}
+static void render(void) {
+    float t = mode == TITLE ? age / 60.f : tick / 60.f;
+    int x = 27 + 2 * inset, y = 67 + inset, w = 800 - 2 * x, h = 412 - y - inset;
+    accelerator(x, y, w, h, t);
+    BeginScissorMode(pixels(x), pixels(y), pixels(x + w) - pixels(x), pixels(y + h) - pixels(y));
     for (int i = 0; i < 8; i++) {
         Rail r = rails[i];
         if (!r.speed)
             continue;
         Color c = r.returning ? C(a780ff) : r.vertical ? ROSE : SUN;
         if (r.warn) {
-            int n = (r.speed > 0 ? 1 : -1);
-            for (int k = 0; k < 13; k++) {
-                Vector2 a = r.vertical ? V(n == 1 ? x + 24 : x + w - 24, y + k * 32)
-                                       : V(x + k * 65, n == 1 ? y + 24 : y + h - 24);
-                Vector2 f = r.vertical ? V(11 * n, 0) : V(0, 11 * n), s = V(-f.y, f.x);
-                line(Vector2Add(a, s), Vector2Add(a, f), 4, c);
-                line(Vector2Subtract(a, s), Vector2Add(a, f), 4, c);
+            float sign = r.speed > 0 ? 1 : -1;
+            Vector2 direction = r.vertical ? V(sign, 0) : V(0, sign);
+            Vector2 normal = V(-direction.y, direction.x);
+            Vector2 root = V(x + w * .5f, y + h * .5f);
+            root = Vector2Subtract(root, Vector2Scale(direction, (r.vertical ? w : h) * .5f));
+            Vector2 half = Vector2Scale(normal, (r.vertical ? h : w) * .5f);
+            line(Vector2Subtract(root, half), Vector2Add(root, half), 13, Fade(c, .67f));
+            for (int k = -1; k <= 1; k++) {
+                Vector2 base = Vector2Add(root, Vector2Scale(half, .68f * k));
+                for (int j = 0; j < 2; j++) {
+                    float phase = fmodf(t * 3.2f + .5f * j, 1);
+                    Vector2 a = Vector2Add(base, Vector2Scale(direction, 8 + 26 * phase));
+                    Vector2 apex = Vector2Add(a, Vector2Scale(direction, 10));
+                    for (int m = -1; m <= 1; m += 2)
+                        line(Vector2Add(a, Vector2Scale(normal, m * 10)), apex, 4,
+                             Fade(c, 1 - phase * .88f));
+                }
             }
             continue;
         }
@@ -285,13 +368,29 @@ static void render(void) {
     }
     if (charged) {
         Color color = freeze ? SEA : SUN;
+        for (int j = 0; j < 2; j++)
+            DrawRing(pickup, 27, 28.4f, t * 154 + 180 * j, t * 154 + 110 + 180 * j, 18, color);
         glow(pickup.x, pickup.y, 57, color);
         DrawPoly(pickup, 4, 21, tick * 2, color);
         DrawPoly(pickup, 4, 17, tick * 2, INK);
         text(freeze ? "II" : "+", pickup.x, pickup.y - 12, 21, color);
     }
     EndScissorMode();
-    DrawRectangleLinesEx((Rectangle){x, y, w, h}, 3, SEA);
+    DrawRectangleLinesEx((Rectangle){x, y, w, h}, 2, slow ? SEA : C(a7a8ff));
+    for (int j = 0; j < 8; j++) {
+        Rail r = rails[j];
+        if (!r.speed || r.warn)
+            continue;
+        if (r.vertical ? (r.pos < x || r.pos > x + w) : (r.pos < y || r.pos > y + h))
+            continue;
+        Color c = r.returning ? C(a780ff) : r.vertical ? ROSE : SUN;
+        float sign = r.speed > 0 ? 1 : -1;
+        for (int i = 0; i < 2; i++) {
+            Vector2 p = r.vertical ? V(r.pos, y + h * i) : V(x + w * i, r.pos);
+            carriage(p, r.vertical ? V(sign, 0) : V(0, sign), c, t,
+                     (i ? -1 : 1) * sign * (r.vertical ? 1 : -1));
+        }
+    }
     for (int i = 0; i < 4; i++) {
         Node n = nodes[i];
         Color c = wcColor(i);
@@ -324,31 +423,11 @@ static void render(void) {
                 if (cue)
                     wcHint(cx, cy, 21, WC_SOUTH, "", "Jump");
                 else
-                    text(wcHumans(&party) == 1 ? "YOU" : TextFormat("P%d", i + 1), cx, cy - 10, 18, c);
+                    text(wcHumans(&party) == 1 ? "YOU" : TextFormat("P%d", i + 1), cx, cy - 10, 18,
+                         c);
             }
         }
-        float z = n.jump > 32 ? 33 * sinf(PI * (58 - n.jump) / 26) : 0;
-        DrawEllipse(n.p.x, n.p.y + 9, 18, 6, BLACK);
-        n.p.y -= z;
-        glow(n.p.x, n.p.y, 44, c);
-        for (int k = 0; k < 3; k++) {
-            float a = tick * .054f + k * PI * 2 / 3;
-            Vector2 tail = V(n.p.x + cosf(a) * 26, n.p.y + sinf(a) * 26);
-            DrawCircleV(tail, 2.6f, c);
-        }
-        DrawPoly(n.p, 6, 22, tick, INK);
-        for (int k = 0; k < 6; k++) {
-            float angle = (tick + 60 * k) * DEG2RAD;
-            Vector2 end = V(n.p.x + cosf(angle) * 21, n.p.y + sinf(angle) * 21);
-            DrawPoly(end, 4, 5, angle * RAD2DEG, c);
-        }
-        enamel(n.p.x, n.p.y, 16, 16, ColorLerp(c, INK, .55f));
-        DrawPolyLinesEx(n.p, 6, 21, tick, 3, n.inv && tick % 14 < 7 ? WHITE : c);
-        text(TextFormat("%d", i + 1), n.p.x, n.p.y - 11, 20, c);
-        if (n.dash > 89 || n.jump > 32)
-            DrawCircleLinesV(n.p, 25, MILK);
-        if (n.inv > 66)
-            DrawRing(n.p, 28, 32, 0, 360, 30, SUN);
+        drone(i, n, c, t);
     }
     if (roundNo == 1 && !breakTime && elapsed < 720) {
         const char *tips[] = {"Arrows warn where the line starts. Jump as it reaches you.",
@@ -359,8 +438,8 @@ static void render(void) {
         text(TextFormat("%02d", (1859 - elapsed) / 60), 742, 417, 22, SUN);
     } else
         text(slow && !breakTime ? "SLOW TIME"
-             : breakTime        ? (victor < 0 ? "DRAW" : TextFormat("P%d TAKES THE ROUND", victor + 1))
-                                : TextFormat("LOCKDOWN   /   %02d", (1859 - elapsed) / 60),
+             : breakTime ? (victor < 0 ? "DRAW" : TextFormat("P%d TAKES THE ROUND", victor + 1))
+                         : TextFormat("LOCKDOWN   /   %02d", (1859 - elapsed) / 60),
              400, 419, 19, MILK);
 }
 

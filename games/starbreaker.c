@@ -33,7 +33,10 @@ typedef struct {
 static Nova novas[8];
 static int nextNova, flux, overdrive, counter, kick;
 static bool guarded(void) { return wave == 4 && (bots[1].hp || bots[2].hp); }
+static bool firstPerson;
+static int recovery;
 static float bank;
+static Vector3 rescue(int n) { return P(7 * sinf(n * 4.32f), 3 * cosf(n * 1.78f), 0); }
 static Vector3 ship, aim;
 static unsigned seed;
 static float randf(void) {
@@ -82,6 +85,8 @@ static void reset(void) {
         novas[i].life = 0;
     wave = wait = hit = charge = beam = surge = score = 0;
     bank = 0;
+    firstPerson = true;
+    recovery = 0;
     lock = -1;
     hullMax = shield = difficulty == EASY ? 9 : difficulty == ARCADE ? 6 : 4;
     bossMax = difficulty == EASY ? 39 : 62;
@@ -134,6 +139,17 @@ static void volley(Drone *d) {
     }
 }
 static void step(void) {
+    if (pressed(GAMEPAD_BUTTON_RIGHT_FACE_UP, KEY_V))
+        firstPerson = !firstPerson;
+    if (recovery)
+        recovery--;
+    if (tick % 165 == 0 && wave < 4 && Vector3Distance(ship, rescue(tick / 165)) < 3.2f) {
+        recovery = 43;
+        score += 450;
+        if (shield < hullMax)
+            shield++;
+        ping(9);
+    }
     if (kick)
         kick--;
     if (counter)
@@ -486,7 +502,9 @@ static void carrier(Drone d) {
     }
 #undef H
 }
+#include "starbreaker/spire.h"
 static void render(void) {
+    bool pilot = firstPerson && mode != TITLE;
     static Shader sky, alloy;
     if (!sky.id) {
         sky = LoadShader(NULL, "orbit.fs");
@@ -500,6 +518,12 @@ static void render(void) {
     EndShaderMode();
     Camera3D cam = {P(ship.x * .58f, ship.y * .58f + 3.4f, 10),
                     P(ship.x * .58f, ship.y * .58f + 1, -14), P(0, 1, 0), 56, CAMERA_PERSPECTIVE};
+    if (pilot) {
+        cam.position = add(ship, P(0, .64f, .36f));
+        cam.target = P(ship.x * 1.55f, ship.y * 1.17f + 3, -34);
+        cam.up = P(-bank * .25f, 1, 0);
+        cam.fovy = 69;
+    }
     cam.position.x += .013f * kick * cosf(1.67f * t);
     cam.position.y += .009f * kick * sinf(2.4f * t);
     if (overdrive)
@@ -510,8 +534,22 @@ static void render(void) {
     SetShaderValue(alloy, GetShaderLocation(alloy, "eye"), &cam.position, SHADER_UNIFORM_VEC3);
     float travel = t * .34f;
     SetShaderValue(alloy, GetShaderLocation(alloy, "travel"), &travel, SHADER_UNIFORM_FLOAT);
-    for (int i = 0; i < 72; i++)
-        asteroid(i, t);
+    float drop = mode == TITLE ? 190 : Clamp((t - 458) * .53f, 0, 190);
+    shipyard(travel, drop);
+    if (drop > 15)
+        for (int i = 0; i < 72; i++)
+            asteroid(i, t);
+    if (mode != TITLE && wave < 4) {
+        Vector3 p = rescue(tick / 165 + 1);
+        p.z = -(165 - tick % 165) * .34f;
+        for (int i = 0; i < 3; i++) {
+            float a = i * 2 * PI / 3 + t * .063f;
+            Vector3 n = add(p, P(cosf(a) * 1.32f, sinf(a) * 1.32f, 0));
+            DrawCube(n, .21f, .21f, .21f, lit(SEA));
+        }
+        DrawCube(p, 1.3f, .31f, .25f, lit(C(58ff99)));
+        DrawCube(p, .31f, 1.3f, .25f, lit(C(58ff99)));
+    }
     for (int i = 0; i < count(); i++)
         if (bots[i].hp) {
             if (wave == 4 && i == 0)
@@ -534,8 +572,12 @@ static void render(void) {
     if (mode == TITLE)
         fighter(P(3.50f, 1.18f + .26f * sinf(t * .024f), 1.0f), -.20f + .16f * cosf(t * .017f),
                 .93f, false, false);
-    else
+    else if (!pilot)
         fighter(ship, bank, .86f, false, hit % 12 > 6);
+    else if (beam > 2)
+        for (int i = -1; i <= 1; i += 2)
+            fuselage(add(ship, P(2 * i, -.76f, -1)), aim, .022f, .083f,
+                     lit(overdrive ? ROSE : SEA));
     for (int j = 0; j < 2; j++)
         for (int i = 0; i < (j ? 330 : 64); i++) {
             Mote b = j ? shards[i] : bolts[i];
@@ -574,6 +616,8 @@ static void render(void) {
     }
     if (hideHud())
         return;
+    if (pilot)
+        canopy(t);
     if (lock >= 0 && bots[lock].hp) {
         Vector2 p = GetWorldToScreenEx(bots[lock].p, cam, 800, 450);
         for (int i = 0; i < 4; i++)
@@ -591,7 +635,7 @@ static void render(void) {
     if (ready || counter)
         text(counter ? "COUNTER  +500" : "PULSE NOW", 400, 70, 20, counter ? SEA : SUN);
     if (surge) {
-        Vector2 p = GetWorldToScreenEx(ship, cam, 800, 450);
+        Vector2 p = pilot ? V(400, 225) : GetWorldToScreenEx(ship, cam, 800, 450);
         float r = (46 - surge) * 18 + 20;
         DrawRing(p, r, r + 4, 0, 360, 90, SEA);
     }
@@ -621,6 +665,8 @@ static void render(void) {
     wcGlyph(WC_EAST, 288, 419, 23, "");
     text("PULSE", 332, 412, 14, MILK);
     DrawRectangle(366, 416, 136 * (216 - charge) / 216, 5, charge ? SUN : SEA);
-    if (wait && mode == PLAY)
+    if (recovery)
+        text("REPAIR  +450", 400, 120, 15, SEA);
+    else if (wait && mode == PLAY)
         text("CLEAR", 400, 105, 28, SEA);
 }

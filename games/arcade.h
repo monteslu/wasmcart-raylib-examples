@@ -180,6 +180,13 @@ static void controls(int y) {
 static void standings(void);
 #endif
 #include "menus.h"
+#if SHOWCASE == 2
+#include "drive_audio.h"
+#elif SHOWCASE == 4
+static bool hydraMusic(void);
+static Music battle;
+static float fade;
+#endif
 static void reset(void);
 static void step(void);
 static void render(void);
@@ -196,6 +203,11 @@ int main(void) {
     SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);
     music = LoadMusicStream("theme.ogg");
     PlayMusicStream(music);
+#if SHOWCASE == 2
+    radioInit();
+#elif SHOWCASE == 4
+    battle = LoadMusicStream("hydra.ogg");
+#endif
     medals = readNumber("medals") & 255;
     readRecords();
 #ifdef MODE_PICKER
@@ -237,6 +249,22 @@ int main(void) {
         }
 #ifdef MODE_PICKER
         UpdateMusicStream(matchMode ? matchTheme : music);
+#elif SHOWCASE == 2
+        radioTick();
+#elif SHOWCASE == 4
+        bool boss = mode != TITLE && mode != END && hydraMusic();
+        if (boss && fade == 0)
+            PlayMusicStream(battle);
+        if (boss || fade > 0) {
+            fade = Clamp(fade + (boss ? .023f : -.018f), 0, 1);
+            SetMusicVolume(music, 1 - fade);
+            SetMusicVolume(battle, fade);
+            if (fade > 0)
+                UpdateMusicStream(battle);
+            else
+                StopMusicStream(battle);
+        }
+        UpdateMusicStream(music);
 #else
         UpdateMusicStream(music);
 #endif
@@ -378,6 +406,9 @@ int main(void) {
         }
 #else
         overlay();
+#if SHOWCASE == 2
+        radioDisplay();
+#endif
 #endif
         EndMode2D();
         EndDrawing();
