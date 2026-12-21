@@ -53,6 +53,16 @@ vec3 spill(vec3 view,float dist){
    glow+=strength*fogLamp(vec3(46.,6.65,-1.),-view,dist,2.2,ice);
    glow+=strength*fogLamp(vec3(97.,4.,-10.),-view,dist,3.6,pink);
  }
+ if(eye.x>172.){
+   vec3 source=vec3(231.,30.4,-86.);
+   vec3 axis=vec3(cos(run.y),0.,sin(run.y));
+   vec3 offset=source-eye;
+   float side=dot(axis,-view);
+   float t=clamp((dot(offset,-view)*side-dot(offset,axis))/max(.002,1.-side*side),0.,89.);
+   float strength=smoothstep(172.,212.,eye.x);
+   glow+=strength*fogLamp(source,-view,dist,3.6,vec3(1.,.64,.19));
+   glow+=strength*exp(-.033*t)*fogLamp(source+axis*t,-view,dist,1.1+.083*t,vec3(.82,.56,.24));
+ }
  return glow;
 }
 vec3 vapor(vec3 col, vec3 world, vec3 view, float dist) {
@@ -92,8 +102,11 @@ vec3 sky(vec3 dir) {
     nightSky += city * vec3(.083, .09, .123);
     nightSky += vec3(.18, .05, .025) * exp(-abs(dir.y) * 9.);
     col=mix(col,nightSky,night()*.93);
+    col+=vec3(1.,.31,.12)*exp(-5.4*d)*(.83-.42*dust);
+    col=mix(col,vec3(1.,.81,.46),(.98-.48*dust)*(1.-smoothstep(.081,.085,d)));
     // Far shore seen down the long avenues. The eastern bay stays open.
-    if(dir.y<.46&&dir.x<.81){
+    float coast=-.002-.0019*eye.y;
+    if(dir.y<.46&&dir.x<.81 && dir.y>coast-.06){
         float theta=atan(dir.z,-dir.x);
         for(int layer=0;layer<2;layer++){
             float f=float(layer);
@@ -101,18 +114,23 @@ vec3 sky(vec3 dir) {
             float k=floor(lanes);
             float skyline=hash(vec2(k,f+7.));
             float h=(.048+.273*skyline*skyline)*(1.-.48*f);
-            h*=smoothstep(.17,.71,noise(vec2(k*.27,f)));
+            h*=smoothstep(.31,.76,noise(vec2(k*.27,f)));
+            h+=coast;
+            h-=.028+f*.03;
             float edge=abs(fract(lanes)-.5);
             if(h>dir.y&&edge<.29+.18*hash(vec2(k,68.))){
                 vec3 bank=mix(vec3(.125,.161,.229),vec3(.055,.104,.167),f);
-                vec2 window=vec2(lanes*6.,dir.y*192.);
+                float key=hash(vec2(k,19.+f));
+                vec2 window=vec2(lanes*(4.+floor(key*6.)),dir.y*(145.+108.*key));
                 vec2 slat=abs(fract(window)-.5);
                 float light=step(.71,hash(floor(window)+f*14.));
                 bank+=step(slat.x,.214)*step(slat.y,.26)*light*vec3(.19,.128,.087);
-                col=mix(col,bank,.47+.24*f);
+                bank+=signColor(127.*k)*step(.79,key)*step(h-.003,dir.y)*.79;
+                col=mix(col,bank,(.51+.3*f)*(1.-smoothstep(.69,.81,dir.x)));
             }
         }
     }
+    col=mix(col,vec3(.38,.17,.34),.56*exp(-max(0.,dir.y-coast)*23.));
     return col;
 }
 vec3 sea(vec3 p, vec3 view) {
@@ -131,6 +149,23 @@ vec3 sea(vec3 p, vec3 view) {
     float ripple = fbm(q * vec2(.78, 7.) + .56 * run.y);
     float reflection = abs(q.y - (-11. + (q.x - 244.) * 1.7) + 4. * (roll - .5));
     water += vec3(.83, .31, .18) * smoothstep(.58, .8, ripple) * exp(-reflection * .052);
+    // Project light from the three moving waterfront subjects along the
+    // reflected view. Distort in world space so glints survive a camera pan.
+    if(eye.x>170.){
+        vec2 ray=normalize(q-eye.xz);
+        vec2 across=vec2(-ray.y,ray.x);
+        float scatter=roll*2.+ripple*4.-3.;
+        vec2 hub=vec2(244.,-11.)-q;
+        float lane=dot(hub,across)+scatter*3.;
+        float trail=abs(dot(hub,ray)-length(q-eye.xz)*26./max(1.,eye.y));
+        vec3 rim=mix(ice,pink,.5+.5*sin(.28*lane+run.y));
+        vec3 gleam=rim*exp(-abs(lane)*.064-trail*.034);
+        vec2 sail=vec2(242.,127.+11.*sin(run.y*.139))-q;
+        gleam+=vec3(1.,.27,.12)*exp(-.17*abs(dot(sail,across)+scatter)-.068*length(sail));
+        vec2 reef=vec2(231.,-86.)-q;
+        gleam+=amber*exp(-.29*abs(dot(reef,across)+scatter)-.036*length(reef));
+        water+=smoothstep(170.,204.,eye.x)*gleam*(.36+2.5*smoothstep(.51,.74,ripple));
+    }
     return vapor(water, p, view, length(eye - p) * .46);
 }
 // Intersect the reflected ray with the two nearest facade planes. Sample

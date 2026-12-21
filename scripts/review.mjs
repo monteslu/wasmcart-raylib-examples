@@ -8,7 +8,7 @@ for (const name of process.argv.slice(2)) {
   const art = process.env.CW_GAME_ART;
   const job = art ? "wire" : process.env.CW_JOB;
   const gardens = name === "moth" && job === "gardens" && process.env.CW_GAME_DEEP;
-  const route = gardens ? "gardens" : name === "neon" && ["wire", "fence", "tour", "yard", "city"].includes(job) ? job : "";
+  const route = gardens ? "gardens" : name === "neon" && ["wire", "fence", "tour", "yard", "city", "press"].includes(job) ? job : "";
   const skyjack = name === "neon" && process.env.CW_SKYJACK === "1";
   const dir = resolve("out/gate", art ? name : route || (skyjack ? "skyjack" : name));
   mkdirSync(dir, { recursive: true });
@@ -394,7 +394,9 @@ for (const name of process.argv.slice(2)) {
         ],
         hydro: [30, 62, 85, 107, 145, 260, 407, 467, 620, 802, 840, 1370, 1718, 1780],
         neon:
-          route === "city"
+          route === "press"
+            ? [8, 34, 70, 96, 109, 140, 248, 415, 445, 567, 795, 1032, 1060]
+            : route === "city"
             ? [1340, 1380, 1480, 1510, 1540, 1595, 1620, 1660, 1710, 1740,
                1770, 1820, 1870, 1940, 2029, 2110, 2190, 2400, 2660, 3030]
             : route === "yard"
@@ -442,7 +444,7 @@ for (const name of process.argv.slice(2)) {
         console.log(name, last);
         first = last;
       }
-      if (route === "yard") continue; // The sale keeps the player in the city.
+      if (route === "yard" || route === "press") continue; // Side jobs leave the city open.
       await call("input", { op: "press", button: "south", frames: 3 });
       await shot("retry");
       if (mantis || silk) {

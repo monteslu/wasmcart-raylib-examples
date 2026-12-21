@@ -44,6 +44,18 @@
     {
       "path": "screenshot-10.png",
       "label": "Escaping in the V8"
+    },
+    {
+      "path": "screenshot-11.png",
+      "label": "Pier Wheel"
+    },
+    {
+      "path": "screenshot-12.png",
+      "label": "North Light"
+    },
+    {
+      "path": "screenshot-13.png",
+      "label": "South Sails"
     }
   ]
 }

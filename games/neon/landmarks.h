@@ -277,36 +277,53 @@ static void beacon(float t) {
 }
 static void catamaran(float t) {
     float y = .22f * sinf(t * 1.65f), x = 242, z = 127 + 11 * sinf(t * .139f);
+    // Twin hulls run across the viewer's sightline. The boom pivots as
+    // the cat tacks and each sail bows between the mast and the clew.
+    Vector3 mast = P(x, y + 22.7f, z);
     for (int i = -1; i <= 1; i += 2) {
-        Vector3 a = P(x + 3 * i, y, z + 7), b = P(x + 3 * i, y + .6f, z - 13);
-        DrawCylinderEx(a, b, 1.04f, .23f, 7, C(eaaed2));
-        lamp(Vector3Add(a, P(0, .9f, 0)), Vector3Add(b, P(0, .26f, 0)), .11f, SEA);
+        Vector3 stern = P(x + 7, y, z + 3 * i), bow = P(x - 13, y + .7f, z + 3 * i);
+        DrawCylinderEx(stern, bow, 1.08f, .29f, 12, C(eaaed2));
+        lamp(Vector3Add(stern, P(0, .87, 0)), Vector3Add(bow, P(0, .34, 0)), .105f, SEA);
+        lamp(P(x + 6, y + 1, z + 3 * i), mast, .045f, C(f7ba87));
     }
-    DrawCube(P(x, y + .42f, z), 7, .51f, 12, C(212141));
-    Vector3 foot = P(x, y + 1, z);
-    DrawCylinderEx(foot, P(x, y + 23, z), .26f, .09f, 6, C(47334a));
-    // Curved spinnaker panels and the taut triangular jib.
-    Vector3 top = P(x, y + 22.7f, z);
-    for (int j = 0; j < 6; j++) {
-        float a = j / 6.f, b = (j + 1) / 6.f;
-        Vector3 from = P(x + 2.8f * sinf(a * PI), y + 1.4f, z + 10 * a);
-        Vector3 to = P(x + 2.8f * sinf(b * PI), y + 1.4f, z + 10 * b);
-        quad(from, to, Vector3Lerp(top, to, .02f), Vector3Lerp(top, from, .02f),
-             j < 2   ? C(e7adff)
-             : j < 4 ? lit(ROSE)
-                     : C(ff8849));
+    DrawCube(P(x, y + .42f, z), 12, .51f, 7, C(212141));
+    DrawCube(P(x + 3, y + 1, z), 4.2f, 1.6f, 4, C(602b63));
+    DrawCube(P(x + 3, y + 1.54f, z), 4.26f, .45f, 4.03f, lit(SUN));
+    DrawCylinderEx(P(x, y, z), mast, .26f, .09f, 10, C(47334a));
+    float tack = 1.6f * sinf(t * .8f);
+    for (int i = 0; i < 2; i++) {
+        Vector3 tip = i ? P(x - .48f, y + 19, z) : mast;
+        Vector3 base = P(x - i * .7f, y + 2.2f, z);
+        Vector3 clew = P(x + (i ? -12 : 10), y + (i ? 1 : 3), z + (i ? -1 : tack));
+        lamp(base, clew, .11f, SUN);
+        lamp(clew, tip, .055f, WHITE);
+        Vector3 a = base;
+        for (int j = 1; j <= 12; j++) {
+            float u = j / 12.f;
+            Vector3 b = Vector3Lerp(base, clew, u);
+            b.z -= sinf(PI * u) * (3.4f + .48f * sinf(t + u * 4));
+            Vector3 edge = Vector3Lerp(tip, b, .56);
+            Vector3 last = Vector3Lerp(tip, a, .56);
+            Color c = i ? C(42b9f4) : j < 5 ? C(ff5441) : j < 8 ? C(ffeaa6) : C(f01b63);
+            quad(a, b, edge, last, c);
+            quad(last, edge, tip, tip, i ? C(14a6bf) : C(f58222));
+            lamp(edge, last, .065f, WHITE);
+            a = b;
+        }
     }
-    quad(P(x, 2 + y, z - .85f), P(x, 2 + y, z - 11), P(x, 18 + y, z - 1), P(x, 18 + y, z - .85f),
-         C(6ebdee));
+    lamp(mast, P(x, y + 23.4f, z), .135f, ROSE);
+    quad(mast, P(x + 3, y + 22.3f, z + tack), P(x + 3, y + 21.3f, z + tack), P(x, y + 21.7f, z),
+         lit(ROSE));
 }
 static void promenade(float t);
 static void seaside(float time) {
     promenade(time);
-    float d = Vector2Distance(driver, V(244, -11));
+    Vector2 eye = press.open ? V(flightX, press.coast) : driver;
+    float d = Vector2Distance(eye, V(244, -11));
     if (d < 248)
         pierWheel(time, d);
-    if (Vector2Distance(driver, V(231, -86)) < 245)
+    if (Vector2Distance(eye, V(231, -86)) < 245)
         beacon(time);
-    if (Vector2Distance(driver, V(242, 127)) < 203)
+    if (Vector2Distance(eye, V(242, 127)) < 203)
         catamaran(time);
 }

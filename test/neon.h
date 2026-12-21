@@ -1,3 +1,4 @@
+#include "press.h"
 #include "buyer.h"
 #include "neon/wire_test.h"
 #include "skyjack.h"
@@ -28,6 +29,7 @@ static void checkTraffic(void) {
 }
 static void checkGame(void) {
     assert(districtStart == 4);
+    pressRun();
     checkTraffic();
     mode = PLAY;
     reset();

@@ -70,7 +70,7 @@ static bool gloveAvailable(void);
 static void radioTick(void) {
     if (tuning)
         tuning--;
-    if ((mode == PAUSE || (mode==PLAY && !gloveAvailable())) && pressed(GAMEPAD_BUTTON_RIGHT_FACE_LEFT, KEY_C)) {
+    if ((mode == PAUSE || (mode==PLAY && !gloveAvailable() && !canShootPhoto())) && pressed(GAMEPAD_BUTTON_RIGHT_FACE_LEFT, KEY_C)) {
         if (station < 3)
             StopMusicStream(fm[station]);
         station = (station + 1) % 4;

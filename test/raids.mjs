@@ -17,6 +17,7 @@ for (const [name, trace, unlock] of [
   ["neon", "neon-tour", 16],
   ["neon", "neon-fence", 16],
   ["neon", "neon-city", 17],
+  ["neon", "neon-press", 63 << 5],
   ["wildwood", "wildwood", 0],
   ["crystal", "crystal", 0],
   ["starbreaker", "starbreaker", 0],
@@ -26,7 +27,7 @@ for (const [name, trace, unlock] of [
   const host = new CartHost();
   await host.load("dist/" + name + ".wasc", {});
   prepareReplay(host);
-  const expected = { neon: 10, starbreaker: 5, wildwood: 5, crystal: 3, ironworks: 5, hydro: 5 };
+  const expected = { neon: 13, starbreaker: 5, wildwood: 5, crystal: 3, ironworks: 5, hydro: 5 };
   assert.equal(host.getManifest().art.screenshots.length, expected[name]);
   const inputs = readFileSync(".work/" + trace + "-input.txt", "utf8")
     .trim()
@@ -38,6 +39,18 @@ for (const [name, trace, unlock] of [
     host.runFrame([{ connected: true, buttons }]);
   const save = progress(host);
   console.log(trace, inputs.length, save);
+  if (trace === "neon-press") {
+    // The paper pays a one-time fee even if you reload and take the same shot.
+    assert.equal(save.vaults, unlock);
+    assert.equal(save["port-account"], 4500 * 4);
+    const restored = new CartHost();
+    await restored.load("dist/neon.wasc", { saveData: Buffer.from(host.getSaveData()) });
+    prepareReplay(restored);
+    for (const buttons of [0, 0, 64, ...inputs, 0, 0])
+      restored.runFrame([{ connected: true, buttons }]);
+    assert.deepEqual(progress(restored), save);
+    continue;
+  }
   assert.equal(save.medals, 2);
   assert(save.record > 0);
   if (unlock) assert.equal(save.vaults, unlock);

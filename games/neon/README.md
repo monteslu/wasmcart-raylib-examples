@@ -10,6 +10,27 @@ Walk up to the record stand to hear Mica’s offer. Or press **L1 / E** at the s
 
 **Sell a stolen car.** Walk up to passing traffic and press L1 / E. Get out of sight of the patrols. Quinn’s truck waits on the south waterfront. The buyer pays $1,800 for a GT, $2,250 for a van or $3,200 for a V8. Each of the first five dents costs $250. Slow below 11 km/h in the green ring and press the right shoulder or F. The sale adds to both your score and your account. You continue on foot. Your original car stays where you left it.
 
+## Coral Post
+
+Before accepting Mica’s job, press **West / C** to launch the newspaper’s drone. You can also launch on foot along the east waterfront between jobs, clear of police and stolen vehicles. There’s no deadline. Your character stays where you launched, so you can walk straight back into a conversation.
+
+| Pier Wheel | North Light | South Sails |
+|---|---|---|
+| ![The sun through the pier wheel](../../art/neon/screenshot-11.png) | ![Above the lighthouse reef](../../art/neon/screenshot-12.png) | ![Following the catamaran](../../art/neon/screenshot-13.png) |
+
+| Action | Controller | Keyboard |
+|---|---|---|
+| Aim | D-pad or right stick | Arrows |
+| Fly along the coast | Hold L1 and press Up or Down | Hold E and press Up or Down |
+| Select a subject | North | V |
+| Switch between 35 and 70 mm | South | Space |
+| Take the shot | Right shoulder | F |
+| Land | East | X |
+
+The ring on the left shows your position. The gold dot marks the assignment. Fly north of the wheel to shoot the lighthouse and south for the sails. Keep the whole subject in frame and line up its center with the brackets. Try the long lens from a distance. A teal reticle means you’ve got a cover shot.
+
+The paper pays $300 for a snapshot, $750 for a feature and $1,500 for a cover. The three dots beside the subject track your best published grade. Retakes pay the difference, even across cartridge reloads. Three covers earn $4,500, enough to buy the Kite 900 at Quinn’s garage. The cartridge saves your grades and earnings only.
+
 ## Stay in Port Coral
 
 After a successful job, press **North or V** on the result screen to stay where you finished. Your score starts fresh on the next job. Your account keeps the take after expenses, including vehicle sales and the $4,500 courier fee. Score bonuses for combat, drifting and escaping pursuit do not count as cash.
@@ -126,6 +147,6 @@ Select a difficulty with Up and Down before starting. Easy gives 105 seconds, Ar
 
 ## Build
 
-From the repository root run `bash scripts/build.sh neon` to create `dist/neon.wasc`. Run `bash scripts/expedition.sh neon` to check the dockside sale, a drive back to Mica, both endings of The Wire, Skyjack, all three vaults, vehicle theft, loss, free drive, reversing, plaza rewards, arrest, timeout and completed heist and courier runs at every difficulty.
+From the repository root run `bash scripts/build.sh neon` to create `dist/neon.wasc`. Run `bash scripts/expedition.sh neon` to check the photo assignments, dockside sale, a drive back to Mica, both endings of The Wire, Skyjack, all three vaults, vehicle theft, loss, free drive, reversing, plaza rewards, arrest, timeout and completed heist and courier runs at every difficulty.
 
 ![Later in the run](../../art/neon/screenshot-2.png)

@@ -3,6 +3,7 @@ static bool walking;
 static int districtStart = 4, banked;
 static bool roaming;
 static bool onWire(void);
+static bool canShootPhoto(void);
 static bool nitroReady, chooseBike;
 static const char *vaultNames[] = {"PIER PAYROLL", "WEST EXCHANGE", "GLASS VAULT", "SKYJACK",
                                    "THE WIRE"};
@@ -93,7 +94,9 @@ static Vector2 traffic(int i);
 #include "neon/crowds.h"
 #include "neon/wire.h"
 #include "neon/city.h"
+#include "neon/press.h"
 static void reset(void) {
+    press = (PressCamera){0};
     canContinue = cityOpen = false;
     pin = -1;
     homeRide = 0;
@@ -192,6 +195,10 @@ static void step(void) {
         flash--;
     if (nitro)
         nitro--;
+    if (pressStep()) {
+        stepCrowds();
+        return;
+    }
     float vertical = axis(1);
     // The record stand and the city share one world. A job only locks in
     // when the player makes a choice, starts a heist or accepts a delivery.
@@ -715,6 +722,11 @@ static void drawCity(bool mirror) {
         params = (Vector4){0, age / 60.f, 0, 0};
         state = (Vector4){sinf(.97f + age * .011f), cosf(.97f + age * .011f), 0, 0};
     }
+    if (press.open) {
+        cam.position = P(flightX, press.height, press.coast);
+        cam.target = Vector3Add(cam.position, P(sinf(press.yaw), tanf(press.pitch), -cosf(press.yaw)));
+        cam.fovy = lens();
+    }
     if (mirror) {
         cam.position.y = -cam.position.y;
         cam.target.y = -cam.target.y;
@@ -844,6 +856,10 @@ static void drawCity(bool mirror) {
         driveLevel = 0;
     if (hideHud() || mode == END || cityOpen)
         return;
+    if (press.open) {
+        viewfinder();
+        return;
+    }
     mapPanel();
     if (routing() && !walking) {
         pill(273, 16, 256, 35, Fade(INK, .92f));

@@ -180,7 +180,7 @@ static void wireScene(Camera3D cam, float t, bool mirror) {
         DrawSphereEx(P(p.x, .17, p.y), .16, 7, 10, lit(ROSE));
         DrawCircle3D(P(p.x, .061, p.y), .4 + fmodf(t * 7, 4), P(1, 0, 0), 90, lit(SUN));
     }
-    if (!mirror && onWire())
+    if (!mirror && onWire() && !press.open)
         tuner(cam, t);
 }
 static void wireHud(Camera3D cam) {
@@ -298,6 +298,8 @@ static void wireHud(Camera3D cam) {
     if (near && w->phase == SPLICE && w->alert)
         alt = "R / F   Decoy";
     if (!near && w->phase == TIPOFF && nearbyRide() >= 0) {
+        pill(624,394,158,37,Fade(INK,.91f));
+        cartHint(703,412,21,WC_WEST,"","Photo job");
         pill(237, 394, 385, 37, Fade(INK, .91f));
         text(nearbyRide() ? "L1 / E   Steal a vehicle for the buyer"
                           : "L1 / E   Take the car and explore Port Coral", 430, 403, 14, WHITE);

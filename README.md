@@ -29,6 +29,12 @@ Select a cover to open the game guide. Each row shows two moments from Arcade re
 | [<img src="art/starbreaker/cover.png" width="120" alt="Starbreaker cover">](games/starbreaker/README.md)<br>**[Starbreaker](games/starbreaker/README.md)**<br>Fight through the skyline, board the flagship and destroy its core. | ![First assault](art/starbreaker/screenshot-1.png) | ![Fighting inside the flagship](art/starbreaker/screenshot-4.png) |
 | [<img src="art/ironworks/cover.png" width="120" alt="Ironworks cover">](games/ironworks/README.md)<br>**[Ironworks](games/ironworks/README.md)**<br>Pull the towers apart with magnetic shells, then break the dynamo’s spinning arms. | ![Waterworks implosion](art/ironworks/screenshot-2.png) | ![The spinning dynamo](art/ironworks/screenshot-4.png) |
 
+**[Coral Post](games/neon/README.md#coral-post)** is a side job in Neon Pursuit. Press West or C at Mica’s stand to fly the newspaper’s drone. Land three cover shots to pay for a motorcycle before your first heist.
+
+| Pier Wheel | North Light | South Sails |
+|---|---|---|
+| ![The wheel at sunset](art/neon/screenshot-11.png) | ![Beacon above the reef](art/neon/screenshot-12.png) | ![Tracking a catamaran](art/neon/screenshot-13.png) |
+
 The D-pad and face button prompts use the [Cartwheel control icons](games/prompt.h). South starts or retries, East returns from results, and Start pauses. On a keyboard use the arrows, Space, X and Enter.
 
 ## The first six originals
@@ -188,7 +194,8 @@ CW_JOB=tour CW_GAME_DEEP=1 node scripts/review.mjs neon
 CW_JOB=yard CW_GAME_DEEP=1 node scripts/review.mjs neon
 # Publish the story, buy a V8 and bank Pier Payroll in the same session
 CW_JOB=city CW_GAME_DEEP=1 node scripts/review.mjs neon
-# Verify six Neon routes, save restoration and five more 3D victories
+CW_JOB=press CW_GAME_DEEP=1 node scripts/review.mjs neon
+# Verify seven Neon routes, save restoration and five more 3D victories
 WC_LOGIC_REPLAY=1 node test/raids.mjs
 # Optional 8-second gameplay clips with audio
 CW_GAME_VIDEO=1 node scripts/review.mjs $games
@@ -197,13 +204,14 @@ CW_GAME_VIDEO=full node scripts/review.mjs neon starbreaker wildwood
 CW_SKYJACK=1 CW_GAME_VIDEO=full node scripts/review.mjs neon
 CW_JOB=wire CW_GAME_VIDEO=full node scripts/review.mjs neon
 CW_JOB=city CW_GAME_VIDEO=full node scripts/review.mjs neon
+CW_JOB=press CW_GAME_VIDEO=full node scripts/review.mjs neon
 ```
 
 The standard run also captures the alternate views in Neon Pursuit and Starbreaker. To update their guides, copy `out/gate/neon/{cockpit,walk}.png` into `games/neon/` and `out/gate/starbreaker/chase.png` into `games/starbreaker/`.
 
-The simulation tests exercise failures, restarts and wins on all four tiers. They also generate frame-by-frame Arcade inputs in `.work/`. The deep run sends those inputs through Romdev, captures later stages, the result and a retry in `out/gate/`. Inspect the result frames for medals and the retry frames for a reset HUD. The yard replay ends at a vehicle sale, which keeps the current run alive.
+The simulation tests exercise failures, restarts and wins on all four tiers. They also generate frame-by-frame Arcade inputs in `.work/`. The deep run sends those inputs through Romdev, captures later stages, the result and a retry in `out/gate/`. Inspect the result frames for medals and the retry frames for a reset HUD. The yard and press replays leave the player in the city after the sale or photo assignment.
 
-To refresh the six 3D artwork sets after both reviews, run the following. The art build hides the HUD during real runs. [Romdev](scripts/review.mjs) replays the pad inputs to a selected moment, takes a background and an icon, then pauses for the [cover lettering](games/lettering.h). The last command restores the playable build with the full gallery embedded. Neon Pursuit includes seven more screenshots from Skyjack, The Wire and the city replay. Starbreaker includes two from inside the flagship. Ironworks includes the dynamo fight and the final meltdown.
+To refresh the six 3D artwork sets after both reviews, run the following. The art build hides the HUD during real runs. [Romdev](scripts/review.mjs) replays the pad inputs to a selected moment, takes a background and an icon, then pauses for the [cover lettering](games/lettering.h). The last command restores the playable build with the full gallery embedded. Neon Pursuit includes ten more screenshots from Skyjack, The Wire, the city replay and Coral Post. Starbreaker includes two from inside the flagship. Ironworks includes the dynamo fight and the final meltdown.
 
 ```sh
 CAPTURE_ART=1 scripts/build.sh $games

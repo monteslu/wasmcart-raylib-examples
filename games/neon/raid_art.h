@@ -156,7 +156,7 @@ static void drawVaults(float t, Camera3D cam, bool mirror) {
             DrawCircle3D(q, 2.4f, P(1, 0, 0), 90, lit(ROSE));
         }
     }
-    if (walking && !mirror)
+    if (walking && !mirror && !press.open)
         sidearm(cam, t);
 }
 static void streetHud(Camera3D cam) {
@@ -200,6 +200,10 @@ static void streetHud(Camera3D cam) {
     if (hurt)
         DrawRectangleLinesEx((Rectangle){0, 0, 800, 450}, hurt * .45f, Fade(ROSE, hurt / 32.f));
     if (walking) {
+        if (canShootPhoto()) {
+            pill(608,349,177,37,Fade(INK,.92f));
+            cartHint(696,367,22,WC_WEST,"","Photo job");
+        }
         if (gloveAvailable() && raid >= 0 && (remaining() || arcLife)) {
             bool alert = false;
             for (int i = 0; i < 5; i++)
