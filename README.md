@@ -18,14 +18,14 @@ On `main`, [Sunskip](games/sunskip/) opens with a helicopter rescue in a storm. 
 
 All six solo games are playable from source on `main`. [Build a cartridge](#build-on-linux-x86-64) or download the artifact from a [successful main build](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml?query=branch%3Amain). The v1.5.0 release predates these games.
 
-Select a cover to open the game guide. Each row shows two moments from Arcade replays in Romdev at 1920 × 1080. In Neon Pursuit, press Left at the title for Skyjack. On the three vault jobs, West or C switches your getaway vehicle. Starbreaker starts in a hover. Use the right shoulder or W for thrust.
+Select a cover to open the game guide. Each row shows two moments from Arcade replays in Romdev at 1920 × 1080. In Neon Pursuit, press Left once for Skyjack or twice for [The Wire](games/neon/README.md#the-wire). On the three vault jobs, West or C switches your getaway vehicle. Starbreaker starts in a hover. Use the right shoulder or W for thrust.
 
 | Game | Starting out | Later in the run |
 |---|---|---|
 | [<img src="art/hydro/cover.png" width="120" alt="Hydro Rush cover">](games/hydro/README.md)<br>**[Hydro Rush](games/hydro/README.md)**<br>Time your landings to chain jumps and race the clock. | ![Taking a jump](art/hydro/screenshot-1.png) | ![Sunset finish](art/hydro/screenshot-3.png) |
-| [<img src="art/neon/cover.png" width="120" alt="Neon Pursuit cover">](games/neon/README.md)<br>**[Neon Pursuit](games/neon/README.md)**<br>Raid a vault on foot or ride down a courier drone. Lose the cops and bank the take. | ![Pier payroll raid](art/neon/screenshot-1.png) | ![Using the bike EMP](art/neon/screenshot-4.png) |
-| [<img src="art/wildwood/cover.png" width="120" alt="Wildwood cover">](games/wildwood/README.md)<br>**[Wildwood](games/wildwood/README.md)**<br>Explore the valley in any order. Rescue four companions and lead them home. | ![The forest trail](art/wildwood/screenshot-1.png) | ![Meeting the stags](art/wildwood/screenshot-3.png) |
-| [<img src="art/crystal/cover.png" width="120" alt="Crystal Depths cover">](games/crystal/README.md)<br>**[Crystal Depths](games/crystal/README.md)**<br>Solve four shrine puzzles, swap weapons and charms, and hunt the vault hydra. | ![The flooded garden](art/crystal/screenshot-1.png) | ![Vault hydra](art/crystal/screenshot-3.png) |
+| [<img src="art/neon/cover.png" width="120" alt="Neon Pursuit cover">](games/neon/README.md)<br>**[Neon Pursuit](games/neon/README.md)**<br>Steal evidence on foot, then decide whether to protect a witness or sell the files. | ![Copying the records](art/neon/screenshot-6.png) | ![Jun asks for protection](art/neon/screenshot-7.png) |
+| [<img src="art/wildwood/cover.png" width="120" alt="Wildwood cover">](games/wildwood/README.md)<br>**[Wildwood](games/wildwood/README.md)**<br>Free four companions. Call on their powers to break the curse on Alder. | ![The forest trail](art/wildwood/screenshot-1.png) | ![Breaking Alder’s armor](art/wildwood/screenshot-3.png) |
+| [<img src="art/crystal/cover.png" width="120" alt="Crystal Depths cover">](games/crystal/README.md)<br>**[Crystal Depths](games/crystal/README.md)**<br>Wade through drowned ruins, solve shrines, and fight the vault hydra with weapons and charms. | ![The flooded garden](art/crystal/screenshot-1.png) | ![Vault hydra](art/crystal/screenshot-3.png) |
 | [<img src="art/starbreaker/cover.png" width="120" alt="Starbreaker cover">](games/starbreaker/README.md)<br>**[Starbreaker](games/starbreaker/README.md)**<br>Fight through the skyline, board the flagship and destroy its core. | ![First assault](art/starbreaker/screenshot-1.png) | ![Fighting inside the flagship](art/starbreaker/screenshot-4.png) |
 | [<img src="art/ironworks/cover.png" width="120" alt="Ironworks cover">](games/ironworks/README.md)<br>**[Ironworks](games/ironworks/README.md)**<br>Chain implosions across four furnaces. | ![First salvo](art/ironworks/screenshot-1.png) | ![Rotor meltdown](art/ironworks/screenshot-3.png) |
 
@@ -38,11 +38,11 @@ Select a game below for its illustrated **how-to-play guide**. All six run at 19
 | Cover | Gameplay | How to play | Players |
 |---|---|---|---|
 | [<img src="art/sunskip/cover.png" width="132" alt="sunskip cover">](games/sunskip/README.md) | [![Hoisting a survivor](art/sunskip/screenshot-3.png)](games/sunskip/README.md) | **[Sunskip](games/sunskip/README.md)**<br>Helicopter rescue, Slalom and split-screen Racing | 1–4 |
-| [<img src="art/court/cover.png" width="132" alt="court cover">](games/court/README.md) | [![A four-player volley](art/court/screenshot-6.png)](games/court/README.md) | **[Comet Court](games/court/README.md)**<br>Singles and Doubles | 1–4 |
-| [<img src="art/reef/cover.png" width="132" alt="reef cover">](games/reef/README.md) | [![Chasing glowing pearls](art/reef/screenshot-3.png)](games/reef/README.md) | **[Reef Raiders](games/reef/README.md)**<br>Treasure rush | 1–4 |
-| [<img src="art/circuit/cover.png" width="132" alt="circuit cover">](games/circuit/README.md) | [![Evading an electric rail](art/circuit/screenshot-1.png)](games/circuit/README.md) | **[Circuit Panic](games/circuit/README.md)**<br>Survival | 1–4 |
+| [<img src="art/court/cover.png" width="132" alt="court cover">](games/court/README.md) | [![A four-player volley](art/court/screenshot-6.png)](games/court/README.md) | **[Comet Court](games/court/README.md)**<br>Quick Strikes in Singles and team smashes in Doubles | 1–4 |
+| [<img src="art/reef/cover.png" width="132" alt="reef cover">](games/reef/README.md) | [![Chasing glowing pearls](art/reef/screenshot-3.png)](games/reef/README.md) | **[Reef Raiders](games/reef/README.md)**<br>Steal pearls, parry pulses and bank the crown | 1–4 |
+| [<img src="art/circuit/cover.png" width="132" alt="circuit cover">](games/circuit/README.md) | [![Reversing an electric rail](art/circuit/screenshot-1.png)](games/circuit/README.md) | **[Circuit Panic](games/circuit/README.md)**<br>Reverse live rails and knock rivals into their path | 1–4 |
 | [<img src="art/brine/cover.png" width="132" alt="brine cover">](games/brine/README.md) | [![Evading the trench predator](art/brine/screenshot-2.png)](games/brine/README.md) | **[Brine & Brass](games/brine/README.md)**<br>Submarine survival and Pearl Dive | 1 |
-| [<img src="art/moth/cover.png" width="132" alt="moth cover">](games/moth/README.md) | [![Turning branches in a garden](art/moth/screenshot-2.png)](games/moth/README.md) | **[Mothlight](games/moth/README.md)**<br>Garden puzzles | 1 |
+| [<img src="art/moth/cover.png" width="132" alt="moth cover">](games/moth/README.md) | [![Turning branches in a garden](art/moth/screenshot-2.png)](games/moth/README.md) | **[Mothlight](games/moth/README.md)**<br>Connect flowers in 12 moonlit gardens | 1 |
 
 ## Controls
 
@@ -70,14 +70,14 @@ Use Left or Right on the title screen to switch activities in Sunskip, Brine & B
 
 ### Comet Court
 
-Hold Up on contact to lob over a player guarding the net. Hold Down to drop the ball short against a deep defender. A smash takes priority over aiming. On Expert, the Singles CPU watches your position and chooses its return. Remix changes gravity every touch.
+In Singles, hit the ball in the first four frames of a dash for a Quick Strike and a faster recharge. Hold Up on contact to lob over a player guarding the net. Hold Down to drop the ball short against a deep defender. A smash takes priority over aiming. On Expert, the Singles CPU watches your position and chooses its return. Remix changes gravity every touch.
 
 * **Singles** — Choose South for a CPU match or Start for a local match on two controllers. Move left or right, jump with South and dash with East. Land the comet on the other half seven times. Player two can also use A/D to move, W to jump and S to dash. The score tracks Mint's points and rally bonuses.
 * **Doubles** — P1 and P3 play P2 and P4. Move left and right, jump with South and charge a smash with East. A backcourt touch sets up the front player. A teammate's return powers up the comet. Gravity builds during long rallies. First team to seven wins.
 
 ### Reef Raiders
 
-Bring pearls to the dock marked with your color and number. South dashes and East pulses nearby rivals to steal cargo. Dashing protects you briefly. Gold pearls count twice. The gold segments around your diver show your cargo. Six units weigh you down but pay a 30 gold bonus when banked together. Only banked gold counts after 60 seconds.
+Bring pearls to the dock marked with your color and number. South dashes and East pulses nearby rivals to steal cargo. Dash into a pulse to parry it and recharge your own pulse immediately. Gold pearls count twice. The gold segments around your diver show your cargo. Six units weigh you down but pay a 30 gold bonus when banked together. Only banked gold counts after 60 seconds.
 
 Watch for the roaming crown six seconds into the match. Carry it back to your own dock for 50 gold, even with empty hands. A pulse steals the crown before ordinary pearls. Expert divers chase the carrier. Remix brings the crown back sooner and raises its value to 80 gold.
 
@@ -88,6 +88,8 @@ Watch for the roaming crown six seconds into the match. Carry it back to your ow
 Press Space to join and Enter to start, or use the bottom face button and Start on a controller. Look for **YOU**. The arrows at an edge show where a moving line will come from. Wait for the **Jump** prompt, then press Space or the bottom face button to jump in place. If you jump when the arrows first appear, you may land on the line. Pause with Enter or Start for a guide.
 
 Dodge rails as the arena contracts. South jumps, East dashes, and a gold pickup shields you. Three hits eliminate you for the round. Survive longest or have the most health at lockdown. A tie replays the round. Win three rounds to take the match.
+
+Dash head-on into a nearby rail to send it back at your rivals. With the stick centered, East aims at the closest incoming rail within reach. Each rail can be reversed once.
 
 Dash into a grounded rival to shove them toward a rail. Jump or dash to avoid getting pushed. The mint pause icon slows all rails and refreshes the collector’s jump and dash. Expert opponents hunt for shoves. In Remix each rail turns purple and sweeps back once after a warning.
 
@@ -101,7 +103,7 @@ A bubbling AIR vent refills a low tank and resets both abilities. It takes eight
 
 ### Mothlight
 
-Connect all flowers to the red root in 12 gardens. Move the moth with the D-pad and press South to rotate a tile. Tap East to undo. Hold East to find a tile that differs from the generated solution. Any layout that connects the whole garden wins.
+Connect all flowers to the red root in 12 gardens. Move the moth with the D-pad and press South to rotate a tile. Tap East to undo. Hold East to find a tile that differs from the generated solution. Keep holding to see the turn count. Any layout that connects the whole garden wins. Build a branch in the dark, then connect it in one turn for a chain bonus.
 
 Use Left and Right on the title screen to start at any unlocked garden for the chosen difficulty. Match or beat par without hints for a permanent perfect mark and 150 extra points. Easy starts with a 3 × 3 board. Expert starts at 6 × 6. Each difficulty has 12 layouts for 48 total. In Remix the tiles marked CCW rotate counterclockwise.
 
@@ -168,20 +170,24 @@ CW_GAME_PROFILE=1 node scripts/review.mjs $games
 CW_GAME_DEEP=1 node scripts/review.mjs $games
 # Skyjack adds a second gallery to Neon Pursuit
 CW_SKYJACK=1 CW_GAME_DEEP=1 node scripts/review.mjs neon
-# Optional full cartridge checks for the vault, Skyjack and reactor saves
+# The Wire has two routes through the same plaza
+CW_JOB=wire CW_GAME_DEEP=1 node scripts/review.mjs neon
+CW_JOB=fence CW_GAME_DEEP=1 node scripts/review.mjs neon
+# Verify the packed saves for all four Neon runs, Wildwood, Crystal Depths and Starbreaker
 WC_LOGIC_REPLAY=1 node test/raids.mjs
 # Optional 8-second gameplay clips with audio
 CW_GAME_VIDEO=1 node scripts/review.mjs $games
 # Record full runs through the result screen
 CW_GAME_VIDEO=full node scripts/review.mjs neon starbreaker wildwood
 CW_SKYJACK=1 CW_GAME_VIDEO=full node scripts/review.mjs neon
+CW_JOB=wire CW_GAME_VIDEO=full node scripts/review.mjs neon
 ```
 
 The standard run also captures the alternate views in Neon Pursuit and Starbreaker. To update their guides, copy `out/gate/neon/{cockpit,walk}.png` into `games/neon/` and `out/gate/starbreaker/chase.png` into `games/starbreaker/`.
 
 The simulation tests exercise failures, restarts and wins on all four tiers. They also generate frame-by-frame Arcade inputs in `.work/`. The deep run sends those inputs through Romdev, captures later stages, the result and a retry in `out/gate/`. Inspect the result frames for medals and the retry frames for a reset HUD.
 
-To refresh the six 3D artwork sets after both reviews, run the following. The art build hides the HUD during real runs. [Romdev](scripts/review.mjs) replays the pad inputs to a selected moment, takes a background and an icon, then pauses for the [cover lettering](games/lettering.h). The last command restores the playable build with the full gallery embedded. Neon Pursuit and Starbreaker each include two extra screenshots.
+To refresh the six 3D artwork sets after both reviews, run the following. The art build hides the HUD during real runs. [Romdev](scripts/review.mjs) replays the pad inputs to a selected moment, takes a background and an icon, then pauses for the [cover lettering](games/lettering.h). The last command restores the playable build with the full gallery embedded. Neon Pursuit includes four more screenshots from Skyjack and The Wire. Starbreaker includes two from inside the flagship.
 
 ```sh
 CAPTURE_ART=1 scripts/build.sh $games
@@ -200,6 +206,7 @@ scripts/rules.sh
 scripts/build.sh $classic
 node scripts/review.mjs $classic
 CW_GAME_DEEP=1 node scripts/review.mjs brine sunskip
+CW_GAME_VIDEO=1 node scripts/review.mjs court circuit moth reef
 # Optional full mission recordings with sound
 CW_GAME_VIDEO=full node scripts/review.mjs brine sunskip
 CAPTURE_ART=1 scripts/build.sh $classic

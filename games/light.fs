@@ -75,21 +75,6 @@ void main(){
      radiance+=reflection*.52*exp(-depth*.033);
      radiance+=fire*.43*exp(-abs(d.x)*.019-depth*.026);
    }
- }else if(scene==4 && px.y>66. && px.y<412.){
-   // Moving point lights catch the beveled edges of adjacent tiles.
-   vec2 cell=mod(px,32.)-15.;
-   vec2 edgeLight=sign(cell)*smoothstep(vec2(12.),vec2(15.),abs(cell));
-   for(int i=0;i<4;i++){
-     if(sources[i].w<1.)continue;
-     vec2 d=sources[i].xy-px;
-     float height=30.+max(0.,sources[i].z-32.)*1.2;
-     vec3 l=normalize(vec3(d,height));
-     float spec=pow(max(0.,dot(normalize(vec3(edgeLight*.64,1.)),l)),6.);
-     float falloff=1./(1.+dot(d,d)*.00029);
-     float lift=max(0.,sin(clamp((58.-sources[i].z)/26.,0.,1.)*3.14159))*33.;
-     float mask=smoothstep(21.,33.,length(d-vec2(0.,lift)));
-     radiance+=hues[i].rgb*falloff*(.37+spec*.62)*mask;
-   }
  }else if(scene==5){
    // Lantern light tracks the selected tile. The lake mirrors the tree canopy.
    vec2 d=px-sources[0].xy;
@@ -126,10 +111,6 @@ void main(){
    float strength=scene==7?.36:scene==10?.33:scene==8?.22:.17;
    c+=(1.-c)*(scatter*strength+streak*vec3(.23,.19,.16));
    if(scene==7)c=mix(vec3(.015,.032,.052),c,smoothstep(.0,.13,max(c.r,max(c.g,c.b))));
- }
- if(scene==4){
-   c+=.031*sin(3.1415926*gl_FragCoord.y);
-   c+=vec3(.065,.03,.085)*dark*pow(.5+.5*sin(p.x*11.+p.y*4.-t),4.);
  }
  c=mix(vec3(dot(c,vec3(.24,.65,.11))),c,scene==7?1.02:1.12);
  c*=1.065-.49*edge;

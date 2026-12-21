@@ -11,8 +11,6 @@ typedef struct {
 } Tree;
 static const Vector2 rescue[4] = {{-34, -34}, {34, -34}, {34, 34}, {-34, 34}};
 static const Vector2 shrine = {0, 0};
-static const char *voices[] = {"PIP   HEARTS RESTORED", "ASH   WIDER BARK", "WISP   QUICK ECHO",
-                               "FERN   SWIFT PAWS"};
 static Vector2 den, speed, origin, flowers[FLOWERS], packTrail[4];
 static bool picked[FLOWERS], freed[4];
 static int order[4], saved, price, hp, invul, echo, wave, queued, buds, notice, arrival, healing,
@@ -36,7 +34,9 @@ static void tell(const char *s) {
     toast = s;
     notice = 106;
 }
+#include "covenant.h"
 static void reset(void) {
+    pactReset();
     price = (int[]){1, 2, 3, 4}[difficulty];
     hp = (int[]){8, 6, 5, 4}[difficulty];
     invul = echo = wave = queued = buds = saved = arrival = healing = defeated = score = 0;
@@ -119,6 +119,7 @@ static void step(void) {
         }
         return;
     }
+    pactStep();
     float view = GetGamepadAxisMovement(0, GAMEPAD_AXIS_RIGHT_X);
     orbit += .049f * (IsKeyDown(KEY_E) - IsKeyDown(KEY_Q) + (fabsf(view) > .2f ? view : 0));
     Vector2 input = Vector2Rotate(Vector2ClampValue(V(axis(0), axis(1)), 0, 1), orbit);
@@ -141,10 +142,11 @@ static void step(void) {
     vy -= .012f;
     if (height < 0)
         height = vy = 0;
-    Vector2 next = V(den.x + speed.x, den.y);
+    Vector2 motion = dash ? rush : speed;
+    Vector2 next = V(den.x + motion.x, den.y);
     if (freeGround(next))
         den = next;
-    next = V(den.x, den.y + speed.y);
+    next = V(den.x, den.y + motion.y);
     if (freeGround(next))
         den = next;
     clockRun += Vector2Length(speed) * 1.51f;
@@ -192,7 +194,8 @@ static void step(void) {
         hp = i == 0 ? 9 : Clamp(hp + 1, 1, 9);
         score += 1250;
         ping(11);
-        tell(saved == 4 ? "RETURN TO THE KEEPERS" : voices[i]);
+        captain = saved - 1;
+        tell(introductions[i]);
     }
     for (int i = 0; i < saved; i++) {
         int k = order[i];
@@ -208,25 +211,30 @@ static void step(void) {
         float d = Vector2Distance(w->p, den);
         if (w->hit)
             w->hit--;
-        if (bark && d < barkRadius()) {
-            w->hp--;
-            w->hit = 41;
-            w->windup = 0;
-            if (!w->hp) {
-                if (petals < 28) {
-                    petals = 35;
-                    shatter = w->p;
-                }
-                defeated++;
-                score += 250;
-                ping(8);
-            }
+        if ((bark && d < barkRadius()) || (dash && d < 2.26f)) {
+            strike(w, dash ? 3 : 1);
             continue;
         }
         if (d > 15 || w->hit)
             continue;
         float charge = .049f + .009f * difficulty;
-        if (!w->windup) {
+        if (i % 3 == 2) {
+            if (!w->windup) {
+                w->direction = Vector2Normalize(Vector2Subtract(den, w->p));
+                if (d < 13)
+                    w->windup = 127;
+            } else {
+                w->windup--;
+                if (w->windup == 91) {
+                    shots[i] =
+                        (Barb){w->p, Vector2Scale(w->direction, .205f + .018f * difficulty), 85};
+                    ping(4);
+                }
+                if (w->windup >= 91)
+                    continue;
+                charge = d > 10 ? .036f : 0;
+            }
+        } else if (!w->windup) {
             w->direction = Vector2Normalize(Vector2Subtract(den, w->p));
             if (d < 5.4f)
                 w->windup = 48;
@@ -235,18 +243,15 @@ static void step(void) {
             charge = w->windup > 22 ? 0 : .275f;
         }
         w->p = Vector2Add(w->p, Vector2Scale(w->direction, charge));
-        if (d < 1.18f && height < .78f && !invul) {
-            hp--;
-            invul = 88;
+        if (d < 1.18f && height < .78f && !invul && !ward && !dash) {
             w->hit = 68;
-            ping(0);
-            if (!hp) {
-                finish("CAUGHT IN THORNS", false);
+            if (hurt())
                 return;
-            }
         }
     }
-    if (saved == 4 && Vector2Length(den) < 4.75f) {
+    if (barbStep(bark) || elderStep(bark))
+        return;
+    if (saved == 4 && !binding && !rescued && Vector2Length(den) < 4.75f) {
         arrival = 1;
         speed = V(0, 0);
         height = 0;

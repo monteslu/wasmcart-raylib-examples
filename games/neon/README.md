@@ -4,6 +4,34 @@
 
 Explore an island after a rainstorm. The Sunset Strip faces the sea. Follow it north past the wheel and the lighthouse, drift through the downtown nightlife, or collect the six hidden caches in the plazas.
 
+## The Wire
+
+Press **Left twice** from Pier Payroll. Mica runs a record cart on the seafront. She knows someone who can prove the pier fire was deliberate. Approach her on foot and pick your route. The countdown begins when you make that choice.
+
+| Action | Controller | Keyboard |
+|---|---|---|
+| Walk or turn | Left stick to move, D-pad to walk and turn | Arrows |
+| Look around | Right stick | Left / Right to turn, I / K to look up or down |
+| Sprint | Hold South | Space |
+| Jump | East | X |
+| Talk, choose the first option, copy a signal or finish a handoff | North | V |
+| Choose the second option or drop a lure during the escape | Right shoulder | F |
+
+| Bypassing security | Meeting Jun |
+|---|---|
+| ![Copying a signal at the terminal](../../art/neon/screenshot-6.png) | ![Choosing whether to protect Jun](../../art/neon/screenshot-7.png) |
+
+**Get the records.** Hire Kade for $1,200 and meet him to borrow a badge. The badge disables the cameras and copies the files in one tap. Prefer to keep the money? Go solo, avoid the camera sweeps and tap North or V each time the yellow line enters a mint zone on the terminal. You need three matches. Camera exposure and missed signals raise suspicion. Fill the exposure meter and a plainclothes agent comes after you, costing $650.
+
+**Choose what happens to Jun.** Talk to the witness beside the terminal. Either ending works with either approach.
+
+- **Go public** for $7,700 before expenses. Walk Jun to the City Press van. If you get more than eleven meters ahead, turn back for her. Talk to the reporter when both of you are close to the van.
+- **Sell the records** for $9,600 before expenses. Meet the fence and make the exchange. Two agents close in. Keep moving until you reach the safe exit and press North or V to slip away.
+
+You have three lures. Use them once the cameras alert an agent or after choosing a side. Drop one and sprint away while the agents investigate. Don't let them grab you or Jun for long enough to fill the arrest meter. On Easy you have 140 seconds to finish, on Expert 80 and otherwise 105.
+
+Both endings unlock **Street Contacts**. In later getaways, taking another car while hidden drops up to two wanted levels.
+
 ## Skyjack
 
 Press **Left** once from Pier Payroll on the title screen. The bike is waiting on the seafront. Your target carries a flight recorder that Port Coral wants back.
@@ -70,6 +98,6 @@ Select a difficulty with Up and Down before starting. Easy gives 105 seconds, Ar
 
 ## Build
 
-From the repository root run `bash scripts/build.sh neon` to create `dist/neon.wasc`. Run `bash scripts/expedition.sh neon` to check Skyjack, all three vaults, vehicle theft, loss, free drive, reversing, plaza rewards, arrest, timeout and completed heist and courier runs at every difficulty.
+From the repository root run `bash scripts/build.sh neon` to create `dist/neon.wasc`. Run `bash scripts/expedition.sh neon` to check both endings of The Wire, Skyjack, all three vaults, vehicle theft, loss, free drive, reversing, plaza rewards, arrest, timeout and completed heist and courier runs at every difficulty.
 
 ![Later in the run](../../art/neon/screenshot-2.png)

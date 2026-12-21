@@ -33,6 +33,48 @@ float cloud(vec2 p) {
 float spark(float d,float radius){return radius/(abs(d)+radius);}
 float belt(float d,float w){return 1.-smoothstep(w,w+.75,abs(d));}
 
+// Looking down through the glass into a superconducting flywheel. Different
+// depth planes follow the surviving pilots as they cross the arena.
+vec3 reactor(vec2 p,float t,float grit,vec3 led,vec3 copper){
+    float r=length(p);
+    float a=atan(p.y,p.x);
+    float spin=t*.54;
+    vec3 color=vec3(.018,.033,.066);
+    float dark=cos(a-spin*.13)*.5+.5;
+    float light=pow(.5+.5*cos(a-.73+sin(a*3.)*.38),7.);
+    // Induction chamber and its moving magnet.
+    float swirl=cloud(normalize(p+vec2(.001))*(r*.042+1.)+vec2(t*.45,t*.5));
+    float plasma=pow(max(0.,1.-abs(.63-swirl)*3.),4.);
+    color+=led*(.19+.38*plasma)*exp(-abs(r-47.)*.044);
+    color+=vec3(.15,.21,.32)*exp(-r*.084);
+    color+=copper*pow(.5+.5*sin(a*2.+r*.126-t*2.+swirl*5.),9.)*exp(-abs(r-36.)*.073)*.45;
+    for(int i=0;i<3;i++){
+        float j=float(i);
+        float route=a+(i==1?spin:-spin)*(.84+j*.38)+j*1.7;
+        float radius=56.+j*26.+j*j*4.;
+        float d=r-radius;
+        float segment=cos(route)+sin(route*2.4+j)*.25;
+        float end=step(.24-j*.23,segment);
+        float metal=step(-.72,segment);
+        vec3 chrome=mix(vec3(.04,.08,.15),vec3(.33,.46,.51),light+grit*.16);
+        float bevel=exp(-abs(d+7.)*.9)+.53*exp(-abs(d-9.)*.85);
+        color*=1.-metal*.74*belt(d-4.,10.);
+        color+=metal*(chrome*(.63+.37*dark)*belt(d,8.)+bevel*(.28+light)*chrome);
+        float arc=end*belt(d-2.,1.63);
+        vec3 lens=i==1?copper:led;
+        color+=lens*(.56*arc+end*.23*exp(-abs(d)*.17));
+        color+=vec3(.29,.52,.6)*metal*belt(d+4.,.24)*light;
+        color+=lens*.5*exp(-.055*abs(d))*pow(.5+.5*sin(route+.36),46.);
+    }
+    // Electrical leads curve toward four separate terminals.
+    vec2 panel=abs(p);
+    float trace=abs(panel.y-24.-.46*max(0.,242.-panel.x)-9.*sin(p.x*.018));
+    float link=smoothstep(126.,159.,abs(p.x))*(1.-smoothstep(308.,366.,abs(p.x)));
+    color*=1.-link*.64*belt(trace,9.);
+    color+=link*(copper*(.32+.31*pow(.5+.5*cos(.043*r-2.*t),10.))*belt(trace-3.,1.)+vec3(.16,.21,.26)*belt(trace-8.,.57));
+    return color;
+}
+
 void main(){
     vec2 px=vec2(gl_FragCoord.x,1080.-gl_FragCoord.y)/2.4;
     vec2 p=px-vec2(400.,239.);
@@ -51,30 +93,23 @@ void main(){
     vec3 col=vec3(.018,.019,.075)+.19*hue*field*field;
     col+=mix(ember,cold,f)*(.11+.24*f)*exp(-8.*abs(field-.58));
     col+=vec3(.6,.8,1.)*step(.9977,hash(floor(px*.91)))*(.18+.13*sin(px.x+t));
-    // Uneven lengths of copper bus bar and reflected light in the chamber.
+    vec2 pull=vec2(0.);
+    for(int i=0;i<4;i++) if(pilots[i].w>0.)pull+=(pilots[i].xy-vec2(400.,239.))*.019;
+    vec3 brass=mix(vec3(1.,.29,.07),vec3(.88,.21,.71),.34+.31*style);
+    vec3 engine=reactor(p+pull,t,field,cold,brass);
     vec2 d=abs(p)-bounds.zw*.5;
     float edge=max(d.x,d.y);
-    if(edge>0.) {
-        col*=.44;
-        col+=hue*.49*exp(-edge*.15);
-        col+=vec3(.22,.32,.4)*belt(edge-5.,1.);
-        col+=hue*.44*belt(edge-8.,.4);
+    if(edge>0.){
+        col*=.48;
+        col+=engine*.55;
+        col+=hue*.55*exp(-edge*.09);
+        col+=vec3(.27,.36,.47)*belt(edge-5.,.75);
+        col+=brass*.47*belt(edge-9.,.6);
+        col+=vec3(.13,.16,.23)*belt(edge-14.,2.3);
     } else {
-        float inner=sin(a*3.+t*.68+r*.047+field*5.)*.5+.5;
-        col+=hue*(.21+.3*inner)*exp(-.023*abs(r-51.))*field;
-        col+=cold*(.1+.13*sin(t*2.))*exp(-.042*r);
-        // Each orbit is a unique broken arc, with an asymmetric lit nose.
-        for(int i=0;i<4;i++){
-            float j=float(i);
-            float radius=44.+j*(12.+4.*j);
-            float angle=a+(i%2==0?1.:-1.)*t*(.11+j*.068)+j*1.72;
-            float sweep=smoothstep(-.76,-.69,cos(angle)+.23*sin(angle*2.));
-            float ring=r-radius;
-            vec3 copper=mix(hue,cold,cos(j)*.5+.5);
-            col*=1.-sweep*belt(ring,3.+j*.72)*.72;
-            col+=sweep*copper*(.16*belt(ring+2.,.7)+.19*spark(ring-2.,1.));
-            col+=sweep*copper*.51*exp(-abs(ring)*.7)*pow(max(cos(angle-.86),0.),41.);
-        }
+        col=engine*.68+col*.39;
+        float streak=abs(p.x*.45+p.y+57.+7.*field);
+        col+=vec3(.05,.073,.096)*exp(-streak*.024);
         col+=hue*(.19*exp(edge*.055)+.35*exp(edge*.52));
         col+=.065*vec3(.27,.84,.88)*sin(r*.076-2.6*t+field*2.)*phase.z;
         for(int i=0;i<4;i++){

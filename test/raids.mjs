@@ -1,5 +1,5 @@
 // Verify the packed cartridges with the same pad traces used for the videos.
-// Run scripts/expedition.sh neon starbreaker before this optional long test.
+// Run scripts/expedition.sh neon starbreaker wildwood crystal before this optional long test.
 import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -13,17 +13,24 @@ const { CartHost } = await import(
 for (const [name, trace, unlock] of [
   ["neon", "neon-bike", 8],
   ["neon", "neon", 1],
+  ["neon", "neon-wire", 16],
+  ["neon", "neon-fence", 16],
+  ["wildwood", "wildwood", 0],
+  ["crystal", "crystal", 0],
   ["starbreaker", "starbreaker", 0],
 ]) {
   const host = new CartHost();
   await host.load("dist/" + name + ".wasc", {});
   prepareReplay(host);
-  assert.equal(host.getManifest().art.screenshots.length, 5);
+  const expected = { neon: 7, starbreaker: 5, wildwood: 3, crystal: 3 };
+  assert.equal(host.getManifest().art.screenshots.length, expected[name]);
   const inputs = readFileSync(".work/" + trace + "-input.txt", "utf8")
     .trim()
     .split(/\s+/)
     .map(Number);
-  for (const buttons of [0, unlock === 8 ? 1024 : 0, 0, 64, ...inputs, 0, 0])
+  const choose =
+    unlock === 16 ? [1024, 0, 1024, 0] : unlock === 8 ? [1024, 0] : [];
+  for (const buttons of [0, ...choose, 0, 64, ...inputs, 0, 0])
     host.runFrame([{ connected: true, buttons }]);
   const save = progress(host);
   console.log(trace, inputs.length, save);

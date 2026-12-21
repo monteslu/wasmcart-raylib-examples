@@ -185,22 +185,3 @@ static void gearFx(float t) {
             ball(localPt(sinf(a) * 1.68f, .59f, 1.88f * cosf(a)), .175f, SUN);
         }
 }
-static void fitting(float t) {
-    if (weapon == HARPOON) {
-        for (int dir = -1; dir <= 1; dir += 2) {
-            link3(localPt(.52f * dir, .94f, -.28f), localPt(.52f * dir, .94f, 1.68f), .14f, .105f,
-                  C(864a23));
-            link3(localPt(.52f * dir, .94f, 1.68f), localPt(.52f * dir, .94f, 2.34f), .25f, 0, SUN);
-        }
-    } else if (weapon == SAWS) {
-        for (int dir = -1; dir <= 1; dir += 2)
-            ball(localPt(1.18f * dir, .73f, .13f), .23f, ROSE);
-    }
-    if (charm) {
-        Color c = armored() ? SUN : SEA;
-        for (int j = 0; j < 6; j++) {
-            float a = j * PI / 3 + t;
-            ball(localPt(.67f * cosf(a), 1.1f, .67f * sinf(a)), .073f, c);
-        }
-    }
-}

@@ -206,6 +206,14 @@ void main() {
         c*=1.-.69*shelf;
         vec3 r=reflect(-view,n);
         c+=signColor(u*3.+id)*(.15+.55*pow(1.-abs(dot(n,view)),3.))*(.35+noise(r.xy*12.+id));
+    } else if(abs(tint.a-249./255.)<.001) {
+        // Local neon and soft skylight for the speaking characters.
+        float rim=pow(1.-clamp(abs(dot(n,view)),0.,1.),2.);
+        float key=clamp(dot(n,normalize(vec3(-.54,.76,.42))),0.,1.);
+        float grain=hash(floor((pos.xy+pos.z*.42)*310.));
+        c*=vec3(.58,.49,.61)+key*vec3(.46,.42,.31)+grain*.056;
+        c+=rim*mix(ice,pink,smoothstep(-.42,.57,n.x))*.31;
+        c+=vec3(.2,.28,.42)*max(n.y,0.)*.28;
     } else if(tint.a>.981 && tint.a<.998) {
         float tag=floor(tint.a*255.+.5);
         vec3 r=reflect(-view,n);

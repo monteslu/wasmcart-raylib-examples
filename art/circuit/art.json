@@ -7,7 +7,7 @@
   "screenshots": [
     {
       "path": "screenshot-1.png",
-      "label": "Electric rails"
+      "label": "Rail reversal"
     },
     {
       "path": "screenshot-2.png",
@@ -15,7 +15,7 @@
     },
     {
       "path": "screenshot-3.png",
-      "label": "Across the arena"
+      "label": "Shield pickup"
     }
   ]
 }

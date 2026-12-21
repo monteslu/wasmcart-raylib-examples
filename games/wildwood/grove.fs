@@ -6,6 +6,7 @@ uniform vec3 eye;
 uniform float season;
 uniform vec3 bark;
 uniform vec3 pup;
+uniform vec2 allies[4];
 uniform float t;
 out vec4 finalColor;
 float hash(vec2 x){
@@ -60,6 +61,15 @@ void main(){
             lake=mix(lake,vec3(.93,.36,.58),dusk*(.22+.66*flow));
             c=mix(c,lake+stars*vec3(1.,.92,.58),pool);
             sun=mix(sun,.74,pool);
+        }
+        if(season>=0.){
+            for(int i=0;i<4;i++){
+                vec2 foot=q-allies[i];
+                float attenuation=1.-smoothstep(.01,i==2?.91:.54,dot(foot,foot));
+                c*=1.-(i==2?.42:.77)*attenuation;
+            }
+            vec2 hoof=(abs(q.x)-4.68)*vec2(.64,0.)+vec2(0.,q.y+2.89);
+            c*=1.-.68*(1.-smoothstep(.03,1.53,dot(hoof,hoof)));
         }
         vec2 offset=(p.xz-pup.xz)*vec2(1.6,1.);
         c*=1.-.82*exp(-dot(offset,offset)/(1.+.38*pup.y));

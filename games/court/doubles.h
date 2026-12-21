@@ -1,13 +1,15 @@
 #pragma once
 typedef struct {
     Vector2 p, v;
-    int cool, flash;
+    int cool, flash, jumpBuffer, smashBuffer;
 } Jumper;
 static Jumper team[4];
 static Vector2 orb, speed, tail[30];
 static int points[2], server, delay, hits, contact, combo, power;
 static float serveDrift;
 static void doubles_serve(int side) {
+    hitter = -1;
+    drive = 0;
     serveDrift = .01f * GetRandomValue(-42, 42);
     server = side;
     delay = 60;
@@ -28,6 +30,14 @@ static void doubles_reset(void) {
 }
 static void doubles_step(void) {
     if (delay) {
+        if (delay <= 8)
+            for (int i = 0; i < 4; i++)
+                if (human(i)) {
+                    if (primary(i))
+                        team[i].jumpBuffer = 1;
+                    if (secondary(i))
+                        team[i].smashBuffer = 1;
+                }
         delay--;
         return;
     }
@@ -51,17 +61,30 @@ static void doubles_step(void) {
             dx = Clamp((goal - j->p.x) * .105f, -1, 1);
             up = fabsf(orb.x - j->p.x) < 49 && orb.y > 178 && speed.y > 2;
             smash = up && i >= 2 && difficulty != EASY;
+        } else {
+            if (up)
+                j->jumpBuffer = 7;
+            if (smash)
+                j->smashBuffer = 6;
+            up = j->jumpBuffer > 0;
+            smash = j->smashBuffer > 0;
+            if (up)
+                j->jumpBuffer--;
+            if (smash)
+                j->smashBuffer--;
         }
         if (j->cool)
             j->cool--;
         if (j->flash)
             j->flash--;
         if (smash && !j->cool) {
+            j->smashBuffer = 0;
             j->flash = 23;
             j->cool = 95;
             ping(8);
         }
         if (up && j->p.y >= 361) {
+            j->jumpBuffer = 0;
             j->v.y = -10.7f;
             ping(3);
         }
@@ -104,7 +127,7 @@ static void doubles_step(void) {
     for (int i = 0; i < 4; i++) {
         Jumper j = team[i];
         int s = i % 2 ? -1 : 1;
-        if (Vector2Distance(j.p, orb) > 39 - fminf(10, hits * .7f) || speed.y < -1)
+        if (Vector2Distance(j.p, orb) > 39 || speed.y < -1)
             continue;
         bool tag = contact == (i ^ 2);
         if (tag)
@@ -121,6 +144,7 @@ static void doubles_step(void) {
         if (!spike && human(i))
             speed = shot(speed, direction(i).y, i % 2, orb);
         power = spike ? 32 : 0;
+        returned(i, orb, spike, human(i) ? direction(i).y : 0, tag);
         spray(orb, wcColor(i), spike ? 42 : 19);
         ping(spike ? 11 : 5);
         break;
@@ -154,6 +178,7 @@ static void doubles_render(void) {
     }
     cometTrail(tail, 30, power ? SUN : wcColor(contact < 0 ? server : contact));
     comet(orb, speed, 15, power);
+    courtFX(orb, speed, server, delay, hits);
     text(delay   ? TextFormat("P%d  SERVES", server + 1)
          : power ? "SUPER RETURN"
                  : TextFormat("RALLY   %02d", hits),

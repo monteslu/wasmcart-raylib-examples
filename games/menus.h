@@ -33,6 +33,9 @@ static void controlBar(int y) {
 #ifdef PARTY
 static void joinScene(void) {
     float t = GetTime();
+#ifdef REEF_GAME
+    reefLobby(t);
+#else
     DrawRectangleGradientV(0, 0, 800, 450, ColorLerp(INK, accent(), .24f), C(080c20));
     glow(400, 50, 420, Fade(accent(), .35f));
     for (int i = 0; i < 140; i++) {
@@ -43,6 +46,7 @@ static void joinScene(void) {
         line(V(400 + j * 29, 246), V(400 + j * 104, 450), 1, Fade(accent(), .21f));
     for (int j = 0; j < 10; j++)
         DrawRectangle(0, 248 + j * j * 2, 800, 1, Fade(accent(), .18f));
+#endif
 #ifdef MODE_PICKER
     marquee(NAME "  /  " MATCH_LABEL, 13, 697);
     label(MATCH_RULE, 400, 87, 735, 19, MILK);
@@ -59,12 +63,20 @@ static void joinScene(void) {
             DrawRectangleRoundedLinesEx((Rectangle){x - 81, 127, 162, 145}, .15f, 8, 2, c);
         glow(x, 176, 54, c);
         float y = 174 + 4 * sinf(2.8f * t + i);
+#if defined(REEF_GAME)
+        reefPortrait(i, x, y, t);
+#elif defined(COURT_GAME)
+        courtPortrait(i, x, y, t);
+#elif defined(CIRCUIT_GAME)
+        circuitPortrait(i, x, y, t);
+#else
         for (int j = -1; j <= 1; j += 2)
             DrawEllipse(x + 12 * j, y + 19, 9, 5, c);
         DrawCircle(x, y, 24, c);
         pill(x - 18, y - 12, 36, 22, INK);
         for (int j = -1; j <= 1; j += 2)
             pill(x + j * 8 - 2, y - 6, 5, 10, MILK);
+#endif
         text(TextFormat("P%d", i + 1), x - 54, 139, 16, c);
         text(d == WC_KEYBOARD ? "KEYBOARD"
              : d == WC_CPU    ? "CPU"

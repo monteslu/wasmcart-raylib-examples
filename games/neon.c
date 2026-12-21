@@ -2,8 +2,9 @@
 static bool walking;
 static int districtStart, banked;
 static bool nitroReady, chooseBike;
-static const char *vaultNames[] = {"PIER PAYROLL", "WEST EXCHANGE", "GLASS VAULT", "SKYJACK"};
-static const int payouts[] = {2500, 4250, 6000, 8100};
+static const char *vaultNames[] = {"PIER PAYROLL", "WEST EXCHANGE", "GLASS VAULT", "SKYJACK",
+                                   "THE WIRE"};
+static const int payouts[] = {2500, 4250, 6000, 8100, 9600};
 #define SHOWCASE 2
 #define STYLE 2
 #define NAME "NEON PURSUIT"
@@ -12,12 +13,16 @@ static const int payouts[] = {2500, 4250, 6000, 8100};
 #define SECONDARY (walking || (mode == TITLE && districtStart != 3) ? "Jump" : "Drift")
 #define PROMPT "Enter"
 #define TIP                                                                                        \
-    (districtStart == 3 && !walking ? "R / F fires EMP. Brake with Down and dismount with L / E."  \
+    (districtStart == 4 ? "North / V to talk. R / F for an alternate choice or decoy."             \
+     : districtStart == 3 && !walking                                                              \
+         ? "R / F fires EMP. Brake with Down and dismount with L / E."                             \
      : walking ? "Fire with North or F. Move off the red sights. Jump to dodge."                   \
                : "Down brakes and reverses. Release a charged drift to boost.")
 #define RULE                                                                                       \
-    (districtStart == 3 ? "Ride close. Hold R or F to disable the drone. Retrieve its black box."  \
-                        : "Rob a vault on foot or take a car and work the streets.")
+    (districtStart == 4 ? "Steal the wire. Sell the evidence or help a witness go public."         \
+     : districtStart == 3                                                                          \
+         ? "Ride close. Hold R or F to disable the drone. Retrieve its black box."                 \
+         : "Rob a vault on foot or take a car and work the streets.")
 #include "arcade.h"
 #define P(x, y, z) ((Vector3){x, y, z})
 
@@ -77,6 +82,7 @@ static void pursuit(void);
 #include "neon/raid.h"
 #include "neon/intercept.h"
 #include "neon/crowds.h"
+#include "neon/wire.h"
 static void reset(void) {
     walking = false;
     doorHint = 0;
@@ -88,6 +94,7 @@ static void reset(void) {
     newStreet();
     newFlight();
     resetCrowds();
+    startWire();
 }
 // Patrols stay on the street grid at range, cutting across the final
 // intersection only when they have a clear line to the getaway car.
@@ -166,11 +173,17 @@ static void step(void) {
     if (nitro)
         nitro--;
     float vertical = axis(1);
+    if (onWire()) {
+        explore(vertical);
+        wireStep();
+        stepCrowds();
+        return;
+    }
     int oldRide = ride;
     changeRide();
     if (ride != oldRide && !job) {
         if (wanted && unseen > 0) {
-            wanted--;
+            wanted -= ((banked & 16) && wanted > 1) ? 2 : 1;
             unseen = 165;
             danger = heat = 0;
         } else if (!wanted)
@@ -520,13 +533,14 @@ static void mapPanel(void) {
             DrawRectangle(90 + i * 19.52f, mapY + 4 + j * 19.52f, 13, 13,
                           plaza(i, j) ? C(35b8b0) : C(252645));
     }
-    for (int i = 0; i < 6; i++)
-        if (!(scenic & (1 << i)))
-            DrawCircleV(marker(tokens[i]), 2.12f, WHITE);
-    if (!job && !cash && districtStart != 3)
+    if (!onWire())
+        for (int i = 0; i < 6; i++)
+            if (!(scenic & (1 << i)))
+                DrawCircleV(marker(tokens[i]), 2.12f, WHITE);
+    if (!onWire() && !job && !cash && districtStart != 3)
         for (int i = 0; i < 3; i++)
             DrawCircleV(marker(vaults[i]), 3.5f, ROSE);
-    if (walking) {
+    if (walking && !onWire()) {
         Vector2 p = marker(parked);
         DrawCircleV(p, 6, INK);
         DrawCircleV(p, 4, SEA);
@@ -534,14 +548,19 @@ static void mapPanel(void) {
     if (wanted >= 2 && raid >= 0)
         DrawCircleLinesV(marker(spot), 4, illuminated ? SUN : WHITE);
     Vector2 dot = marker(driver);
-    Vector2 aim = marker(districtStart != 3 && !cash && !job && (walking || raid >= 0)
+    Vector2 aim = marker(onWire() ? (wire.separated ? wire.jun : target)
+                         : districtStart != 3 && !cash && !job && (walking || raid >= 0)
                              ? vaults[raid >= 0 ? raid : closestVault()]
                              : target);
     Vector2 turn = marker(crossing(driver));
     Vector2 corner = fabsf(sinf(heading)) > .7f ? V(aim.x, turn.y) : V(turn.x, aim.y);
-    line(dot, turn, 2, SUN);
-    line(turn, corner, 2, SUN);
-    line(corner, aim, 2, SUN);
+    if (onWire())
+        line(dot, aim, 2, SUN);
+    else {
+        line(dot, turn, 2, SUN);
+        line(turn, corner, 2, SUN);
+        line(corner, aim, 2, SUN);
+    }
     DrawCircleV(aim, 5, INK);
     DrawCircleV(aim, 3.7f, SUN);
     for (int i = 0; i < squad(); i++)
@@ -555,6 +574,7 @@ static void mapPanel(void) {
          WHITE);
 }
 #include "neon/raid_art.h"
+#include "neon/wire_art.h"
 static RenderTexture2D wetMirror;
 static void drawCity(bool mirror) {
     static Shader sh;
@@ -583,6 +603,11 @@ static void drawCity(bool mirror) {
     if (mode == TITLE && (districtStart == 3 || chooseBike)) {
         cam.position = P(driver.x - 2.21f, 1.14f, driver.y + 2.13f);
         cam.target = P(driver.x - .77f, .86f, driver.y - 1.24f);
+    }
+    if (mode == TITLE && districtStart == 4) {
+        cam.position = P(180.41f + .22f * cosf(t * .64f), 1.19f, 51.37f + .21f * sinf(.47f * t));
+        cam.target = P(179.78f, 1.51f, 48.56f);
+        cam.fovy = 58;
     }
     Vector2 lights = walking ? parked : driver;
     float yaw = walking ? parkedYaw : heading;
@@ -645,7 +670,9 @@ static void drawCity(bool mirror) {
     drawCrowds(cam, mirror);
     if (mode != TITLE && districtStart == 3)
         drawIntercept(t);
-    if (mode != TITLE) {
+    if (districtStart == 4)
+        wireScene(cam, t, mirror);
+    else if (mode != TITLE) {
         if (!job)
             drawVaults(t, cam, mirror);
         if (job || cash || (raid < 0 && districtStart != 3))
@@ -721,6 +748,10 @@ static void drawCity(bool mirror) {
     if (hideHud() || mode == END)
         return;
     mapPanel();
+    if (onWire()) {
+        wireHud(cam);
+        return;
+    }
     if (rotors || falling) {
         interceptHud(cam);
         return;

@@ -60,30 +60,34 @@ void main(){
         color+=home*(.095+cheer*.13)*exp(-beam*.041)*smoothstep(134.,320.,p.y);
     }
     if(rows>311.){
-        // Seated spectators have independent bob, jersey hue and glowsticks.
-        color=vec3(.028,.023,.082)+.05*home;
-        if(rows<314.)color+=home*.81;
-        float band=floor((rows-314.)/13.);
-        float stride=8.8+band*.88;
+        // Broad pools of color and offset seats break up the grandstand.
+        float region=cloud(vec2(p.x*.019,rows*.047));
+        color=vec3(.028,.023,.082)+.07*home*region;
+        if(rows<314.)color+=home*.68;
+        float row=rows+noise(p*.015)*5.;
+        float band=floor((row-314.)/16.);
+        float stride=9.5+band*.85+hash(vec2(2.,band))*4.;
         float x=p.x/stride+hash(vec2(band,7.))*13.;
         vec2 seat=vec2(floor(x),band);
         float id=hash(seat);
         float wave=sin(t*4.8+id*7.+p.x*.009);
-        vec2 q=vec2(fract(x)-.5,fract((rows-314.)/13.)-.55);
-        q.y+=.096*wave+.14*cheer*wave;
+        vec2 q=vec2(fract(x)-.5,fract((row-314.)/16.)-.55);
+        q.y+=.15*wave+.13*cheer*wave+.18*(region-.47);
+        q.x+=.14*(id-.5);
         float stripe=hash(seat+128.);
-        if(rows>314.&&stripe>.056){
-            float helmet=length(q*vec2(1.,1.17));
-            vec3 helmetColor=mix(vec3(.063,.06,.19),home,id*.48+.15);
-            if(helmet<.35)color=helmetColor*(1.-q.y*1.7);
-            if(q.y>.23&&abs(q.x)<.41)color=helmetColor*.57;
-            if(abs(q.x)<.26&&abs(q.y)<.079)color=vec3(.016,.022,.08);
-            if(abs(abs(q.x)-.117)<.041 && abs(q.y)<.043)color=home*.91;
-            if(stripe>.58&&abs(q.x-.39)<.06&&abs(q.y+.17)<.21)
-                color=mix(home,vec3(1.,.89,.48),id)*(.7+.27*wave);
+        if(rows>314.&&stripe>.14){
+            vec3 jersey=mix(vec3(.063,.06,.19),home,id*.42+.14);
+            float face=length(q*vec2(.92,1.15));
+            if(face<.23+.13*stripe)color=jersey*(1.-q.y*1.7);
+            if(q.y>.19&&abs(q.x)<.29+id*.21)color=jersey*.52;
+            if(id<.36&&abs(q.x)<.27&&abs(q.y+.09)<.07)color=jersey*1.37;
+            if(abs(abs(q.x)-.107)<.036 && abs(q.y)<.037)color=home*.84;
+            if(stripe>.74&&abs(q.x-.31+q.y*.22*wave)<.045&&abs(q.y+.17)<.22)
+                color=mix(home,vec3(.74,.73,.41),id)*(.7+.27*wave);
         }
-        color*=.57+cheer*.17;
-        if(rows>371.) color*=exp(-(rows-371.)*.07);
+        color*=(.29+.33*region+cheer*.16);
+        if(rows>371.)color*=exp(-(rows-371.)*.07);
+        color+=home*.57*exp(-abs(rows-313.)*.31);
     }
     float reflected=abs(flight.x-p.x)+.58*abs(384.-p.y);
     color+=vec3(.66,.39,.09)*exp(-reflected*.023)*smoothstep(140.,380.,flight.y);

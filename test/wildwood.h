@@ -27,13 +27,67 @@ static void checkGame(void) {
     assert(caught[0] && hp == 5);
     step();
     assert(hp == 5);
+    // A marked volley can be parried with a bark or ignored in Pip's ward.
+    reset();
+    pad = taps = 0;
+    shots[2] = (Barb){den, {0, 0}, 10};
+    int initialHP = hp;
+    taps = 2;
+    step();
+    assert(!shots[2].life && hp == initialHP && score == 50);
+    for (int i = 0; i < 4; i++) {
+        freed[i] = true;
+        order[i] = i;
+    }
+    saved = 4;
+    captain = 0;
+    shots[2] = (Barb){den, {0, 0}, 10};
+    taps = 4;
+    step();
+    assert(battle && ward && rest[0] && hp == initialHP + 2);
+    int life = binding;
+    cutRoots(1);
+    assert(armored() && binding == life);
+    taps = 8;
+    step();
+    taps = 4;
+    step();
+    assert(captain == 1 && stagger && binding == life - 3);
+    taps = 8;
+    step();
+    taps = 4;
+    step();
+    assert(captain == 2 && binding == life - 6);
+    taps = 8;
+    step();
+    taps = 4;
+    step();
+    assert(captain == 3 && dash && den.y < 6);
+    taps = 0;
+    // Check the elder's two attack windows and their different counters.
+    ward = dash = stagger = invul = 0;
+    roundAge = 52;
+    hp = 5;
+    den = V(0, 0);
+    step();
+    assert(hp == 4);
+    invul = 0;
+    roundAge = 52;
+    height = 1.6f;
+    step();
+    assert(hp == 4);
+    height = 0;
+    roundAge = 110;
+    mark = den;
+    step();
+    assert(hp == 3);
     FILE *trace = fopen(".work/wildwood-input.txt", "w");
     assert(trace);
     for (difficulty = EASY; difficulty <= REMIX; difficulty++) {
         reset();
         mode = PLAY;
         assert(!saved && !score && !buds);
-        int way = 0;
+        int way = 0, used = 0;
         int route[] = {-1, 0, 1, 2, 3, -1};
         for (tick = 1; tick < 6000 && mode == PLAY; tick++) {
             int k = route[way];
@@ -51,10 +105,25 @@ static void checkGame(void) {
                 pad |= diff.y > 0 ? 512 : 256;
             if (tick % 186 == 57)
                 taps = 1;
+            if (saved && !arrival && binding) {
+                int selected = order[captain];
+                if (!battle && !rest[selected] && tick % 67 == 1)
+                    taps |= 4;
+                if (battle && tick % 15 == 0) {
+                    int desired = hp <= 3 && !rest[0] ? 0 : !rest[1] ? 1 : 2;
+                    if (selected != desired)
+                        taps |= 8;
+                    else if (!rest[desired] && Vector2Distance(den, alder) < 8)
+                        taps |= 4;
+                }
+            }
             if (difficulty == ARCADE)
                 fprintf(trace, "%d\n", pad | taps);
             step();
+            if (cast)
+                used |= 1 << spell;
         }
+        assert(used && battle && !binding);
         assert(freeGround(rescue[0]));
         assert(mode == END && earned && arrival && saved == 4 && defeated && hp);
     }

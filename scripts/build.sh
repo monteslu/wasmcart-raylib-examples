@@ -21,15 +21,15 @@ for NAME; do
     keyout) TITLE=Keyout; AUTHOR=svn; DESCRIPTION='Connect pairs of letters to bounce a ball through an ever changing wall.'
       controls=dpad,a,b WIDTH=490 HEIGHT=500 ASSETS=''; files=(ports/keyout/src/*.cpp);;
     brine) TITLE='Brine & Brass'; DESCRIPTION='Rescue a wreck crew in the abyss or dive for pearls in five reefs.';;
-    moth) TITLE='Mothlight'; DESCRIPTION='Rotate the branches and awaken every lantern in a twilight garden.';;
+    moth) TITLE='Mothlight'; DESCRIPTION='Guide a moth through twelve gardens. Turn branches to wake whole chains of flowers.';;
     sunskip) TITLE=Sunskip; DESCRIPTION='Winch survivors to safety, fly a slalom or race four gliders in split screen.'; PLAYERS=4;;
-    court) TITLE='Comet Court'; DESCRIPTION='Play singles or team up in doubles. First to seven wins.'; PLAYERS=4;;
-    reef) TITLE='Reef Raiders'; DESCRIPTION='Grab pearls, disrupt rival divers and bank the richest haul before sunset.'; PLAYERS=4;;
-    circuit) TITLE='Circuit Panic'; DESCRIPTION='Dodge live circuits, jump the current and survive a shrinking electrical arena.'; PLAYERS=4;;
+    court) TITLE='Comet Court'; DESCRIPTION='Time a Quick Strike or set up a teammate for a smash. First to seven wins.'; PLAYERS=4;;
+    reef) TITLE='Reef Raiders'; DESCRIPTION='Parry rivals, steal the crown and bring the richest haul back to your reef.'; PLAYERS=4;;
+    circuit) TITLE='Circuit Panic'; DESCRIPTION='Pilot a hovercraft, reverse live rails and shove rivals into the current.'; PLAYERS=4;;
     hydro) TITLE='Hydro Rush'; DESCRIPTION='Carve through tropical swells, race through the gates and boost for the finish.';;
-    neon) TITLE='Neon Pursuit'; DESCRIPTION='Rob vaults, intercept a drone by motorcycle and evade police in an open coastal city.';;
-    wildwood) TITLE='Wildwood'; DESCRIPTION='Explore a woodland valley, evade thorn wolves and rescue four animal companions.';;
-    crystal) TITLE='Crystal Depths'; DESCRIPTION='Chart the flooded caverns, recover three sun pearls and open the hydra vault.';;
+    neon) TITLE='Neon Pursuit'; DESCRIPTION='Rob vaults, intercept a drone or steal evidence and decide who gets it in Port Coral.';;
+    wildwood) TITLE='Wildwood'; DESCRIPTION='Rescue four friends and call on their powers to break the curse on Alder.';;
+    crystal) TITLE='Crystal Depths'; DESCRIPTION='Wade through drowned ruins, solve shrines and face the vault hydra.';;
     starbreaker) TITLE='Starbreaker'; DESCRIPTION='Fly freely between towers, hunt three squadrons and board the flagship to destroy its reactor.';;
     ironworks) TITLE='Ironworks'; DESCRIPTION='Demolish the foundry with a magnetic cannon and break the rotor core.';;
     *) echo "Unknown game $NAME" >&2; exit 1;;
@@ -55,7 +55,7 @@ for NAME; do
           if [[ -f "$shader" ]]; then cp "$shader" "$ASSET_DIR/"; fi
         done;;
     esac
-    if [[ $NAME == wildwood ]]; then controls=dpad,left_stick,right_stick,a,b,start; fi
+    if [[ $NAME == wildwood ]]; then controls=dpad,left_stick,right_stick,a,b,x,y,start; fi
     if [[ $NAME == starbreaker ]]; then controls=dpad,left_stick,right_stick,a,b,x,y,l,r,start; fi
     if [[ $NAME == neon ]]; then
       controls=dpad,left_stick,right_stick,a,b,x,y,l,r,start

@@ -1,3 +1,4 @@
+#include "neon/wire_test.h"
 #include "skyjack.h"
 static void checkGame(void) {
     FILE *trace = fopen(".work/neon-courier-input.txt", "w");
@@ -169,4 +170,5 @@ static void checkGame(void) {
             assert(Vector2Distance(patrol[i], patrol[j]) > 12);
     }
     checkSkyjack();
+    checkWire();
 }

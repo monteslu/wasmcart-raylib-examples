@@ -1,4 +1,4 @@
-#define TIP "Dash into rivals to shove them. Jump to evade a shove."
+#define TIP "Dash into a line to reverse it. Dash into rivals to shove them."
 #define PARTY
 #define CIRCUIT_GAME
 #define NAME "CIRCUIT PANIC"
@@ -8,16 +8,21 @@
 #define SECONDARY "Dash"
 #define PROMPT "Play"
 #define STYLE 4
+static void circuitPortrait(int i, float x, float y, float t);
 #include "arcade.h"
 
 typedef struct {
     Vector2 p, v;
+    Vector2 parry;
+    float bearing;
+    int rebound, wake, buffer;
     int life, jump, dash, inv, won, pushed;
 } Node;
 typedef struct {
     float pos, speed;
     int warn;
     bool vertical, returning;
+    int reflectedBy;
 } Rail;
 static Node nodes[4];
 static Rail rails[8];
@@ -44,10 +49,33 @@ static void shove(int i) {
         ping(7);
     }
 }
+// Only the opening frames of an intentional head-on dash reverse a rail.
+// A reflection is claimed once, then all players see the same direction.
+static void counter(int id, Rail *r) {
+    Node *n = &nodes[id];
+    if (r->warn || !r->speed || r->reflectedBy || airborne(*n) || n->dash < 94)
+        return;
+    float gap = (r->vertical ? n->p.x : n->p.y) - r->pos;
+    float speed = r->vertical ? n->v.x : n->v.y;
+    if (fabsf(gap) > 24 || speed * r->speed >= 0 || fabsf(speed) < 2)
+        return;
+    r->speed = -r->speed;
+    r->reflectedBy = id + 1;
+    n->parry = n->p;
+    n->wake = 22;
+    n->rebound = 39;
+    n->jump = 0;
+    n->dash = 92;
+    n->inv = n->inv > 24 ? n->inv : 24;
+    ping(11);
+    spray(n->p, wcColor(id), 21);
+}
 static void newRound(void) {
     for (int i = 0; i < 4; i++)
-        nodes[i] =
-            (Node){.p = V(i % 2 ? 608 : 192, i < 2 ? 152 : 318), .life = 3, .won = nodes[i].won};
+        nodes[i] = (Node){.p = V(i % 2 ? 608 : 192, i < 2 ? 152 : 318),
+                          .bearing = atan2f(i < 2 ? 87 : -87, i % 2 ? -208 : 208),
+                          .life = 3,
+                          .won = nodes[i].won};
     for (int i = 0; i < 8; i++)
         rails[i] = (Rail){0};
     inset = elapsed = breakTime = 0;
@@ -158,11 +186,33 @@ static void step(void) {
             n->jump--;
         if (n->dash)
             n->dash--;
-        if (jump && !n->jump) {
+        if (n->wake)
+            n->wake--;
+        if (n->rebound)
+            n->rebound--;
+        if (n->buffer)
+            n->buffer--;
+        if (jump && n->jump < 7)
+            n->buffer = 7;
+        if ((jump || n->buffer) && !n->jump && !n->pushed) {
+            n->buffer = 0;
             n->jump = 57;
             ping(6);
         }
         if (dash && !n->dash) {
+            if (Vector2LengthSqr(move) < .01f) {
+                move = V(cosf(n->bearing), sinf(n->bearing));
+                float closest = 42;
+                for (int j = 0; j < 8; j++) {
+                    Rail r = rails[j];
+                    float gap = (r.vertical ? n->p.x : n->p.y) - r.pos;
+                    if (r.warn || r.reflectedBy || gap * r.speed <= 0 || fabsf(gap) >= closest)
+                        continue;
+                    closest = fabsf(gap);
+                    move = r.vertical ? V(-r.speed, 0) : V(0, -r.speed);
+                }
+                move = Vector2Normalize(move);
+            }
             n->dash = 102;
             n->v = Vector2Scale(Vector2Normalize(move), 16);
             ping(9);
@@ -171,10 +221,15 @@ static void step(void) {
         n->v = n->pushed
                    ? Vector2Scale(n->v, .94f)
                    : Vector2Lerp(n->v, Vector2Scale(Vector2ClampValue(move, 0, 1), 4.4f), .17f);
+        if (Vector2LengthSqr(n->v) > .6f) {
+            float turn = atan2f(n->v.y, n->v.x) - n->bearing;
+            n->bearing += atan2f(sinf(turn), cosf(turn)) * (n->dash > 89 ? .71f : .24f);
+        }
         n->p = Vector2Add(n->p, n->v);
         n->p.x = Clamp(n->p.x, 44 + inset * 2, 756 - inset * 2);
         n->p.y = Clamp(n->p.y, 84 + inset, 395 - inset);
         for (int k = 0; k < 8; k++) {
+            counter(i, &rails[k]);
             Rail r = rails[k];
             if (!r.speed || r.warn || n->inv || n->jump > 32 || n->dash > 89)
                 continue;
@@ -269,51 +324,10 @@ static void carriage(Vector2 p, Vector2 travel, Color c, float t, int side) {
         line(a, Vector2Add(a, Vector2Scale(dir, .19f)), 1.45f, Fade(j % 3 ? c : MILK, 1 - f));
     }
 }
-static void drone(int id, Node n, Color c, float t) {
-    float z = altitude(n);
-    float angle = t * (id % 2 ? -.68f : .68f);
-    DrawEllipse(n.p.x, n.p.y + 9, 18, 6, Fade(BLACK, .67f));
-    if (z > 0)
-        DrawRing(n.p, 12 + z * .25f, 13 + z * .25f, 0, 360, 40, Fade(c, .67f));
-    n.p.y -= z;
-    float velocity = Vector2Length(n.v);
-    bool dash = n.dash > 89;
-    if (velocity > .32f) {
-        Vector2 back = Vector2Scale(n.v, -1 / velocity);
-        Vector2 side = V(-back.y, back.x);
-        for (int j = -1; j <= 1; j += 2) {
-            Vector2 q = Vector2Add(n.p, Vector2Scale(side, 9 * j));
-            Vector2 tail = Vector2Add(q, Vector2Scale(back, 17 + velocity * (dash ? 3.3f : 2.2f)));
-            line(q, tail, dash ? 8 : 4, Fade(c, dash ? .57f : .28f));
-            line(q, Vector2Lerp(q, tail, .87f), dash ? 3 : 1.5f, dash ? MILK : c);
-            glow(tail.x, tail.y, 10, c);
-        }
-    }
-    glow(n.p.x, n.p.y, 42, c);
-    DrawPoly(n.p, 12, 20, 0, INK);
-    DrawRing(n.p, 16, 19, 0, 360, 44, n.inv && tick % 14 < 7 ? WHITE : c);
-    for (int k = 0; k < id + 3; k++) {
-        float a = angle + k * 2 * PI / (id + 3);
-        Vector2 dir = V(cosf(a), sinf(a));
-        Vector2 p = Vector2Add(n.p, Vector2Scale(dir, 21));
-        DrawPoly(p, 6, 6.45f, a * RAD2DEG, INK);
-        DrawPoly(p, 6, 5.04f, a * RAD2DEG, C(554878));
-        DrawPoly(p, 4, 3.66f, a * RAD2DEG, c);
-        DrawCircleV(p, 1.42f, WHITE);
-        DrawRing(n.p, 21, 22, a * RAD2DEG + 14, a * RAD2DEG + 34, 6, c);
-    }
-    enamel(n.p.x, n.p.y, 15, 15, ColorLerp(c, INK, .67f));
-    text(TextFormat("%d", id + 1), n.p.x, n.p.y - 11, 20, MILK);
-    if (n.inv > 66) {
-        glow(n.p.x, n.p.y, 36, SUN);
-        for (int i = 0; i < 3; i++)
-            DrawRing(n.p, 29, 32, 120 * i + t * 100, 120 * i + 103 + t * 100, 21, SUN);
-    } else if (dash || z > 0)
-        DrawCircleLinesV(n.p, 27, MILK);
-    if (n.inv > 38 && n.inv <= 66) {
-        float progress = (66 - n.inv) / 28.f;
-        DrawRing(n.p, 23 + 33 * progress, 27 + 33 * progress, 0, 360, 48, Fade(c, 1 - progress));
-    }
+#include "circuit/skimmers.h"
+static void circuitPortrait(int i, float x, float y, float t) {
+    Node model = {.life = 3, .p = V(x, y), .bearing = -PI * .5f + .31f * sinf(t * 2 + i)};
+    skimmer(i, model, wcColor(i), t);
 }
 static void render(void) {
     float t = mode == TITLE ? age / 60.f : tick / 60.f;
@@ -324,7 +338,10 @@ static void render(void) {
         Rail r = rails[i];
         if (!r.speed)
             continue;
-        Color c = r.returning ? C(a780ff) : r.vertical ? ROSE : SUN;
+        Color c = r.reflectedBy ? wcColor(r.reflectedBy - 1)
+                  : r.returning ? C(a780ff)
+                  : r.vertical  ? ROSE
+                                : SUN;
         if (r.warn) {
             float sign = r.speed > 0 ? 1 : -1;
             Vector2 direction = r.vertical ? V(sign, 0) : V(0, sign);
@@ -348,6 +365,16 @@ static void render(void) {
         }
         Vector2 a = r.vertical ? V(r.pos, 0) : V(0, r.pos),
                 b = r.vertical ? V(r.pos, 450) : V(800, r.pos);
+        if (r.reflectedBy) {
+            Vector2 dir = r.vertical ? V(copysignf(1, r.speed), 0) : V(0, copysignf(1, r.speed));
+            Vector2 wing = V(dir.y, -dir.x);
+            for (int k = 0; k < 3; k++) {
+                Vector2 base = Vector2Add(Vector2Lerp(a, b, .24f + .26f * k), Vector2Scale(dir, 8));
+                for (int j = -1; j <= 1; j += 2)
+                    line(Vector2Add(base, Vector2Scale(wing, j * 6)),
+                         Vector2Add(base, Vector2Scale(dir, 8)), 2, c);
+            }
+        }
         line(a, b, 34, Fade(c, .16f));
         line(a, b, 12, Fade(c, .42f));
         line(a, b, 7, c);
@@ -383,7 +410,10 @@ static void render(void) {
             continue;
         if (r.vertical ? (r.pos < x || r.pos > x + w) : (r.pos < y || r.pos > y + h))
             continue;
-        Color c = r.returning ? C(a780ff) : r.vertical ? ROSE : SUN;
+        Color c = r.reflectedBy ? wcColor(r.reflectedBy - 1)
+                  : r.returning ? C(a780ff)
+                  : r.vertical  ? ROSE
+                                : SUN;
         float sign = r.speed > 0 ? 1 : -1;
         for (int i = 0; i < 2; i++) {
             Vector2 p = r.vertical ? V(r.pos, y + h * i) : V(x + w * i, r.pos);
@@ -427,13 +457,13 @@ static void render(void) {
                          c);
             }
         }
-        drone(i, n, c, t);
+        skimmer(i, n, c, t);
     }
     if (roundNo == 1 && !breakTime && elapsed < 720) {
         const char *tips[] = {"Arrows warn where the line starts. Jump as it reaches you.",
                               "Three hits knock you out. The last player standing wins.",
                               "Gold shields you. Mint slows every line.",
-                              "Dash into rivals to push them. Jump to dodge a push."};
+                              "Dash toward a line just before contact to reverse it."};
         label(tips[elapsed / 180], 340, 419, 650, 18, MILK);
         text(TextFormat("%02d", (1859 - elapsed) / 60), 742, 417, 22, SUN);
     } else

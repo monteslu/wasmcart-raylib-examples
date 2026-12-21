@@ -1,17 +1,19 @@
 # Crystal Depths
 
-A royal ferry lies wrecked in Starwell. Beyond its broken mast, four sealed pearls keep the flooded city's northern vault shut. Take your skiff through eight connected chambers, recover any three pearls, and face the hydra.
+A royal ferry lies wrecked in Starwell. Beyond its broken mast, four sealed pearls keep the flooded city's northern vault shut. Cross the broken causeways and wade through the shallows of eight connected chambers, recover any three pearls, and face the hydra.
 
-![Sailing through the flooded city](../../art/crystal/screenshot-1.png)
+![Exploring the flooded city on foot](../../art/crystal/screenshot-1.png)
 
 | Action | Controller | Keyboard |
 |---|---|---|
-| Sail and aim | Left stick or D-pad | Arrow keys |
+| Walk and aim | Left stick or D-pad | Arrow keys |
 | Attack or collect a nearby treasure | Bottom face button | Space |
 | Dash | Right face button | X |
 | Cycle weapons | Left face button | E |
 | Swap charms once you have both | Top face button | Q |
 | Pause | Start | Enter |
+
+You can walk straight off the edge of a terrace into shallow water. Look for fragments of paving between chambers. Your delver automatically steps up onto the next ledge.
 
 **Hold attack** to keep firing. Release the stick to shoot or dash along your last heading. Dashing protects you against contact and incoming fire. The rings at lower left show when your attack and dash are ready.
 
@@ -21,11 +23,11 @@ A royal ferry lies wrecked in Starwell. Beyond its broken mast, four sealed pear
 |---|---|
 | Pulse | You're surrounded. A circular shockwave hits every nearby enemy and clears hostile shards. |
 | Harpoon | You have room to aim. The launcher fires down your heading, pierces multiple enemies, and deals two damage to ordinary creatures. |
-| Twin saws | You can steer close to a target. Two blades orbit your skiff and cut through enemies and shots. Keep the blades in contact with your target. |
+| Twin saws | You can close the gap. Two blades orbit your delver and cut through enemies and shots. Keep the blades in contact with your target. |
 
-Defeat four enemies or recover two pearls to unlock the saws. At four and eight defeats you gain a rank and your weapons recharge faster. Taking damage breaks your scoring streak. Rank and equipment last for the current dive.
+Defeat four enemies or recover two pearls to unlock the saws. At four and eight defeats you gain a rank and your weapons recharge faster. Taking damage breaks your scoring streak. Rank and equipment last for the current run.
 
-The two mint markers on your chart are shrines. Attack near either shrine to claim its key and equip its charm. **Echo** extends your pulse from 5.7 to 7.2 meters. **Shell** repairs all ten hull points when found and turns your dash into a ramming attack. Only the equipped charm affects combat. Both keys still operate their locks when you switch charms.
+The two mint markers on your chart are shrines. Attack near either shrine to claim its key and equip its charm. **Echo** extends your pulse from 5.7 to 7.2 meters. **Shell** restores all ten health points when found and turns your dash into a ramming attack. Only the equipped charm affects combat. Both keys still operate their locks when you switch charms.
 
 ## Break the seals
 
@@ -38,21 +40,21 @@ Gold marks on the chart show the four pearls. The two southern rooms each have a
 | Lantern Falls, northwest | Visit Echo Shrine to the west. Equip Pulse and sound the blue bell at close range. |
 | Violet Hall, northeast | Visit Shell Shrine to the east. Dash into the wheel lock southeast of the pearl. |
 
-Attack close to the released pearl to collect it and repair a hull point. Three pearls open both northern gates. The optional fourth repairs three hull points.
+Attack close to the released pearl to collect it and regain one health point. Three pearls open both northern gates. The optional fourth restores three health points.
 
 ![Crossing the flooded chambers](../../art/crystal/screenshot-2.png)
 
 ## Survive the vault
 
-Weaving eels and pursuing hunters will close the distance. Stationary sentries fire straight at you, while rays circle and fire spreads. Watch for a crab to flash its claws before a charge. Losing your last hull point ends the dive.
+Weaving eels and pursuing hunters will close the distance. Stationary sentries fire straight at you, while rays circle and fire spreads. Watch for a crab to flash its claws before a charge. Losing your last health point ends the run.
 
-Inside the vault, a red ring marks the hydra head preparing a volley. Dodge, intercept the shards, or dash through them. **Only the gold head takes damage.** Its glowing dots count remaining hits. Watch for the opening to move between heads. Destroy all three for victory and 500 points per remaining hull point.
+Inside the vault, a red ring marks the hydra head preparing a volley. Dodge, intercept the shards, or dash through them. **Only the gold head takes damage.** Its glowing dots count remaining hits. Watch for the opening to move between heads. Destroy all three for victory and 500 points per remaining health point.
 
 ![Vault encounter](../../art/crystal/screenshot-3.png)
 
-Use Up and Down on the title screen to choose a dive. Finish any dive to unlock Remix, which redistributes the enemies.
+Use Up and Down on the title screen to choose a difficulty. Complete a run to unlock Remix, which redistributes the enemies.
 
-| Dive | Starting hull | Enemies before the vault | Hits per head |
+| Difficulty | Starting health | Enemies before the vault | Hits per head |
 |---|---:|---:|---:|
 | Easy | 9 | 6 | 2 |
 | Arcade | 7 | 12 | 3 |

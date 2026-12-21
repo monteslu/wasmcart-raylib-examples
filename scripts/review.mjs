@@ -5,9 +5,15 @@ import { mkdirSync, readFileSync } from "node:fs";
 const url = process.env.ROMDEV_URL || "http://127.0.0.1:7331";
 console.log(await (await fetch(url + "/healthz")).json());
 for (const name of process.argv.slice(2)) {
+  const route =
+    name === "neon" && ["wire", "fence"].includes(process.env.CW_JOB)
+      ? process.env.CW_JOB
+      : "";
   const dir = resolve(
     "out/gate",
-    name === "neon" && process.env.CW_SKYJACK === "1" ? "skyjack" : name,
+    !route && name === "neon" && process.env.CW_SKYJACK === "1"
+      ? "skyjack"
+      : route || name,
   );
   mkdirSync(dir, { recursive: true });
   async function call(tool, args) {
@@ -34,13 +40,21 @@ for (const name of process.argv.slice(2)) {
     const shot = (id) =>
       call("frame", { op: "screenshot", path: resolve(dir, id + ".png") });
     const bike =
+      !route &&
       name === "neon" &&
       (process.env.CW_SKYJACK === "1" || process.env.CW_GAME_ART);
+    if (route) {
+      await call("frame", { op: "step", frames: 2 });
+      for (let i = 0; i < 2; i++) {
+        await call("input", { op: "press", button: "left", frames: 1 });
+        await call("frame", { op: "step", frames: 2 });
+      }
+    }
     if (bike) {
       await call("frame", { op: "step", frames: 5 });
       await call("input", { op: "press", button: "left", frames: 1 });
     }
-    await call("frame", { op: "step", frames: bike ? 3 : 12 });
+    await call("frame", { op: "step", frames: route ? 1 : bike ? 3 : 12 });
     // These are the same held inputs as the simulation, indexed by game tick.
     // Start launches without swallowing a South press on the first tick.
     const mission = name === "brine" || name === "sunskip";
@@ -57,7 +71,7 @@ for (const name of process.argv.slice(2)) {
       sunskip: 345,
       hydro: 840,
       neon: 511,
-      wildwood: 391,
+      wildwood: 1960,
       crystal: 1160,
       starbreaker: 247,
       ironworks: 372,
@@ -68,7 +82,10 @@ for (const name of process.argv.slice(2)) {
         process.env.CW_GAME_VIDEO ||
         process.env.CW_GAME_ART)
         ? readFileSync(
-            resolve(".work", name + (bike ? "-bike-input.txt" : "-input.txt")),
+            resolve(
+              ".work",
+              name + (route ? "-" + route : bike ? "-bike" : "") + "-input.txt",
+            ),
             "utf8",
           )
             .trim()
@@ -122,15 +139,78 @@ for (const name of process.argv.slice(2)) {
     }
     if (process.env.CW_GAME_VIDEO) {
       const full = process.env.CW_GAME_VIDEO === "full";
+      if (original && !mission) {
+        if (full)
+          throw new Error("Only short recordings are scripted for " + name);
+        const clip = {
+          circuit: [
+            [0, 103],
+            [2, 6],
+            [2048, 14],
+            [1, 13],
+            [1024, 64],
+            [256, 22],
+            [2050, 18],
+            [2048, 35],
+            [513, 20],
+            [512, 19],
+            [1024, 33],
+            [1026, 12],
+            [257, 15],
+            [2048, 44],
+          ],
+          reef: [
+            [2048, 55],
+            [512, 44],
+            [1, 11],
+            [2048, 38],
+            [2, 14],
+            [0, 68],
+            [2048, 60],
+            [256, 54],
+            [1024, 32],
+            [1, 12],
+            [512, 18],
+            [1026, 14],
+          ],
+          court: [
+            [0, 91],
+            [1, 18],
+            [2048, 49],
+            [1024, 27],
+            [0, 24],
+            [2049, 22],
+            [1024, 32],
+            [512, 24],
+            [2050, 16],
+            [257, 25],
+            [1024, 40],
+            [2048, 30],
+            [1, 20],
+          ],
+        }[name];
+        if (name === "moth") {
+          // Solve the first garden. Leave six frames between presses for the turn animation.
+          for (const key of [
+            1024, 1024, 256, 256, 1, 1, 2048, 1, 1, 2048, 1, 1, 1, 2048, 1,
+            1024, 1024, 1024, 512, 1, 1, 1, 2048, 2048, 2048, 1, 1, 1, 1024,
+            1024, 1024, 512, 1, 1, 2048, 2048, 1, 2048, 1, 1, 1024, 1024, 512,
+            1, 1, 1, 2048, 1, 1, 1, 2048, 1, 1, 1,
+          ])
+            masks.push(key, 0, 0, 0, 0, 0, 0);
+        } else
+          for (const [mask, duration] of clip)
+            masks.push(...Array(duration).fill(mask));
+      }
       const frames = full ? masks.length + 150 : 480;
-      if (full && !bike && name === "neon") {
+      if (full && !route && !bike && name === "neon") {
         masks[495] |= 8;
         masks[822] |= 8;
       }
       if (full && name === "starbreaker") masks[518] |= 8;
       if (name === "starbreaker") masks[238] |= 8;
       // Sprint back to the coupe to fit the getaway in the short clip.
-      if (!full && !bike && name === "neon") {
+      if (!full && !route && !bike && name === "neon") {
         masks.fill(513, 279, 377);
         masks[377] = 16;
         masks.fill(1, 378, 420);
@@ -142,6 +222,11 @@ for (const name of process.argv.slice(2)) {
           hold: until - frame,
         }),
       );
+      if (name === "court" || name === "moth") input[0].buttons = ["south"];
+      if (name === "reef" || name === "circuit")
+        input.unshift({ frame: 51, buttons: ["south"], hold: 2 });
+      if (name === "circuit")
+        input.unshift({ frame: 41, buttons: ["up"], hold: 1 });
       const video = await call("frame", {
         op: "video",
         path: resolve(dir, full ? "full.mp4" : "game.mp4"),
@@ -158,7 +243,7 @@ for (const name of process.argv.slice(2)) {
       const [iconX, iconY, edge] = {
         hydro: [704, 440, 512],
         neon: [638, 374, 644],
-        wildwood: [660, 360, 512],
+        wildwood: [600, 196, 720],
         crystal: [618, 112, 684],
         starbreaker: [600, 272, 720],
         ironworks: [160, 360, 720],
@@ -215,11 +300,12 @@ for (const name of process.argv.slice(2)) {
           [null, 31],
           [null, 18],
           [null, 25],
-          ["south", 18],
-          ["right", 43],
-          ["east", 10],
-          [null, 16],
-          ["left", 55],
+          [null, 29],
+          ["east", 6],
+          ["right", 14],
+          ["south", 13],
+          ["left", 86],
+          [null, 65],
         ],
         reef: [
           ["right", 55],
@@ -229,12 +315,16 @@ for (const name of process.argv.slice(2)) {
           ["east", 14],
           [null, 68],
           ["right", 60],
+          ["up", 54],
+          ["left", 32],
+          ["south", 12],
+          ["down", 18],
         ],
         court: [
           [null, 65],
-          ["right", 36],
+          [null, 26],
           ["south", 18],
-          [null, 49],
+          ["right", 49],
           ["left", 27],
         ],
         sunskip: [
@@ -307,18 +397,23 @@ for (const name of process.argv.slice(2)) {
           1843, 2034, 2120, 2478, 2540,
         ],
         hydro: [107, 145, 260, 620, 802, 840, 1370, 1780],
-        neon: bike
-          ? [
-              3, 16, 35, 51, 83, 92, 95, 104, 118, 144, 160, 183, 194, 201, 222,
-              275, 284, 304, 354, 400, 442, 511, 537, 685, 920,
-            ]
-          : [
-              12, 32, 49, 65, 96, 151, 173, 256, 457, 528, 625, 788, 991, 1200,
-              1470,
-            ],
+        neon:
+          route === "wire"
+            ? [10, 46, 185, 317, 440, 630, 687, 860, 1260]
+            : route === "fence"
+              ? [42, 142, 270, 330, 440, 539, 773, 860, 890, 937, 1020]
+              : bike
+                ? [
+                    3, 16, 35, 51, 83, 92, 95, 104, 118, 144, 160, 183, 194,
+                    201, 222, 275, 284, 304, 354, 400, 442, 511, 537, 685, 920,
+                  ]
+                : [
+                    12, 32, 49, 65, 96, 151, 173, 256, 457, 528, 625, 788, 991,
+                    1200, 1470,
+                  ],
         wildwood: [
           10, 118, 209, 324, 354, 391, 620, 735, 984, 1150, 1420, 1610, 1780,
-          1880, 1897, 1953,
+          1850, 1897, 1960, 2055, 2100, 2150, 2220,
         ],
         crystal: [
           17, 79, 128, 193, 289, 350, 420, 453, 603, 638, 700, 768, 879, 980,
@@ -333,7 +428,10 @@ for (const name of process.argv.slice(2)) {
       };
       let first = 0;
       for (const last of [
-        ...samples[name].filter((t) => t < masks.length),
+        ...(process.env.CW_TICKS
+          ? process.env.CW_TICKS.split(",").map(Number)
+          : samples[name]
+        ).filter((t) => t < masks.length),
         masks.length + 36,
       ]) {
         await replay(first, last);

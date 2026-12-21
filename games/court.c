@@ -12,6 +12,7 @@
 #define PRIMARY "Jump"
 #define SECONDARY (matchMode ? "Smash" : "Power dash")
 #define PROMPT "Play CPU"
+static void courtPortrait(int i, float x, float y, float t);
 #include "arcade.h"
 #include "skyline.h"
 
@@ -32,10 +33,11 @@ static float gravity(int contacts) {
         return .18f + .048f * (contacts % 4);
     return .219f + fminf(.065f, contacts * .004f);
 }
+#include "court/allstars.h"
 #include "court/doubles.h"
 typedef struct {
     Vector2 p, v;
-    int points, cool;
+    int points, cool, jumpBuffer, dashBuffer;
     float aim;
 } Runner;
 static Runner side[2];
@@ -43,16 +45,20 @@ static Vector2 ball, v, trail[18];
 static int last, wait, rally;
 static bool duo;
 static void serve(int i) {
+    hitter = -1;
+    drive = 0;
     for (int j = 0; j < 2; j++) {
         side[j].p = V(183 + 434 * j, 358);
         side[j].v = V(0, 0);
-        side[j].cool = 0;
+        side[j].cool = side[j].jumpBuffer = side[j].dashBuffer = 0;
         side[j].aim = 0;
     }
     ball = V(side[i].p.x, 119);
     for (int k = 0; k < 18; k++)
         trail[k] = ball;
-    v = V(i ? -1 : 1, 0);
+    // A stationary beginner gets a legal return on the opening drop.
+    float opening = difficulty == EASY ? .54f : difficulty == ARCADE ? .68f : 1;
+    v = V(i ? -opening : opening, 0);
     last = i;
     rally = 0;
     wait = 49;
@@ -100,16 +106,30 @@ static void run(int i) {
         dash = difficulty != EASY && ball.x > 485 && fabsf(target - r->p.x) > 105 && ball.y > 190;
     }
     if (i && !duo)
-        dir *= difficulty == EASY ? .68f : difficulty == EXPERT ? 1.17f : 1;
+        dir *= difficulty == EASY ? .61f : difficulty == EXPERT ? 1.17f : 1;
+    if (!i || duo) {
+        if (jump)
+            r->jumpBuffer = 7;
+        if (dash)
+            r->dashBuffer = 6;
+        jump = r->jumpBuffer > 0;
+        dash = r->dashBuffer > 0;
+        if (jump)
+            r->jumpBuffer--;
+        if (dash)
+            r->dashBuffer--;
+    }
     if (r->cool)
         r->cool--;
     if (jump && r->p.y >= 358) {
         r->v.y = -11;
+        r->jumpBuffer = 0;
         ping(2);
     }
     if (dash && !r->cool) {
         r->v.x = (dir ? copysignf(1, dir) : i ? -1 : 1) * 12;
         r->cool = 72;
+        r->dashBuffer = 0;
         spray(r->p, i ? ROSE : SEA, 15);
         ping(6);
     }
@@ -129,9 +149,23 @@ static void step(void) {
         return;
     }
     if (wait) {
+        if (wait <= 8) {
+            if (pressed(A, KEY_SPACE))
+                side[0].jumpBuffer = 1;
+            if (pressed(B, KEY_X))
+                side[0].dashBuffer = 1;
+            if (duo) {
+                if (IsGamepadButtonPressed(1, A) || IsKeyPressed(KEY_W))
+                    side[1].jumpBuffer = 1;
+                if (IsGamepadButtonPressed(1, B) || IsKeyPressed(KEY_S))
+                    side[1].dashBuffer = 1;
+            }
+        }
         wait--;
         return;
     }
+    if (drive)
+        drive--;
     run(0);
     run(1);
     for (int i = 17; i > 0; i--)
@@ -164,7 +198,8 @@ static void step(void) {
     }
     for (int i = 0; i < 2; i++) {
         Runner r = side[i];
-        if (Vector2Distance(ball, r.p) > 43)
+        // A rising jumper must not collect a second hit from the same swing.
+        if ((rally && last == i && v.y < -1) || Vector2Distance(ball, r.p) > 43)
             continue;
         bool smash = r.cool >= 62;
         float offset = (ball.x - r.p.x) / 43;
@@ -175,8 +210,23 @@ static void step(void) {
             v.x = i ? -3 : 3;
         if (!smash)
             v = shot(v, r.aim, i, ball);
+        // Timing a dash at the moment of impact preserves a second
+        // defensive option. A downward jumping strike clears the tape.
+        bool perfect = smash && r.cool >= 69;
+        if (perfect) {
+            side[i].cool = 38;
+            v.x = (i ? -1 : 1) * 10.45f;
+            v.y = r.aim > .5f && ball.y < 224
+                      ? Clamp((238 - ball.y) * 9 / fmaxf(36, fabsf(ball.x - 400)) -
+                                  .01f * fabsf(ball.x - 400),
+                              -4, 1.8f)
+                      : -7.66f;
+        }
         last = i;
         rally++;
+        returned(i, ball, smash, r.aim, false);
+        if (perfect)
+            playCall = "QUICK STRIKE";
         ping(4 + rally % 8);
         spray(ball, i ? ROSE : SEA, 22);
     }
@@ -198,8 +248,8 @@ static void render(void) {
         doubles_render();
         return;
     }
-    emitter(0, ball, 0, 0, SUN);
-    skyline(ball, v, rally, wait, 0, side[0].points, side[1].points, last);
+    emitter(0, ball, drive ? 1 : 0, 0, SUN);
+    skyline(ball, v, rally, wait, drive, side[0].points, side[1].points, last);
     for (int i = 0; i < 2; i++) {
         Runner r = side[i];
         Color c = i ? ROSE : SEA;
@@ -212,6 +262,7 @@ static void render(void) {
              146 + 508 * i, 15, 25, c);
     }
     cometTrail(trail, 18, last ? ROSE : SEA);
-    comet(ball, v, 16, false);
+    comet(ball, v, 16, drive > 0);
+    courtFX(ball, v, last, wait, rally);
     text(wait ? "SERVE" : TextFormat("RALLY   %02d", rally), 400, 16, 21, MILK);
 }

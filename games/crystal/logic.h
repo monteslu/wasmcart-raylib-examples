@@ -19,7 +19,14 @@ typedef struct {
 static Shard shots[SHOTS];
 static Hunter creatures[PACK];
 static Vector2 hull, velocity, source, dashDir, burst;
-static float yaw;
+static float yaw, footPhase, actualPace;
+typedef struct {
+    Vector2 print;
+    int time, side;
+    float heading;
+} Footfall;
+static Footfall steps[9];
+static int nextStep;
 static int treasures, harvest, shield, grace, pulse, flash, turbo, boostWait, room, message, combo;
 static int heads[3], fight, remaining, victory;
 static const char *caption;
@@ -49,7 +56,10 @@ static float range(void) { return resonant() ? 7.2f : 5.7f; }
 static void reset(void) {
     clearGear();
     hull = V(0, 1);
-    yaw = 0;
+    yaw = footPhase = actualPace = 0;
+    nextStep = 0;
+    for (int i = 0; i < 9; i++)
+        steps[i].time = -100;
     velocity = source = burst = V(0, 0);
     dashDir = V(0, -1);
     shield = (int[]){9, 7, 5, 4}[difficulty];
@@ -129,8 +139,8 @@ static void collect(int i) {
         harvest++;
         shield = Clamp(shield + (harvest == 4 ? 3 : 1), 0, 10);
         announce(harvest == 3   ? "NORTH GATES OPEN"
-                 : harvest == 4 ? "FULL SET   +3 HULL"
-                                : "SUN PEARL   +1 HULL");
+                 : harvest == 4 ? "FULL SET   +3 HP"
+                                : "SUN PEARL   +1 HP");
     } else if (i == 5) {
         charm = ECHO;
         announce("ECHO   BELL KEY");
@@ -178,13 +188,24 @@ static void step(void) {
     }
     velocity = turbo ? Vector2Scale(dashDir, .432f)
                      : Vector2Lerp(velocity, Vector2Scale(stick, .172f), .32f);
-    // Split the movement so the skiff slides against the shoreline.
+    // Resolve each axis separately to preserve movement along walls.
+    Vector2 previousPosition = hull;
     Vector2 next = V(hull.x + velocity.x, hull.y);
     if (coast(next, unlocked()) <= 0)
         hull = next;
     next = V(hull.x, hull.y + velocity.y);
     if (coast(next, unlocked()) <= 0)
         hull = next;
+    actualPace = Vector2Distance(hull, previousPosition);
+    float lastPhase = footPhase;
+    footPhase = fmodf(footPhase + actualPace * 1.36f, 2 * PI);
+    if ((!turbo && cosf(footPhase) * cosf(lastPhase) <= 0) || (turbo && !(turbo % 2))) {
+        int s = turbo ? 1 - 2 * (nextStep % 2) : sinf(footPhase) > 0 ? 1 : -1;
+        Vector2 p = Vector2Add(hull, V(.29f * s * cosf(yaw) + .44f * sinf(yaw),
+                                       .29f * s * sinf(yaw) - .44f * cosf(yaw)));
+        steps[nextStep] = (Footfall){p, tick, s, yaw};
+        nextStep = (nextStep + 1) % 9;
+    }
     for (int i = 0; i < ROOMS; i++) {
         float d = Vector2Distance(hull, lake[i]);
         if (d < radius[i] && room != i) {

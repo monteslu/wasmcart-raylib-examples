@@ -5,7 +5,7 @@ static void checkGame(void) {
     assert(mode == END && !earned && !shield);
     mode = PLAY;
     reset();
-    // Both northern passes must stop the skiff before the third pearl.
+    // Both northern passes must stop the delver before the third pearl.
     for (int i = 8; i < 10; i++) {
         Vector2 middle = Vector2Lerp(lake[routes[i][0]], lake[HYDRA], .47f);
         assert(coast(middle, false) > 0 && coast(middle, true) < 0);

@@ -20,7 +20,7 @@ def package_3d():
     gallery = {
         'hydro': ('HYDRO RUSH', '3bf6ff', 107, 840, 1780, 'Jump timing|Perfect landing|Sunset finish'),
         'neon': ('NEON PURSUIT', 'ff5293', 32, 457, 788, 'Pier payroll|Getaway|Breaking contact'),
-        'wildwood': ('WILDWOOD', 'ffee85', 118, 391, 1953, 'Valley trails|First rescue|The keepers'),
+        'wildwood': ('WILDWOOD', 'ffee85', 118, 391, 1960, 'Valley trails|First rescue|Alder unbound'),
         'crystal': ('CRYSTAL DEPTHS', '75fff5', 79, 638, 1390, 'Garden shrine|Forge|Vault hydra'),
         'starbreaker': ('STARBREAKER', 'ff9564', 20, 247, 918, 'City airspace|Dogfight|Flagship battle'),
         'ironworks': ('IRONWORKS', 'ffb633', 372, 1330, 1855, 'Perfect magnet|Rotor arms|Meltdown'),
@@ -39,7 +39,8 @@ def package_3d():
             copyfile(src / (frame+'.png'), dest / filename)
             spec['screenshots'].append(dict(path=filename, label=caption))
         for stage, tick, label in {
-            'neon': [('skyjack', 95, 'Helmet view · EMP'), ('skyjack', 511, 'Motorcycle getaway')],
+            'neon': [('skyjack', 95, 'Helmet view · EMP'), ('skyjack', 511, 'Motorcycle getaway'),
+                     ('fence', 330, 'Copying the records'), ('wire', 687, 'Jun at the terminal')],
             'starbreaker': [('starbreaker', 1558, 'Boarding the flagship'), ('starbreaker', 1851, 'The reactor')],
         }.get(name, []):
             filename = f'screenshot-{len(spec["screenshots"])+1}.png'
@@ -56,10 +57,10 @@ def package_3d():
 def classics():
     selections = {
         'sunskip': ([52, 829, 978], 'Ferry approach|Broken bridge|Hoisting the survivor|Race start|First gate|Fuel pickup'),
-        'court': ([1, 3, 5], 'First serve|Fresh point|Comet return|Team serve|In the air|Return volley'),
+        'court': ([1, 3, 5], 'First serve|Comet return|Second volley|Team serve|In the air|Return volley'),
         'brine': ([414, 678, 1372], 'Docking at the wreck|The predator|Floodgate escape'),
-        'reef': ([1, 3, 5], 'Pearl rush|The chase|Pulse'),
-        'circuit': ([8, 3, 5], 'Electric rails|Dodge the surge|Across the arena'),
+        'reef': ([1, 5, 11], 'Pearl rush|Pulse|Crown chase'),
+        'circuit': ([6, 3, 8], 'Rail reversal|Dodge the surge|Shield pickup'),
         'moth': ([1, 11, 19], 'Red root|Branch rotation|Twilight garden'),
     }
     for name, (frames, labels) in selections.items():

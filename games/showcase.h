@@ -50,11 +50,11 @@ static void seriesTitle(void) {
     DrawRectangleRounded((Rectangle){32,248,327,63},.2f,6,Fade(shadow,.87f));
     cartGlyph(WC_DPAD,55,278,27,"");
     seriesLeft(TextFormat("%s   $%d",vaultNames[districtStart],payouts[districtStart]),80,257,16,1,WHITE);
-    if(districtStart!=3){
+    if(districtStart<3){
         pill(602,74,168,36,Fade(shadow,.9f));
         cartHint(686,92,23,WC_WEST,"",chooseBike?"C   /   Bike":"C   /   Coupe");
     }
-    const char *upgrade[]={"ARMOR","QUICK RELOAD","SCANNER JAMMER","NITRO CELL"};
+    const char *upgrade[]={"ARMOR","QUICK RELOAD","SCANNER JAMMER","NITRO CELL","STREET CONTACTS"};
     seriesLeft(TextFormat("%s   /   %s",banked&(1<<districtStart)?"OWNED":"UNLOCK",upgrade[districtStart]),80,283,13,1,ac);
 #endif
     int fs = 18;

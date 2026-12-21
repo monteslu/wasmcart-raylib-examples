@@ -84,10 +84,19 @@ static void navigate(void) {
 }
 #endif
 
+#ifdef MOTH
+#include "moth-upgrade.h"
+#elif defined(REEF)
+#include "reef-upgrade.h"
+#elif defined(COURT)
+#include "court-upgrade.h"
+#endif
+
 static void mechanics(void) {
     mode = PLAY;
     reset();
 #if defined(REEF)
+    checkReef();
     for (int i = 0; i < 4; i++)
         party.device[i] = i;
     crownWait = 0;
@@ -111,6 +120,20 @@ static void mechanics(void) {
     nodes[1].jump = 0;
     shove(0);
     assert(nodes[1].pushed && nodes[1].v.x > 0);
+    Rail beam = {.pos = nodes[0].p.x + 17, .speed = 4, .vertical = true};
+    counter(0, &beam); // Dashing in the same direction is a dodge.
+    assert(!beam.reflectedBy && beam.speed == 4);
+    beam.speed = -4;
+    nodes[0].jump = 47;
+    counter(0, &beam);
+    assert(!beam.reflectedBy);
+    nodes[0].jump = 0;
+    counter(0, &beam);
+    assert(beam.reflectedBy == 1 && beam.speed == 4 && nodes[0].inv);
+    nodes[0].dash = 102;
+    nodes[0].v.x = -10;
+    counter(0, &beam);
+    assert(beam.speed == 4); // One reversal per beam.
     difficulty = REMIX;
     rails[0] = (Rail){799, 6, 0, true};
     step();
@@ -132,6 +155,9 @@ static void mechanics(void) {
     step();
     assert(bonusHit && score == 500 && fuel > 50);
 #elif defined(COURT) || defined(DOUBLES)
+#ifdef COURT
+    checkRally();
+#endif
     Vector2 regular = V(5, -9);
     Vector2 lob = shot(regular, -1, 0, V(235, 230));
     Vector2 drop = shot(regular, 1, 1, V(565, 200));
@@ -153,6 +179,7 @@ static void mechanics(void) {
     step();
     assert(relic == 2 && lives == 3 && score >= 750);
 #elif defined(MOTH)
+    checkHarvest();
     for (difficulty = 0; difficulty <= REMIX; difficulty++) {
         for (stage = 0; stage < 12; stage++) {
             garden();

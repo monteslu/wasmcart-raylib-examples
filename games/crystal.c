@@ -3,10 +3,10 @@
 #define NAME "CRYSTAL DEPTHS"
 #define RULE "Unseal three pearls. Defeat the vault hydra."
 #define TIP "Switch weapons with West or E. Explore the shrines for keys."
-#define MOVE "Sail"
+#define MOVE "Walk"
 #define PRIMARY "Attack"
 #define SECONDARY "Dash"
-#define PROMPT "Dive"
+#define PROMPT "Enter"
 #include "arcade.h"
 #define P(x, y, z) ((Vector3){x, y, z})
 #include "crystal/logic.h"
@@ -92,85 +92,13 @@ static void titleCavern(float t) {
 static Vector3 localPt(float x, float y, float z) {
     return P(hull.x + x * cosf(yaw) + z * sinf(yaw), y, hull.y + x * sinf(yaw) - z * cosf(yaw));
 }
-static void craft(float t) {
-    float h = .47f + .052f * sinf(t * 4);
-    Color brass = C(b67338), steel = C(304164);
-    float thrust = Clamp(Vector2Length(velocity) * 5.7f, 0, 1.3f);
-    Color engine = ColorLerp(C(24c9fa), MILK, thrust * .56f);
-    if (turbo) {
-        engine = Fade(C(ff619c), 1);
-        for (int dir = -1; dir <= 1; dir += 2)
-            for (int i = 0; i < 17; i++) {
-                float q = fmodf(fraction(i * 163) + t * 2.2f, 1);
-                float angle = i * 2.4f + t * 6;
-                float dx = (.82f + q * .44f) * dir + .18f * cosf(angle);
-                float dy = h + .16f * sinf(angle);
-                DrawCylinderEx(localPt(dx, dy, -1.33f - q * 2.6f),
-                               localPt(dx, dy, -2.11f - q * 2.6f), .075f * (1 - q), .005f, 5,
-                               i % 3 ? engine : MILK);
-            }
-    }
-    // Engine collar, ceramic heat shield and inset turbine blades.
-    DrawCylinderEx(localPt(0, h, -1.24f), localPt(0, h, -1.38f), .54f, .55f, 20, steel);
-    DrawCylinderEx(localPt(0, h, -1.39f), localPt(0, h, -1.46f), .46f, .45f, 20, C(91b6c6));
-    DrawCylinderEx(localPt(0, h, -1.47f), localPt(0, h, -1.48f), .42f, .43f, 20, C(131833));
-    for (int i = 0; i < 12; i++) {
-        float a = i * PI / 6;
-        DrawSphereEx(localPt(.49f * cosf(a), h + .49f * sinf(a), -1.4f), .037f, 3, 5, SUN);
-        a += t * 6;
-        DrawCylinderEx(localPt(.23f * cosf(a), h + .23f * sinf(a), -1.5f),
-                       localPt(.41f * cosf(a + .35f), h + .41f * sinf(a + .35f), -1.49f), .064f,
-                       .04f, 5, steel);
-    }
-    DrawCylinderEx(localPt(0, h, -1.51f), localPt(0, h, -1.61f), .279f, .24f, 16, engine);
-    DrawCylinderEx(localPt(0, h, -1.62f),
-                   localPt(0, h, -1.72f - thrust * (.72f + .1f * sinf(t * 46))), .177f, .016f, 12,
-                   MILK);
-    for (int i = 0; i < 40 && thrust > .18f; i++) {
-        float q = fmodf(t * 3 + fraction(i), 1);
-        float ang = i * 2.4f;
-        float r = .14f + q * .19f;
-        DrawSphereEx(localPt(cosf(ang) * r, h + sinf(ang) * r, -1.63f - q * thrust * 1.51f),
-                     .043f * (1 - q), 3, 5, engine);
-    }
-    DrawCylinderEx(localPt(0, h, -1.28f), localPt(0, h + .06f, 1.5f), .56f, .16f, 9, brass);
-    DrawCylinderEx(localPt(0, h + .13f, -.51f), localPt(0, h + .27f, 1.05f), .44f, .13f, 10, steel);
-    DrawSphereEx(localPt(0, h + .43f, .12f), .46f, 12, 22, C(176fa3));
-    for (int a = 0; a < 6; a++) {
-        float g = -1.06f + a * .091f;
-        DrawCylinderEx(localPt(-.225f, h + .49f, g), localPt(.225f, h + .49f, g), .046f, .046f, 6,
-                       a % 2 ? steel : INK);
-    }
-    for (int j = -1; j <= 1; j += 2) {
-        DrawCylinderEx(localPt(.39f * j, h + .38f, -1.13f), localPt(.39f * j, h + .34f, .28f),
-                       .051f, .062f, 8, C(8fabbc));
-        DrawCylinderEx(localPt(.86f * j, h + .16f, -.51f), localPt(1.16f * j, h + .89f, -1.12f),
-                       .185f, .042f, 6, steel);
-        DrawSphereEx(localPt(1.16f * j, h + .89f, -1.12f), .073f, 4, 7, j == 1 ? ROSE : SEA);
-        Vector3 left = localPt(.82f * j, h, -1.1f);
-        DrawCylinderEx(left, localPt(.33f * j, h, .57f), .19f, .26f, 7, steel);
-        DrawCylinderEx(left, localPt(.78f * j, h + .45f, -1.38f), .14f, .061f, 6, brass);
-        DrawCylinderEx(left, localPt(.82f * j, h, 1.14f), .29f, .018f, 8, brass);
-        DrawCylinderEx(left, localPt(.82f * j, h, -1.22f), .254f, .233f, 8, steel);
-        DrawCylinderEx(localPt(.82f * j, h, -1.23f), localPt(.82f * j, h, -1.31f), .19f, .18f, 8,
-                       SEA);
-        for (int m = 0; m < 16; m++) {
-            float q = fmodf(t * 1.72f + m * .0625f, 1);
-            float wake = thrust * 3.89f;
-            if (wake < .1f)
-                break;
-            DrawSphereEx(localPt((.82f + q * (.9f + fraction(m) * .24f)) * j,
-                                 .03f + q * (1 - q) * fraction(m), -1.32f - wake * q),
-                         .105f * (1 - q), 3, 6, SEA);
-        }
-    }
-}
-
 static Vector3 heightAt(Vector2 p, float y) { return P(p.x, y, p.y); }
 static void link3(Vector3 a, Vector3 b, float r, float r2, Color c) {
     DrawCylinderEx(a, b, r, r2, 7, c);
 }
 static void ball(Vector3 p, float r, Color c) { DrawSphereEx(p, r, 6, 9, c); }
+#include "crystal/stones.h"
+#include "crystal/delver.h"
 static void ridge(float t) {
     // Generate only the visible shoreline. Low foreground cliffs preserve sightlines.
     Color ore[] = {C(53dcff), C(50ffd2), C(da6eff), C(5addba),
@@ -178,7 +106,7 @@ static void ridge(float t) {
     for (int i = (int)floorf(hull.x / 2) - 12; i <= hull.x / 2 + 12; i++)
         for (int j = (int)floorf(hull.y / 2) - 14; j <= hull.y / 2 + 10; j++) {
             unsigned id = (i + 128) * 1351u + (j + 128) * 919u;
-            Vector2 v = V(2 * i + fraction(id) * .69f, 2 * j + fraction(id + 57) * .69f);
+            Vector2 v = V(2 * i + fraction(id) * 1.03f, 2 * j + fraction(id + 57) * 1.03f);
             float d = coast(v, true);
             if (d < .72f)
                 continue;
@@ -201,10 +129,10 @@ static void ridge(float t) {
             Color rock = Fade(ColorLerp(C(111029), C(274164), .66f * fraction(id + 99)), .46f);
             float r = Clamp(d + .56f, 1.4f, 2.31f);
             Vector3 root = heightAt(v, -.48f), top = heightAt(v, h);
-            link3(root, top, r, r * (.72f + w * .26f), rock);
+            link3(root, top, r, r * (.66f + w * .31f), rock);
             if (d < 2.64f && roof > .15f)
                 link3(root, heightAt(v, -h), r, r * (.72f + w * .26f), rock);
-            if (d > 5.4f)
+            if (d > 5.4f || roof < .18f)
                 continue;
             Color hue = ColorLerp(ore[k], C(4775ff), fraction(id + 511) * .5f);
             if (d < 3.5f && w < .32f && roof > .51f && (k == 1 || k == 6 || k == 0)) {
@@ -215,20 +143,21 @@ static void ridge(float t) {
                     DrawSphereEx(P(x, .13f + .11f * sinf(t * 9 + u), z), .34f, 3, 6,
                                  Fade(WHITE, .24f));
                 }
-            } else if (d < 4.1f && (k == 3 || w > .89f)) {
+            } else if (d < 4.1f && ((k == 3 && w > .46f) || w > .89f)) {
                 // The garden's trumpet fungi sprout in eccentric whorls.
-                for (int a = 0; a < 3 + id % 5; a++) {
+                for (unsigned a = 0; a < 3 + id % 5; a++) {
                     float phi = a * 2.4f + w * 7;
+                    Color cap = ColorLerp(hue, C(dd709f), fraction(id + 501) * .73f);
                     Vector3 base = Vector3Add(top, P(.91f * cosf(phi), -.27f, .91f * sinf(phi)));
-                    float size = (.48f + .72f * fraction(id + 137 * a)) * roof;
+                    float size = (.31f + .81f * fraction(id + 137 * a)) * roof;
                     Vector3 tip =
                         Vector3Add(base, P(.32f * cosf(phi), .32f + size, .32f * sinf(phi)));
                     link3(base, tip, .089f, .086f, C(264852));
-                    link3(tip, Vector3Add(tip, P(0, .23f, 0)), .56f * size, .14f * size, hue);
+                    link3(tip, Vector3Add(tip, P(0, .23f, 0)), .56f * size, .14f * size, cap);
                     link3(tip, Vector3Add(tip, P(0, -.09f, 0)), .55f * size, .22f * size, SUN);
                 }
             } else if (fraction(id + 19) < .47f) {
-                for (int m = 0; m < 2 + id % 4; m++) {
+                for (unsigned m = 0; m < 2 + id % 4; m++) {
                     float phi = m * 2.4f + id;
                     float size = (.28f + fraction(id + m * 69 + 13) * .84f) * (.31f + .94f * roof);
                     Vector3 b = Vector3Add(top, P(cosf(phi) * .74f, -.71f, .74f * sinf(phi)));
@@ -263,15 +192,41 @@ static void relicsOfTheFlood(float t) {
             float r = radius[m] - .62f;
             Vector2 x = Vector2Add(lake[m], V(r * sinf(angle), -r * cosf(angle)));
             if (garden) {
-                for (int j = 0; j < 11; j++) {
-                    float a = j * 2.4f;
-                    float h = 1.67f + 3.29f * fraction(seed + j);
-                    Vector3 b = heightAt(x, 0);
-                    Vector3 tip =
-                        Vector3Add(b, P(1.3f * cosf(a) + .3f * sinf(t + a), h, 1.3f * sinf(a)));
-                    link3(b, tip, .23f, .04f, C(137368));
-                    link3(tip, Vector3Add(tip, P(.29f * cosf(a), .42f, .29f * sinf(a))), .18f, 0,
-                          j % 3 ? SEA : SUN);
+                unsigned id = seed + 371;
+                if (i == 1 || i == count - 1) {
+                    // Curled fern fiddleheads catch the reflected water.
+                    int stems = i == 1 ? 5 : 3;
+                    for (int j = 0; j < stems; j++) {
+                        float bend = 1.91f * fraction(id + 71 * j) - .92f;
+                        Vector3 tip = heightAt(x, 0);
+                        int height = 7 + 6 * fraction(id + j * 281);
+                        for (int k = 0; k < height; k++) {
+                            float w = k / (float)height;
+                            Vector3 p =
+                                Vector3Add(tip, P(.23f * bend + .085f * sinf(t * .69f + w * 4 + j),
+                                                  .41f, .12f * sinf(j * 3.5f)));
+                            link3(tip, p, .072f, .057f, C(208074));
+                            if (k > 1)
+                                link3(p,
+                                      Vector3Add(
+                                          p, P((k % 2 ? 1 : -1) * (.58f - .33f * w), .24f, .15f)),
+                                      .119f, 0, k % 2 ? C(298782) : C(199d96));
+                            tip = p;
+                        }
+                        ball(tip, .143f, j % 3 ? C(ffa76f) : SEA);
+                    }
+                } else {
+                    int stalks = 3 + 6 * fraction(id * 7);
+                    for (int j = 0; j < stalks; j++) {
+                        float a = j * 2.4f + i;
+                        float h = 1.12f + 3.31f * fraction(id + j);
+                        Vector3 b = heightAt(x, 0);
+                        Vector3 tip =
+                            Vector3Add(b, P(1.3f * cosf(a) + .3f * sinf(t + a), h, 1.3f * sinf(a)));
+                        link3(b, tip, .18f, .04f, C(137368));
+                        link3(tip, Vector3Add(tip, P(.29f * cosf(a), .42f, .29f * sinf(a))), .18f,
+                              0, j % 3 ? C(60ceba) : SUN);
+                    }
                 }
                 continue;
             }
@@ -400,9 +355,9 @@ static void hydra(float t) {
                 link3(v, Vector3Add(v, P((i - 1) * .47f, 1.29f, -.4f)), .32f, .02f, glow);
             prev = v;
         }
-        ball(head, 1.24f, ready ? SUN : scale);
+        ball(head, 1.24f, ready ? C(d89228) : scale);
         Vector3 jaw = Vector3Add(head, P(0, -.39f, 1.08f));
-        link3(jaw, Vector3Add(jaw, P(0, .49f, 0)), 1, .83f, ready ? SUN : black);
+        link3(jaw, Vector3Add(jaw, P(0, .49f, 0)), 1, .83f, ready ? C(b7641f) : black);
         ball(Vector3Add(jaw, P(0, -.13f, .61f)), .52f, glow);
         for (int dir = -1; dir <= 1; dir += 2) {
             Vector3 eye = Vector3Add(head, P(.66f * dir, .52f, .88f));
@@ -513,22 +468,23 @@ static void fx(float t) {
 static Vector2 chart(Vector2 v) { return V(691 + v.x * 1.85f, 98 + v.y * 1.49f); }
 static void render(void) {
     static Shader basin;
-    static int loc[6], sailLoc;
+    static int loc[6], overlayDepthLoc;
     if (!basin.id) {
         basin = LoadShader("basin.vs", "basin.fs");
-        sailLoc = GetShaderLocation(basin, "sail");
-        const char *uniforms[] = {"eye", "beacon", "ship", "sound", "t", "lagoon"};
+        overlayDepthLoc = GetShaderLocation(basin, "overlayDepth");
+        const char *uniforms[] = {"eye", "beacon", "lantern", "sound", "t", "lagoon"};
         for (int i = 0; i < 6; i++)
             loc[i] = GetShaderLocation(basin, uniforms[i]);
     }
     float t = mode == TITLE ? GetTime() : tick / 60.f;
-    Vector3 look = heightAt(hull, .98f);
+    foundations();
+    Vector3 look = heightAt(hull, 1.21f);
     Vector3 eye = Vector3Add(look, P(0, 28, 39.598f));
     Camera3D cam = {eye, look, P(0, 1, 0), 19.3f + .56f * sinf(PI * turbo / 12.f),
                     CAMERA_ORTHOGRAPHIC};
     if (mode == TITLE) {
-        eye = localPt(-3.35f + .45f * sinf(t * .4f), 2.24f, -4.65f);
-        cam = (Camera3D){eye, localPt(-.12f, -.19f, 3.51f), P(0, 1, 0), 60, CAMERA_PERSPECTIVE};
+        eye = localPt(-2.08f + .39f * sinf(t * .4f), 2.53f, -4.85f);
+        cam = (Camera3D){eye, localPt(-.77f, 1.73f, 1.45f), P(0, 1, 0), 60, CAMERA_PERSPECTIVE};
     }
     Vector2 target = lake[HYDRA];
     if (!unlocked())
@@ -537,12 +493,12 @@ static void render(void) {
                 Vector2Distance(hull, lake[i]) < Vector2Distance(hull, target))
                 target = lake[i];
     if (mode == TITLE)
-        target = V(0, -13);
+        target = V(-6, -13);
     EndMode2D();
     BeginMode3D(cam);
     BeginShaderMode(basin);
-    float sail = 0;
-    SetShaderValue(basin, sailLoc, &sail, SHADER_UNIFORM_FLOAT);
+    float overlayDepth = 0;
+    SetShaderValue(basin, overlayDepthLoc, &overlayDepth, SHADER_UNIFORM_FLOAT);
     Vector3 values[] = {eye, heightAt(target, harvest * 1.4f), localPt(0, .5f, 0),
                         P(source.x, source.y, pulse > 11 ? (36 - pulse) * range() / 25.f : 0)};
     for (int i = 0; i < 4; i++)
@@ -562,7 +518,7 @@ static void render(void) {
     SetShaderValue(basin, loc[5], &dye, SHADER_UNIFORM_VEC3);
     if (mode == TITLE) {
         titleCavern(t);
-        gem(P(0, 0, -12), P(0, 4, -12), .64f, SUN);
+        gem(P(-6, 0, -12), P(-5.4f, 4, -12), .64f, SUN);
     } else {
         ridge(t);
         relicsOfTheFlood(t);
@@ -580,17 +536,18 @@ static void render(void) {
         hunters(t);
         fx(t);
     }
+    streets();
     DrawPlane(P(0, 0, 0), V(175, 175), Fade(BLUE, .08f));
-    // Keep the skiff visible behind near cliffs and tall relics, retaining its own depth.
+    if (mode != TITLE)
+        trails();
+    // Keep the delver visible behind near cliffs and tall relics, retaining its own depth.
     if (mode != TITLE) {
         EndShaderMode();
         BeginShaderMode(basin);
-        sail = 1;
-        SetShaderValue(basin, sailLoc, &sail, SHADER_UNIFORM_FLOAT);
+        overlayDepth = 1;
+        SetShaderValue(basin, overlayDepthLoc, &overlayDepth, SHADER_UNIFORM_FLOAT);
     }
-    craft(t);
-    if (mode != TITLE)
-        fitting(t);
+    delver(t);
     EndShaderMode();
     EndMode3D();
     beginLayout();

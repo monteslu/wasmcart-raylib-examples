@@ -60,7 +60,7 @@ static void newStreet(void) {
     airTicks = 0;
     illuminated = false;
     walking = mode != TITLE;
-    if (walking && districtStart && districtStart != 3)
+    if (walking && districtStart && districtStart < 3)
         driver = Vector2Add(vaults[districtStart], V(3.3f, 17));
     parked = driver;
     if (walking)

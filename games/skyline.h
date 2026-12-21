@@ -76,60 +76,6 @@ static void skyline(Vector2 p, Vector2 speed, int hits, int resting, int power, 
     glow(400, 265, 21, SEA);
 }
 
-static void champion(int id, Vector2 p, Vector2 velocity, Vector2 orb, bool flash, bool doubles,
-                     Color col) {
-    float x = p.x, y = p.y;
-    int f = id % 2 ? -1 : 1;
-    int r = doubles ? 21 : 24;
-    float stride = sinf(tick * .36f + id) * Clamp(velocity.x * .86f, -5, 5);
-    float lift = Clamp((358 - y) * .08f, 0, 1);
-    DrawEllipse(x, 388, 30 - 8 * lift, 5, Fade(BLACK, .62f));
-    if (flash || fabsf(velocity.x) > 6) {
-        for (int j = -1; j <= 1; j++) {
-            float speed = fabsf(velocity.x) > 6 ? velocity.x : f * 5;
-            line(V(x - speed, y + j * 13), V(x - speed * 6, y + j * 11), 4, Fade(col, .55f));
-        }
-        DrawRing(p, 31, 33, 0, 360, 48, SUN);
-    }
-    // Helmet fins, hinged gauntlets, translucent soles and independent leg pose.
-    for (int j = -1; j <= 1; j += 2) {
-        float sx = x + j * r * .55f, sy = y + 18 + j * stride + 3 * lift;
-        DrawEllipse(sx, sy + 3, 11, 6, INK);
-        enamel(sx, sy, 10, 5, col);
-        line(V(sx - 6, sy + 4), V(sx + 6, sy + 4), 1.6f, MILK);
-        Vector2 hand = V(x + j * (r + 3), y + 3 - lift * 9 - (flash ? 7 : 0) - j * stride);
-        line(V(x + 11 * j, y + 10), hand, 9, INK);
-        enamel(hand.x, hand.y, 7, 8, flash ? SUN : MILK);
-        DrawCircleV(hand, 3, col);
-    }
-    glow(x, y, 49, col);
-    if (id == 0 || id == 3) {
-        Vector2 tip = V(x - 14 * f, y - 29 - 1.4f * sinf(tick * .14f));
-        line(V(x, y - r + 3), tip, 2.7f, INK);
-        DrawCircleV(tip, 4, col);
-    } else
-        for (int j = -1; j <= 1; j += 2) {
-            line(V(x + j * 11, y - 10), V(x + j * 18, y - 24), 6, INK);
-            line(V(x + j * 11, y - 10), V(x + j * 18, y - 24), 3, col);
-        }
-    helmet(x, y, r, col);
-    DrawRing(p, r - 4, r - 2, 224, 281, 12, Fade(MILK, .57f));
-    int cx = x + 3 * f;
-    pill(cx - r + 4, y - 12, 2 * r - 8, 23, C(163355));
-    pill(cx - r + 5, y - 11, 2 * r - 10, 20, INK);
-    if (doubles)
-        text(TextFormat("%d", id + 1), cx, y - 10, 17, MILK);
-    else {
-        float focus = Clamp((orb.x - x) * .037f, -4, 4), vy = Clamp((orb.y - y) * .026f, -4, 3);
-        for (int j = -1; j <= 1; j += 2) {
-            int ex = cx + focus + j * 7;
-            if (flash)
-                line(V(ex - 3, y - 4 - j * f * 3), V(ex + 3, y - 4 + j * f * 3), 3, SUN);
-            else
-                pill(ex - 2, y - 5 + vy, 5, 10, MILK);
-        }
-    }
-}
 // A tapered ribbon follows the actual ball history through bounces.
 // Perpendicular filaments and sparks spread out toward the trailing end.
 static void cometTrail(Vector2 *history, int count, Color tint) {
