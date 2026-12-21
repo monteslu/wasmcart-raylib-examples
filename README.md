@@ -44,7 +44,7 @@ Select a game below for its illustrated **how-to-play guide**. All six run at 19
 | Cover | Gameplay | How to play | Players |
 |---|---|---|---|
 | [<img src="art/sunskip/cover.png" width="132" alt="sunskip cover">](games/sunskip/README.md) | [![Hoisting a survivor](art/sunskip/screenshot-3.png)](games/sunskip/README.md) | **[Sunskip](games/sunskip/README.md)**<br>Helicopter rescue, Slalom and split-screen Racing | 1–4 |
-| [<img src="art/court/cover.png" width="132" alt="court cover">](games/court/README.md) | [![A four-player volley](art/court/screenshot-6.png)](games/court/README.md) | **[Comet Court](games/court/README.md)**<br>Quick Strikes in Singles and team smashes in Doubles | 1–4 |
+| [<img src="art/court/cover.png" width="132" alt="court cover">](games/court/README.md) | [![Starfall dropping behind the net](art/court/screenshot-3.png)](games/court/README.md) | **[Comet Court](games/court/README.md)**<br>Bend the comet mid-flight in Singles or set up a teammate in Doubles | 1–4 |
 | [<img src="art/reef/cover.png" width="132" alt="reef cover">](games/reef/README.md) | [![Burst paints the lagoon gold](art/reef/screenshot-3.png)](games/reef/README.md) | **[Reef Raiders](games/reef/README.md)**<br>Paint the lagoon in Ink Tide or steal the crown in Pearl Raid | 1–4 |
 | [<img src="art/circuit/cover.png" width="132" alt="circuit cover">](games/circuit/README.md) | [![Breaking the Mantis shield](art/circuit/screenshot-5.png)](games/circuit/README.md) | **[Circuit Panic](games/circuit/README.md)**<br>Fight Mantis together or turn the rails against your rivals | 1–4 |
 | [<img src="art/brine/cover.png" width="132" alt="brine cover">](games/brine/README.md) | [![Evading the trench predator](art/brine/screenshot-2.png)](games/brine/README.md) | **[Brine & Brass](games/brine/README.md)**<br>Pilot a sub and explore flooded decks in a diving suit | 1 |
@@ -76,9 +76,11 @@ Use Left or Right on the title screen to switch activities in Sunskip, Brine & B
 
 ### Comet Court
 
-In Singles, hit the ball in the first four frames of a dash for a Quick Strike and a faster recharge. Hold Up on contact to lob over a player guarding the net. Hold Down to drop the ball short against a deep defender. A smash takes priority over aiming. On Expert, the Singles CPU watches your position and chooses its return. Remix changes gravity every touch.
+In Singles, press West or C when your shot clears the net to drop a [Starfall](games/court/README.md#starfall). Every three returns restore the shot. Dash into a falling Starfall for a Reversal.
 
-* **Singles** — Choose South for a CPU match or Start for a local match on two controllers. Move left or right, jump with South and dash with East. Land the comet on the other half seven times. Player two can also use A/D to move, W to jump and S to dash. The score tracks Mint's points and rally bonuses.
+In either Singles matchup, hit the ball in the first four frames of a dash for a Quick Strike and a faster recharge. Hold Up on contact to lob over a player guarding the net. Hold Down to drop the ball short against a deep defender. A smash takes priority over aiming. On Expert, the Singles CPU watches your position and chooses its return. Remix changes gravity every touch.
+
+* **Singles** — Choose South for a CPU match or Start for a local match on two controllers. Move left or right, jump with South and dash with East. Land the comet on the other half seven times. Player two can also use A/D to move, W to jump, S to dash and F for Starfall. The score tracks Mint's points and rally bonuses.
 * **Doubles** — P1 and P3 play P2 and P4. Move left and right, jump with South and charge a smash with East. A backcourt touch sets up the front player. A teammate's return powers up the comet. Gravity builds during long rallies. First team to seven wins.
 
 ### Reef Raiders
@@ -165,7 +167,7 @@ For examples of how the games turn inputs into decisions, follow [Sunskip’s wi
 
 The four games with lobbies use the SDK's [wc_party.h](https://github.com/wasmcart/wasmcart-raylib/blob/39d02e5abf26c8a68791d6701ad0989b6dd56244/platform/wc_party.h) for seating and input. [Sunskip Racing](games/sunskip/race.h) renders independent cameras to textures before compositing. [horizon.fs](games/horizon.fs) draws sky, mountains and water. [flight.fs](games/sunskip/flight.fs) derives surface normals from the geometry for sunlight and rim lighting, then blends distant islands into haze. [island.h](games/island.h) mirrors nearby cliffs, trees and beacons below the waterline. The fragment shader breaks up their reflections with moving ripples.
 
-Each original uses an 800 × 450 coordinate system and rasterizes the world, interface and text at 1920 × 1080. Four-player Sunskip renders four 960 × 540 cameras. [bloom.fs](games/bloom.fs) isolates bright pixels and blurs them horizontally and vertically at 480 × 270. [light.fs](games/light.fs) composites that glow with the scene and adds effects such as moving underwater caustics. The games pass positions and colors to the shader each frame so lights track the submarine, divers, comet, moth and players on the circuit floor. Drawing the menus after this pass keeps the button glyphs sharp. [scenes.py](scripts/scenes.py) generates the layered backgrounds offline with Pillow and NumPy. Run it before building to regenerate those textures.
+Each original uses an 800 × 450 coordinate system and rasterizes the world, interface and text at 1920 × 1080. Four-player Sunskip renders four 960 × 540 cameras. [bloom.fs](games/bloom.fs) isolates bright pixels and blurs them horizontally and vertically at 480 × 270. [light.fs](games/light.fs) composites that glow with the scene and adds effects such as moving underwater caustics. The games pass positions and colors to the shader each frame so lights track the submarine, divers, comet, moth and players on the circuit floor. Drawing the menus after this pass keeps the button glyphs sharp. Comet Court renders its [ringed planet and mountains](games/court/cosmos.fs) in real time. [scenes.py](scripts/scenes.py) generates the layered backgrounds offline with Pillow and NumPy. Run it before building to regenerate those textures.
 
 ## Tests and art
 
@@ -174,7 +176,7 @@ Each original uses an 800 × 450 coordinate system and rasterizes the world, int
 scripts/test.sh
 ```
 
-The [workflow](.github/workflows/carts.yml) builds every cart and uploads all 16 binaries. Rule tests exercise win conditions and save calls with a stub host. Node drives the packed games through GLES, checks their manifests and audio, captures title and gameplay frames and checks player two in Comet Court. Chromium runs separate WebGL2 startup and input checks. The four games with lobbies run 12 simulated CPU matches per difficulty across five modes (240 matches total) plus packed four-pad tests for joining, reconnecting, CPU substitution and restarting. The flight, dive and garden scripts play through Sunskip, Brine & Brass and Mothlight via the Node host and check saved scores and unlocks. Mantis and Ink Tide tests replay solo and four-controller victories and check the saved scores. On CI, long score replays skip fragment shading with GLES rasterizer discard. The separate screenshot and browser tests render full frames. The dive test replays the directional and sonar inputs from a native waypoint pilot against the packed cartridge.
+The [workflow](.github/workflows/carts.yml) builds every cart and uploads all 16 binaries. Rule tests exercise win conditions and save calls with a stub host. Node drives the packed games through GLES, checks their manifests and audio, captures title and gameplay frames and checks player two in Comet Court. Chromium runs separate WebGL2 startup and input checks. The four games with lobbies run 12 simulated CPU matches per difficulty across five modes (240 matches total) plus packed four-pad tests for joining, reconnecting, CPU substitution and restarting. The flight, dive and garden scripts play through Sunskip, Brine & Brass and Mothlight via the Node host and check saved scores and unlocks. A Singles replay checks Starfall against the CPU and verifies the saved score. Mantis and Ink Tide tests replay solo and four-controller victories and check the saved scores. On CI, long score replays skip fragment shading with GLES rasterizer discard. The separate screenshot and browser tests render full frames. The dive test replays the directional and sonar inputs from a native waypoint pilot against the packed cartridge.
 
 ### Replaying the 3D games in Romdev
 
@@ -224,19 +226,19 @@ scripts/build.sh $games
 
 ### Earlier games and music
 
-Sunskip and Brine & Brass use winning mission replays for their artwork. Comet Court, Mothlight, Reef Raiders and Circuit Panic use [staged scenes](games/print.c) built from their own characters, lighting and scenery. To recreate their portraits, icons, backgrounds and titles with Romdev and Pillow, run the commands below. The first run captures actual gameplay for the gallery, including Racing and Doubles against CPU players. The deep runs capture the rescue missions, a solo Mantis victory, Ink Tide, Night Flight and all twelve lantern gardens. The art run creates the launcher images.
+Sunskip and Brine & Brass use winning mission replays for their artwork. Comet Court, Mothlight, Reef Raiders and Circuit Panic use [staged scenes](games/print.c) built from their own characters, lighting and scenery. To recreate their portraits, icons, backgrounds and titles with Romdev and Pillow, run the commands below. The first run captures actual gameplay for the gallery, including Racing and Doubles against CPU players. The deep runs capture the rescue missions, a solo Mantis victory, Starfall, Ink Tide, Night Flight and all twelve lantern gardens. The art run creates the launcher images.
 
 ```sh
 classic="brine court sunskip moth reef circuit"
 scripts/rules.sh
 scripts/build.sh $classic
 node scripts/review.mjs $classic
-CW_GAME_DEEP=1 node scripts/review.mjs brine sunskip circuit moth reef
+CW_GAME_DEEP=1 node scripts/review.mjs brine sunskip circuit moth reef court
 CW_GAME_DEEP=1 CW_JOB=gardens node scripts/review.mjs moth
 CW_GAME_VIDEO=1 node scripts/review.mjs court circuit moth reef
 # Optional full mission recordings with sound
 CW_GAME_VIDEO=full node scripts/review.mjs brine sunskip
-CW_GAME_VIDEO=full CW_GAME_DEEP=1 node scripts/review.mjs circuit moth reef
+CW_GAME_VIDEO=full CW_GAME_DEEP=1 node scripts/review.mjs circuit moth reef court
 CAPTURE_ART=1 scripts/build.sh $classic
 CW_GAME_ART=1 node scripts/review.mjs $classic
 python3 scripts/art.py --classics

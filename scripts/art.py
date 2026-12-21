@@ -68,7 +68,7 @@ def package_3d():
 def classics():
     selections = {
         'sunskip': ([52, 829, 978], 'Ferry approach|Broken bridge|Hoisting the survivor|Race start|First gate|Fuel pickup'),
-        'court': ([1, 3, 5], 'First serve|Comet return|Second volley|Team serve|In the air|Return volley'),
+        'court': ([1, 3, 5], 'First serve|Comet return|Starfall|Team serve|In the air|Return volley'),
         'brine': ([414, 1320, 703, 1970, 3650], 'Docking at the wreck|The predator|Radio salon|Rescue pods|Turbine hall'),
         'reef': ([1, 5, 11], 'First clash|Trident|Burst|Pearl rush|Pulse|Crown chase'),
         'circuit': ([6, 3, 8], 'Rail reversal|Dodge the surge|Shield pickup|Return the plasma|Break the shield|Final attack'),
@@ -83,6 +83,8 @@ def classics():
             copyfile(src / spec[key], dest / spec[key])
         prefix = 'tick' if name in ('brine', 'sunskip') else 'play'
         shots = [f'{prefix}-{frame}' for frame in frames]
+        if name == 'court':
+            shots[2] = 'tick-132'
         if name == 'reef':
             shots = ['tick-240', 'tick-689', 'tick-907'] + shots
         if name == 'moth':

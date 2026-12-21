@@ -11,7 +11,7 @@ static int button, saved;
 #if defined(CIRCUIT) || defined(REEF)
 static int wing[4];
 #endif
-#if defined(BRINE) || defined(SUNSKIP) || defined(CIRCUIT) || defined(MOTH) || defined(REEF)
+#if defined(BRINE) || defined(SUNSKIP) || defined(CIRCUIT) || defined(MOTH) || defined(REEF) || defined(COURT)
 static int pad;
 #endif
 bool IsGamepadAvailable(int pad) { return true; }
@@ -19,7 +19,7 @@ int GetRandomValue(int min, int max) { return min + rand() % (max - min + 1); }
 bool IsKeyPressed(int key) { return false; }
 bool IsKeyDown(int key) { return false; }
 bool IsGamepadButtonPressed(int port, int key) {
-#if defined(BRINE) || defined(SUNSKIP) || defined(CIRCUIT) || defined(MOTH) || defined(REEF)
+#if defined(BRINE) || defined(SUNSKIP) || defined(CIRCUIT) || defined(MOTH) || defined(REEF) || defined(COURT)
     int flag = key == A ? 1 : key == GAMEPAD_BUTTON_RIGHT_FACE_LEFT ? 4 :
                key == GAMEPAD_BUTTON_RIGHT_FACE_UP ? 8 :
                key == GAMEPAD_BUTTON_LEFT_TRIGGER_1 ? 16 :
@@ -172,6 +172,7 @@ static void mechanics(void) {
 #elif defined(COURT) || defined(DOUBLES)
 #ifdef COURT
     checkRally();
+    testStarfall();
 #endif
     Vector2 regular = V(5, -9);
     Vector2 lob = shot(regular, -1, 0, V(235, 230));

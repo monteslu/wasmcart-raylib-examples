@@ -1,4 +1,4 @@
-#define TIP "Hold down for a drop shot or up for a high lob on contact."
+#define TIP matchMode ? "Set up a teammate for a smash." : "Starfall drops your shot across the net. Recharge in three hits."
 #define PARTY
 #define MODE_PICKER
 #define SOLO_LABEL "SINGLES"
@@ -7,7 +7,7 @@
 #define STYLE 3
 #define COURT_GAME
 #define NAME "COMET COURT"
-#define RULE "First to seven. Hold up to lob or down to drop on contact."
+#define RULE "First to seven. Up lobs, Down drops. Use Starfall over their half."
 #define MOVE "Run"
 #define PRIMARY "Jump"
 #define SECONDARY (matchMode ? "Smash" : "Power dash")
@@ -44,7 +44,9 @@ static Runner side[2];
 static Vector2 ball, v, trail[18];
 static int last, wait, rally;
 static bool duo;
+#include "court/starfall.h"
 static void serve(int i) {
+    requestDive = falling = 0;
     hitter = -1;
     drive = 0;
     for (int j = 0; j < 2; j++) {
@@ -54,11 +56,18 @@ static void serve(int i) {
         side[j].aim = 0;
     }
     ball = V(side[i].p.x, 119);
-    for (int k = 0; k < 18; k++)
-        trail[k] = ball;
     // A stationary beginner gets a legal return on the opening drop.
     float opening = difficulty == EASY ? .54f : difficulty == ARCADE ? .68f : 1;
+    // Alternate short and deep serves. Preserve the forgiving first drop.
+    int point = side[0].points + side[1].points;
+    if (point) {
+        float phase = point * 2.4f + i * .87f;
+        ball.y += 27 * sinf(phase);
+        opening *= 1 + (difficulty == EASY ? .21f : .58f) * cosf(phase);
+    }
     v = V(i ? -opening : opening, 0);
+    for (int k = 0; k < 18; k++)
+        trail[k] = ball;
     last = i;
     rally = 0;
     wait = 49;
@@ -74,6 +83,7 @@ static void reset(void) {
         duo = pressed(START, KEY_ENTER);
     score = 0;
     side[0].points = side[1].points = 0;
+    charge[0] = charge[1] = STARS;
     serve(0);
 }
 static void run(int i) {
@@ -98,6 +108,8 @@ static void run(int i) {
     } else {
         float lead = difficulty == EXPERT ? 10 : 6;
         float target = ball.x > 392 ? ball.x + v.x * lead + 14 : 590;
+        if (difficulty == EXPERT && !last && charge[0] == STARS && ball.x > 320)
+            target = Clamp(ball.x + v.x * 2, 443, 762);
         if (difficulty == EASY)
             target += 42 * sinf(tick * .044f);
         r->aim = difficulty == EXPERT ? (side[0].p.x < 125 ? 1 : side[0].p.x > 285 ? -1 : 0) : 0;
@@ -168,6 +180,7 @@ static void step(void) {
         drive--;
     run(0);
     run(1);
+    starfall();
     for (int i = 17; i > 0; i--)
         trail[i] = trail[i - 1];
     trail[0] = ball;
@@ -222,11 +235,17 @@ static void step(void) {
                               -4, 1.8f)
                       : -7.66f;
         }
+        bool counter = falling && perfect;
+        falling = requestDive = 0;
+        if (counter)
+            charge[i] = STARS;
+        if (charge[i] < STARS)
+            charge[i]++;
         last = i;
         rally++;
         returned(i, ball, smash, r.aim, false);
         if (perfect)
-            playCall = "QUICK STRIKE";
+            playCall = counter ? "REVERSAL" : "QUICK STRIKE";
         ping(4 + rally % 8);
         spray(ball, i ? ROSE : SEA, 22);
     }
@@ -255,13 +274,15 @@ static void render(void) {
         Color c = i ? ROSE : SEA;
         DrawRectangle(i * 400, 382, 400, 5, c);
         champion(i, r.p, r.v, ball, r.cool >= 62, false, c);
-        pill(100 + 400 * i, 413, 200, 10, INK);
+        pill(100 + 400 * i, 397, 200, 7, INK);
         if (r.cool < 72)
-            pill(100 + 400 * i, 413, 200 * (72 - r.cool) / 72, 10, c);
+            pill(100 + 400 * i, 397, 200 * (72 - r.cool) / 72, 7, c);
+        stars(i);
         text(TextFormat("%s     %02d", i ? (duo ? "PINK" : "CPU") : "MINT", r.points),
              146 + 508 * i, 15, 25, c);
     }
-    cometTrail(trail, 18, last ? ROSE : SEA);
+    plunge();
+    cometTrail(trail, 18, falling ? SUN : last ? ROSE : SEA);
     comet(ball, v, 16, drive > 0);
     courtFX(ball, v, last, wait, rally);
     text(wait ? "SERVE" : TextFormat("RALLY   %02d", rally), 400, 16, 21, MILK);

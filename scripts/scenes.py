@@ -172,43 +172,6 @@ def sea():
         disk(x,y,rand(.15,.82),pick(['5ad9e5','1e807e','3a8493']))
     save('brine')
 
-def city():
-    sky([(0,'080729'),(100,'241952'),(238,'c53f76'),(330,'47245b'),(450,'06081f')])
-    haze(420,187,268,124,'5a1c43')
-    for i in range(590):
-        disk(rand(0,800),rand(0,240),rand(.12,.82),pick(['8d739a','cbbeef','fff1da']))
-    for y in range(-105,106):
-        if y> -5 and y%10<1+y*.052:continue
-        w=m.sqrt(105**2-y*y)
-        rect(413-w,182+y,w*2,1,blend('ffe986','fc427d',(y+105)/210))
-    for i,c in enumerate(['6e3675','44255d','221b49']):
-        mountains(237+i*26,31,c,i*1.39+9)
-    for layer in range(3):
-        for i in range(85):
-            x=rand(-30,800)
-            y=rand(160,240)+layer*44+53*m.sin((x/800)*m.pi)
-            w=rand(7,32)
-            c=['40235d','201445','100e33'][layer]
-            rect(x,y,w,390-y,c)
-            rect(x,y,2,390-y,blend(c,'fc6694',.25))
-            rect(x+2,y-7,w*.5,8,c)
-            if i%3==1:
-                rect(x+4,y-27,1,26,c)
-                disk(x+4,y-28,1.4,'ff637c')
-            for a in range(5,int(w-1),5):
-                for b in range(3,int(378-y),6):
-                    if rand(0,1)<.52:continue
-                    rect(x+a,y+b,2,2,pick(['4c3977','945092','7167b4','bd6392']))
-    for x in [101,641]:
-        rect(x+7,158,19,227,'101033')
-        rect(x+1,188,32,197,'151337')
-        rect(x+5,188,2,180,'ef4c91')
-        rect(x+26,188,1,180,'52b3df')
-        line((x+17,117),(x+17,166),1,'652b68')
-        disk(x+17,116,2,'ff7ca8')
-        for j in range(3):rect(x-2,189+j*6,37,2,'ff6b95')
-    save('court')
-
 def machinery():
     sky([(0,'141738'),(225,'321555'),(450,'090d26')])
     for row in range(6):
@@ -236,5 +199,4 @@ def machinery():
 if __name__=='__main__':
     garden()
     sea()
-    city()
     machinery()

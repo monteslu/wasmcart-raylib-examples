@@ -201,6 +201,7 @@ static void overlay(void) {
         } else {
             controlBar(286);
 #ifdef COURT_GAME
+            wcHint(400, 324, 20, WC_WEST, "", "Starfall / C");
             wcHint(276, 351, 30, WC_SOUTH, "", PROMPT);
             wcHint(515, 351, 30, WC_START, "", "Two players");
 #else

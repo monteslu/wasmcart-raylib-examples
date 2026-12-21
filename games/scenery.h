@@ -46,7 +46,7 @@ static void helmet(int x, int y, float radius, Color c) {
     DrawRing(V(x, y), radius * .79f, radius * .85f, 55, 126, 12, Fade(MILK, .7f));
 }
 static void lightInit(void) {
-#if STYLE != 2 && STYLE != 5 && !defined(REEF_GAME)
+#if STYLE != 2 && STYLE != 5 && !defined(REEF_GAME) && !defined(COURT_GAME)
     scenery = LoadTexture("scene.jpg");
     SetTextureFilter(scenery, TEXTURE_FILTER_BILINEAR);
 #endif

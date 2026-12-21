@@ -3,8 +3,11 @@
 static void skyline(Vector2 p, Vector2 speed, int hits, int resting, int power, int left, int right,
                     int contact) {
     static Shader sky;
-    if (!sky.id)
+    if (!sky.id) {
         sky = LoadShader(NULL, "cosmos.fs");
+        Vector2 size = V(SCREEN_W, SCREEN_H);
+        SetShaderValue(sky, GetShaderLocation(sky, "viewport"), &size, SHADER_UNIFORM_VEC2);
+    }
     float t = (mode == TITLE ? age : tick) / 60.f;
     Vector4 state = {t, hits, resting / 60.f, power / 32.f}, motion = {p.x, p.y, speed.x, speed.y},
             teams = {left, right, contact, 0};
@@ -12,7 +15,7 @@ static void skyline(Vector2 p, Vector2 speed, int hits, int resting, int power, 
     SetShaderValue(sky, GetShaderLocation(sky, "flight"), &motion, SHADER_UNIFORM_VEC4);
     SetShaderValue(sky, GetShaderLocation(sky, "players"), &teams, SHADER_UNIFORM_VEC4);
     BeginShaderMode(sky);
-    backdrop();
+    DrawRectangle(0, 0, 800, 450, WHITE);
     EndShaderMode();
     for (int i = 0; i < 5; i++) {
         float u = fmodf(t * (.126f + .048f * i) + 1.754f * i, 1);

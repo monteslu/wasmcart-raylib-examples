@@ -13,3 +13,4 @@ node test/gardens.mjs
 node test/dive.mjs
 node test/missions.mjs
 node test/ink.mjs
+node test/starfall.mjs

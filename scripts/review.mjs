@@ -46,7 +46,8 @@ for (const name of process.argv.slice(2)) {
     const mantis = name === "circuit" && process.env.CW_GAME_DEEP && !art;
     const silk = !gardens && name === "moth" && process.env.CW_GAME_DEEP && !art;
     const tide = name === "reef" && process.env.CW_GAME_DEEP && !art;
-    const mission = tide || gardens || silk || mantis || name === "brine" || name === "sunskip";
+    const singles = name === "court" && process.env.CW_GAME_DEEP && !art;
+    const mission = singles || tide || gardens || silk || mantis || name === "brine" || name === "sunskip";
     const original = [
       "brine",
       "reef",
@@ -99,7 +100,7 @@ for (const name of process.argv.slice(2)) {
       };
       const timeline = first
         ? []
-        : [{ frame: launch, until: launch + 1, buttons: ["start"] }];
+        : [{ frame: launch, until: launch + 1, buttons: [singles ? "south" : "start"] }];
       for (let i = first; i < last; ) {
         const mask = masks[i] || 0;
         let j = i + 1;
@@ -392,6 +393,7 @@ for (const name of process.argv.slice(2)) {
     if (process.env.CW_GAME_DEEP) {
       const samples = {
         moth: gardens ? [86,139,243,334,529,719,992,1076,1245,1452,1628,1751,2027,2250,2372,2664,2742,2907,3050,3103] : [27,83,115,137,165,207,302,445,535,652,770,978,1130,1470,1630,1980,2290,2450,2730,2980],
+        court: [65,87,110,121,128,132,145,186,258,371,535,677,990,1256,1532,1862,2129,2402,2584],
         reef: [50,111,132,149,176,240,362,432,620,689,711,907,1163,1212,1394,1550,1664,1708,1755,1798],
         circuit: [85,132,203,218,252,384,451,525,669,812,979,1030,1145,1260,1310,1355,1422,1500,1601,1648],
         sunskip: [52, 163, 214, 345, 604, 829, 978, 1120, 1390, 1470, 1800],
@@ -455,7 +457,7 @@ for (const name of process.argv.slice(2)) {
       if (route === "yard" || route === "press") continue; // Side jobs leave the city open.
       await call("input", { op: "press", button: "south", frames: 3 });
       await shot("retry");
-      if (mantis || tide || silk) {
+      if (mantis || tide || silk || singles) {
         await call("input", {op:"press",button:"start",frames:2});
         await shot("pause");
       }

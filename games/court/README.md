@@ -8,12 +8,24 @@
 
 Use Left or Right to choose a mode. Up and Down select difficulty.
 
-- **Singles** — Press the bottom face button or Space to face the computer. Press Start or Enter instead for two people. Player two can use another pad or the A and D keys to move, W to jump and S to dash.
+- **Singles** — Press the bottom face button or Space to face the computer. Press Start or Enter instead for two people. Player two can use another pad or the A and D keys to move, W to jump, S to dash and F for Starfall.
 - **Doubles** — Press the bottom face button or Space to enter and join. Other players join on their own pads. Press Start or Enter to play with computer teammates and opponents filling the open seats. Players 1 and 3 are on the left, 2 and 4 on the right.
 
 ## First serve
 
 In Singles on Easy or Arcade, stand still for your first serve. The comet drifts just far enough for the fox to knock it over the net automatically. Jump a little before contact for a higher return. On Easy, a yellow mark on the floor shows where a falling shot will land if nobody saves it. When a net collision could still change the flight, the mark disappears.
+
+Later serves vary in height and speed. Watch the drop before committing to a jump.
+
+## Starfall
+
+![A Starfall drops in front of the lynx](../../art/court/screenshot-3.png)
+
+Both Singles players start with three gold diamonds. When your shot clears the net, watch for the Starfall prompt to light up. Press the left face button to turn the comet sharply downward. Fire early against a deep defender or hold off until the comet sails over a net guard. A tap up to eight frames early still counts.
+
+Each return restores one diamond. You keep your charge between points. If your opponent uses Starfall, dash into the falling comet and hit it in the first four frames of the dash. That’s a **Reversal**. It refills all three diamonds so you can immediately counter when your shot crosses.
+
+The Easy CPU leaves Starfall to you. Arcade looks for gaps behind your defense. Expert also guards against early drops when it sees your full meter.
 
 ## Pick a return
 
@@ -23,6 +35,7 @@ In Singles on Easy or Arcade, stand still for your first serve. The comet drifts
 | Jump | Bottom face button | Space |
 | Dash in Singles or charge a smash in Doubles | Right face button | X |
 | Lob or drop on contact | Hold Up or Down | Hold Up or Down |
+| Starfall in Singles | Left face button | C for Mint, F for Pink |
 | Pause | Start | Enter |
 
 When a defender crowds the net, hold Up to lob over them. When they hang back, hold Down for a short drop.
