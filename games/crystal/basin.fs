@@ -7,6 +7,7 @@ uniform vec3 eye;
 uniform vec3 beacon;
 uniform vec3 lantern;
 uniform vec3 sound;
+uniform vec4 rays[4];
 uniform vec3 lagoon;
 out vec4 finalColor;
 float hash(vec2 q) {
@@ -72,8 +73,8 @@ void main() {
             float grit = noise(q * 4.6);
             float ridge = smoothstep(.45, .71, silt + grit * .13);
             rgb = mix(rgb * .45, lagoon * (.16 + .27 * grit + .16 * bend), .12 + .62 * ridge);
-            float rays = noise(vec2(.42 * q.x - .14 * q.y + t * .22, .052 * q.y - .17 * t));
-            rgb += lagoon * pow(rays, 4.) * .57;
+            float mist = noise(vec2(.42 * q.x - .14 * q.y + t * .22, .052 * q.y - .17 * t));
+            rgb += lagoon * pow(mist, 4.) * .57;
         }
         float ripple = length(q - sound.xy) + .11 * bend;
         float network = caustics(q + vec2(bend, .26 * bend));
@@ -153,6 +154,20 @@ void main() {
             vec3 water = mix(ambient * .46, lagoon * .32, .25 + .42 * eddy);
             rgb = mix(water, rgb, depth * (.29 + .51 * glint));
             rgb += vec3(.16, .51, .57) * depth * smoothstep(.72, .95, glint);
+        }
+    }
+    // The vanes cast moving shafts onto the flooded floor and nearby masonry.
+    if (rays[0].z != 0. && abs(p.y) < 2.5 && dot(q,q) < 138.) {
+        for (int i = 0; i < 4; i++) {
+            vec2 span = rays[i].zw - rays[i].xy;
+            float l2 = dot(span, span);
+            if (l2 < .01) break;
+            vec2 offset = q - rays[i].xy;
+            float u = clamp(dot(span, offset) / l2, 0., 1.);
+            vec2 gap = offset - u * span;
+            float penumbra = exp(-dot(gap, gap)*1.73 - abs(p.y)*.54);
+            float crest = pow(.5+.5*cos(u*6.28 - t*4.2 + float(i)), 5.);
+            rgb += penumbra * (.34+.38*crest) * (i == 0 ? vec3(1.,.56,.13) : vec3(.08,.86,1.));
         }
     }
     if (sound.z > 0. && tint.a > .15) {

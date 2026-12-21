@@ -32,7 +32,9 @@ static int heads[3], fight, remaining, victory;
 static const char *caption;
 static float fraction(unsigned k);
 static float range(void);
-static bool unlocked(void) { return harvest >= 3; }
+static void announce(const char *s);
+static void explosion(Vector2 p);
+#include "lens.h"
 static Vector2 delta(int route) {
     return Vector2Subtract(lake[routes[route][1]], lake[routes[route][0]]);
 }
@@ -55,6 +57,12 @@ static Vector2 headPos(int i);
 static float range(void) { return resonant() ? 7.2f : 5.7f; }
 static void reset(void) {
     clearGear();
+    shore = 1;
+    dawn = 0;
+    for (int i = 0; i < 3; i++) {
+        vane[i] = (((int[]){1, 1, 3})[i] + (difficulty == REMIX ? 2 : 0)) % 4;
+        turnAge[i] = 0;
+    }
     hull = V(0, 1);
     yaw = footPhase = actualPace = 0;
     nextStep = 0;
@@ -136,9 +144,11 @@ static void collect(int i) {
     explosion(lake[i]);
     ping(10);
     if (i <= 4) {
+        if (!harvest)
+            shore = lake[i].x < 0 ? 1 : -1;
         harvest++;
         shield = Clamp(shield + (harvest == 4 ? 3 : 1), 0, 10);
-        announce(harvest == 3   ? "NORTH GATES OPEN"
+        announce(harvest == 2   ? "STARWELL HAS POWER"
                  : harvest == 4 ? "FULL SET   +3 HP"
                                 : "SUN PEARL   +1 HP");
     } else if (i == 5) {
@@ -165,6 +175,7 @@ static void step(void) {
         return;
     }
     animateGear();
+    turnVanes();
     if (pulse)
         pulse--;
     if (grace)
@@ -214,7 +225,7 @@ static void step(void) {
                                              "THE LOCK STILL HOLDS",      "THE GARDEN REMEMBERS",
                                              "THE FORGE LIES COLD",       "THE BELL KEEPER SLEEPS",
                                              "THE ARMORER LEFT A KEY",    "THE GUARD WAKES"};
-            announce(memories[i]);
+            announce(!i && powered() ? (unlocked() ? "BOTH GATES ARE OPEN" : "TURN THE AMBER PRISM") : memories[i]);
         }
     }
     if (fight || (unlocked() && Vector2Distance(hull, lake[HYDRA]) < 14)) {

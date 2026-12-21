@@ -21,7 +21,7 @@ def package_3d():
         'hydro': ('HYDRO RUSH', '3bf6ff', 107, 840, 1780, 'Jump timing|Perfect landing|Sunset finish'),
         'neon': ('NEON PURSUIT', 'ff5293', 58, 528, 991, 'Returning a drone strike|Seafront getaway|Breaking contact'),
         'wildwood': ('WILDWOOD', 'ffee85', 118, 391, 1960, 'Valley trails|First rescue|Alder unbound'),
-        'crystal': ('CRYSTAL DEPTHS', '75fff5', 79, 638, 1390, 'Garden shrine|Forge|Vault hydra'),
+        'crystal': ('CRYSTAL DEPTHS', '75fff5', 79, 780, 1645, "Garden shrine|Starwell prisms|Vault hydra"),
         'starbreaker': ('STARBREAKER', 'ff9564', 20, 247, 918, 'City airspace|Dogfight|Flagship battle'),
         'ironworks': ('IRONWORKS', 'ffb633', 372, 1330, 1855, 'Perfect magnet|Rotor arms|Meltdown'),
     }

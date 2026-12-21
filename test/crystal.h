@@ -5,7 +5,7 @@ static void checkGame(void) {
     assert(mode == END && !earned && !shield);
     mode = PLAY;
     reset();
-    // Both northern passes must stop the delver before the third pearl.
+    // Both northern passes must stop the delver until Starwell is aligned.
     for (int i = 8; i < 10; i++) {
         Vector2 middle = Vector2Lerp(lake[routes[i][0]], lake[HYDRA], .47f);
         assert(coast(middle, false) > 0 && coast(middle, true) < 0);
@@ -27,7 +27,23 @@ static void checkGame(void) {
     for (int i = 1; i <= 4; i++)
         if (i != 2)
             collect(i);
-    assert(unlocked() && coast(lake[7], true) < 0);
+    assert(!unlocked() && powered() && coast(lake[7], true) < 0);
+    hull = lake[0];
+    int beforeTurn = vane[0], next = vane[1];
+    taps = 32;
+    turnVanes();
+    assert(vane[0] == beforeTurn);
+    hull = post(0);
+    turnVanes();
+    assert(vane[0] == (beforeTurn + 1) % 4 && vane[1] == (next + 3) % 4);
+    for (int i = 0; i < 3 && !unlocked(); i++) {
+        hull = post(i);
+        taps = 32;
+        for (int j = 0; j < 4 && vane[i] != courseFor(i); j++)
+            turnVanes();
+    }
+    taps = 0;
+    assert(unlocked());
     collect(5);
     collect(6);
     assert(armored() && shield == 10);
@@ -100,7 +116,7 @@ static void checkGame(void) {
         reset();
         assert(!fight && !harvest && !score && shield > 0);
         int complete[] = {3, 5, 1, 0, 4, 6, 2, 7};
-        int east[] = {3, 0, 4, 6, 2, 7};
+        int east[] = {4, 6, 2, 0, 2, 7};
         int *order = shortcut ? east : complete;
         int checkpoint = 0, used = 0;
         for (tick = 1; tick < 6000 && mode == PLAY; tick++) {
@@ -111,15 +127,20 @@ static void checkGame(void) {
                 target = keySpot(i, i == 3 ? flower : i == 4 && gateMask == 1 ? 1 : 0);
             if (i == 7 && fight && exposed() >= 0)
                 target = headPos(exposed());
+            bool align = !i && powered() && !unlocked();
+            if (align)
+                target = post(beamEnd());
             Vector2 v = Vector2Subtract(target, hull);
             float d = Vector2Length(v);
-            if (i != 7 && d < 1.2f && (!i || has(i)))
+            if (i != 7 && !align && d < 1.2f && (!i || has(i)))
                 checkpoint++;
             int select = checkpoint <= 1                      ? HARPOON
                          : checkpoint == 4 || checkpoint == 5 ? SAWS
                                                               : SONAR;
             pad = 1;
             taps = 0;
+            if (align && d < 2 && tick % 15 == 1)
+                taps |= 32;
             if (tick % 3 == 2 && select != weapon && (select != SAWS || sawsUnlocked()))
                 taps |= 4;
             if (checkpoint == 7 && armored())
@@ -130,17 +151,17 @@ static void checkGame(void) {
                 if (fabsf(v.y) > .4f)
                     pad |= v.y < 0 ? 256 : 512;
             }
-            if (!boostWait && (puzzleHere ? ((i == 4 || i == 2) && d < 2.3f) : d > 7))
+            if (!align && !boostWait && (puzzleHere ? ((i == 4 || i == 2) && d < 2.3f) : d > 7))
                 taps |= 2;
             if (difficulty == ARCADE && !shortcut)
                 fprintf(trace, "%d\n", pad | taps);
             step();
             used |= 1 << weapon;
         }
-        assert(used == 7);
+        assert(used == 7 && unlocked() && shore == (shortcut ? -1 : 1));
         if (shortcut) {
             assert(!has(ECHO) && has(SHELL) && !has(1));
-            assert(mode == END && !earned && shield && harvest == 3 && !remaining && fight);
+            assert(mode == END && !earned && shield && harvest == 2 && !remaining && fight);
             continue;
         }
         assert(mode == END && earned && shield && harvest == 4 && !remaining && fight);

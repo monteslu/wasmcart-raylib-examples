@@ -99,7 +99,13 @@ static const char *hint(void) {
                                  : "TOUCH THREE GEMS";
         return gateTime ? "DASH THE OTHER RING" : "DASH BOTH FIRE RINGS";
     }
-    return unlocked() ? "ENTER THE NORTH VAULT" : "OPEN THREE PEARL SEALS";
+    if (unlocked())
+        return "ENTER THE NORTH VAULT";
+    if (!powered())
+        return "POWER TWO PEARLS";
+    if (room != 0)
+        return "RETURN TO STARWELL";
+    return nearbyVane() >= 0 ? "R / F   TURN PRISM" : "FOLLOW THE LIGHT";
 }
 static Vector2 sawPos(int i) {
     float a = bladeAngle + i * PI;

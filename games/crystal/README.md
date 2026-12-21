@@ -1,6 +1,6 @@
 # Crystal Depths
 
-A royal ferry lies wrecked in Starwell. Beyond its broken mast, four sealed pearls keep the flooded city's northern vault shut. Cross the broken causeways and wade through the shallows of eight connected chambers, recover any three pearls, and face the hydra.
+A royal ferry lies wrecked in Starwell. Under the broken mast sits a machine that once lit the northern gates. Recover two pearls from the flooded city, bring the light back to Starwell and turn the prisms to reach the hydra.
 
 ![Exploring the flooded city on foot](../../art/crystal/screenshot-1.png)
 
@@ -11,6 +11,7 @@ A royal ferry lies wrecked in Starwell. Beyond its broken mast, four sealed pear
 | Dash | Right face button | X |
 | Cycle weapons | Left face button | E |
 | Swap charms once you have both | Top face button | Q |
+| Turn a nearby prism clockwise | Right shoulder | F |
 | Pause | Start | Enter |
 
 You can walk straight off the edge of a terrace into shallow water. Look for fragments of paving between chambers. Your delver automatically steps up onto the next ledge.
@@ -31,7 +32,7 @@ The two mint markers on your chart are shrines. Attack near either shrine to cla
 
 ## Break the seals
 
-Gold marks on the chart show the four pearls. The two southern rooms each have a self-contained puzzle. Each northern room depends on a shrine along the outer edge. You can skip one room and its associated puzzle.
+Gold marks on the chart show the four pearls. The two southern rooms each have a self-contained puzzle. Each northern room depends on a shrine along the outer edge. Any pair of pearls powers the machine. Taking both from the same side leaves the other half of the city optional.
 
 | Chamber | How to release the pearl |
 |---|---|
@@ -40,9 +41,16 @@ Gold marks on the chart show the four pearls. The two southern rooms each have a
 | Lantern Falls, northwest | Visit Echo Shrine to the west. Equip Pulse and sound the blue bell at close range. |
 | Violet Hall, northeast | Visit Shell Shrine to the east. Dash into the wheel lock southeast of the pearl. |
 
-Attack close to the released pearl to collect it and regain one health point. Three pearls open both northern gates. The optional fourth restores three health points.
+Attack close to the released pearl to collect it and regain one health point. The optional fourth pearl restores three health points.
 
-![Crossing the flooded chambers](../../art/crystal/screenshot-2.png)
+## Light Starwell
+
+The first pearl determines which side of the wreck receives light. Once you have two, return to the gold star in the middle of the chart. Find the amber beam and follow it to the prism marked with a floating arrow. Stand close and tap **R / F** to turn its pointer a quarter turn clockwise. The gears turn the next pointer in the opposite direction.
+
+Work from the source toward the bronze sun. A connected beam turns blue. When all three line up, light shoots toward the northern gates and you earn 1,500 points. Both gates stay open. You can still search the other chambers for equipment and health before you fight.
+
+![Aligning the prisms at the ferry wreck](../../art/crystal/screenshot-2.png)
+
 
 ## Survive the vault
 

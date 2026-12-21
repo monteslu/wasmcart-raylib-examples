@@ -1,7 +1,7 @@
 #define STYLE 2
 #define SHOWCASE 4
 #define NAME "CRYSTAL DEPTHS"
-#define RULE "Unseal three pearls. Defeat the vault hydra."
+#define RULE "Power Starwell. Turn its prisms and defeat the hydra."
 #define TIP "Switch weapons with West or E. Explore the shrines for keys."
 #define MOVE "Walk"
 #define PRIMARY "Attack"
@@ -97,6 +97,7 @@ static void link3(Vector3 a, Vector3 b, float r, float r2, Color c) {
     DrawCylinderEx(a, b, r, r2, 7, c);
 }
 static void ball(Vector3 p, float r, Color c) { DrawSphereEx(p, r, 6, 9, c); }
+#include "crystal/optics.h"
 #include "crystal/stones.h"
 #include "crystal/delver.h"
 static void ridge(float t) {
@@ -278,7 +279,7 @@ static void doors(void) {
         }
         for (int j = -1; j <= 1; j++) {
             Vector2 p = Vector2Add(m, V(1.24f * v.y * j, -1.24f * v.x * j));
-            ball(heightAt(p, 3.2f), .34f, j < harvest - 1 ? SUN : INK);
+            ball(heightAt(p, 3.2f), .34f, j < beamEnd() - 1 ? SUN : INK);
         }
     }
 }
@@ -468,9 +469,10 @@ static void fx(float t) {
 static Vector2 chart(Vector2 v) { return V(691 + v.x * 1.85f, 98 + v.y * 1.49f); }
 static void render(void) {
     static Shader basin;
-    static int loc[6], overlayDepthLoc;
+    static int loc[6], overlayDepthLoc, rayLoc;
     if (!basin.id) {
         basin = LoadShader("basin.vs", "basin.fs");
+        rayLoc = GetShaderLocation(basin, "rays[0]");
         overlayDepthLoc = GetShaderLocation(basin, "overlayDepth");
         const char *uniforms[] = {"eye", "beacon", "lantern", "sound", "t", "lagoon"};
         for (int i = 0; i < 6; i++)
@@ -479,6 +481,10 @@ static void render(void) {
     float t = mode == TITLE ? GetTime() : tick / 60.f;
     foundations();
     Vector3 look = heightAt(hull, 1.21f);
+    if (powered() && !fight) {
+        float f = Clamp((13.f - Vector2Length(hull)) / 6.f, 0, 1);
+        look = Vector3Lerp(look, P(0, 1, 1.5f), .87f*f*f*(3-2*f));
+    }
     Vector3 eye = Vector3Add(look, P(0, 28, 39.598f));
     Camera3D cam = {eye, look, P(0, 1, 0), 19.3f + .56f * sinf(PI * turbo / 12.f),
                     CAMERA_ORTHOGRAPHIC};
@@ -492,6 +498,8 @@ static void render(void) {
             if (!(treasures & (1 << i)) &&
                 Vector2Distance(hull, lake[i]) < Vector2Distance(hull, target))
                 target = lake[i];
+    if (powered() && !unlocked())
+        target = post(beamEnd());
     if (mode == TITLE)
         target = V(-6, -13);
     EndMode2D();
@@ -516,6 +524,15 @@ static void render(void) {
     }
     dye = Vector3Scale(dye, 1.f / weight);
     SetShaderValue(basin, loc[5], &dye, SHADER_UNIFORM_VEC3);
+    Vector4 rays[4] = {0};
+    if (mode != TITLE && powered() && Vector2Length(hull) < 24) {
+        rays[0] = (Vector4){0,4,post(0).x,post(0).y};
+        for (int i=0; i<3 && i<=beamEnd(); i++) {
+            Vector2 q = post(i), b = rayTip(i);
+            rays[i+1] = (Vector4){q.x,q.y,b.x,b.y};
+        }
+    }
+    SetShaderValueV(basin,rayLoc,rays,SHADER_UNIFORM_VEC4,4);
     if (mode == TITLE) {
         titleCavern(t);
         gem(P(-6, 0, -12), P(-5.4f, 4, -12), .64f, SUN);
@@ -528,6 +545,7 @@ static void render(void) {
                 sealProps(r, t);
         gearFx(t);
         doors();
+        starwell(t);
         for (int i = 1; i < HYDRA; i++)
             if (Vector2Distance(hull, lake[i]) < 24)
                 relic(i, t);
@@ -556,7 +574,9 @@ static void render(void) {
     if (grace > 60)
         DrawRectangle(0, 0, 800, 450, Fade(ROSE, .17f));
     pill(17, 14, 207, 74, Fade(INK, .85f));
-    text(TextFormat("PEARLS  %d/4", harvest), 118, 25, 20, SUN);
+    text(unlocked() ? "GATES OPEN" : powered() ? TextFormat("LIGHT   %d/3", beamEnd())
+                                                : TextFormat("POWER   %d/2", harvest),
+         118, 25, 19, unlocked() ? SEA : SUN);
     for (int i = 0; i < shield; i++)
         star(35 + i * 18, 67, 8, SEA);
     pill(592, 17, 192, 123, Fade(INK, .8f));
@@ -569,6 +589,8 @@ static void render(void) {
         if (i > 0 && i < 7 && !(treasures & (1 << i)))
             star(at.x, at.y, 6, i <= 4 ? SUN : SEA);
     }
+    if (powered() && !unlocked())
+        star(691, 98, 12+2*sinf(5*t), SUN);
     DrawCircleV(chart(hull), 4.6f, MILK);
     if (fight) {
         pill(275, 16, 250, 49, Fade(INK, .88f));
