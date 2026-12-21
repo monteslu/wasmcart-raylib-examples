@@ -78,10 +78,18 @@ static void wardenModel(int i, float t) {
             DrawSphereEx(facet, .068, 4, 7, glow);
         }
     }
-    fuselage(W(0, 0, .23), W(0, 0, .57), .52, .42, edge);
-    fuselage(W(0, 0, .58), W(0, 0, .68), .439, .39, carbon);
-    DrawSphereEx(W(0, 0, .63), .343 + f * .065, 9, 12, glow);
-    DrawSphereEx(W(0, 0, .87 + f * .052), .15 - .085 * f, 7, 10, carbon);
-    DrawSphereEx(W(-.074, .1, .94 + f * .054), .061, 5, 7, lit(MILK));
+    // A moving brass iris sits under a polished glass dome. The material
+    // marker carries the same charge fraction used by the firing animation.
+    DrawCylinderEx(W(0, 0, .23), W(0, 0, .57), .52, .42, 28, edge);
+    DrawCylinderEx(W(0, 0, .57), W(0, 0, .68), .439, .39, 28, carbon);
+    for (int j = 0; j < 14; j++) {
+        float a = j * PI / 7 + t * .37f + i;
+        float b = a + .39f;
+        Vector3 tip = W(.43 * cosf(a), .43 * sinf(a), .62);
+        Vector3 end = W(.389 * cosf(b), .389 * sinf(b), .704);
+        fuselage(tip, end, .034, .016, j % 5 ? joint : glow);
+    }
+    Vector3 lens = W(0, 0, .63);
+    DrawSphereEx(lens, .343 + f * .065, 24, 32, (Color){255 * f, i % 2 ? 255 : 0, 0, 225});
 #undef W
 }

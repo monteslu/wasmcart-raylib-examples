@@ -5,6 +5,8 @@ in vec4 tint;
 uniform vec3 eye;
 uniform vec3 gunSide;
 uniform vec4 power;
+uniform vec4 beam;
+uniform vec3 irisA,irisB;
 uniform vec4 pulse;
 uniform vec4 legAnchors;
 out vec4 finalColor;
@@ -87,6 +89,24 @@ void main(){
  c=mix(vec3(.05,.38,1.24),vec3(1.47,.28,.028),tint.a<.7?1.:power.z)*(.13+.89*fire);
  c+=vec3(.72,.93,1.)*(rim+.52*spark+.23*fire*fire);
 
+    } else if(tint.a<.91){
+        vec3 origin=tint.g>.5?irisB:irisA;
+        vec3 normal=normalize(pos-origin);
+        vec3 f=normalize(eye-origin);
+        vec3 side=normalize(cross(vec3(0,1,0),f));
+        vec2 q=vec2(dot(normal,side),normal.y);
+        float rho=length(q), theta=atan(q.y,q.x);
+        float stopRadius=.46-.31*tint.r;
+        float groove=noise(vec2(theta*39.,rho*4.));
+        float fiber=.5+.5*sin(theta*95.+groove*6.);
+        vec3 hot=mix(vec3(1.9,.12,.013),vec3(1.45,.88,.37),tint.r);
+        c=vec3(.012,.021,.057)+hot*(.19+fiber*.40+.42*groove)
+             *smoothstep(stopRadius-.011,stopRadius+.011,rho)*(1.-smoothstep(.74,.92,rho));
+        c+=hot*(1.2*exp(-98.*abs(rho-stopRadius))+.9*exp(-122.*abs(rho-.81)));
+        c+=vec3(.4,.8,1.3)*pow(1.-clamp(dot(normal,v),0.,1.),2.);
+        vec3 d=reflect(-v,normal);
+        c+=vec3(1.7,1.9,2.)*pow(max(0.,dot(d,normalize(f+vec3(.28,.69,0.)))),47.);
+        c+=vec3(.37,.8,1.2)*smoothstep(.39,.84,d.y)*(.5+.5*sin(18.*d.x));
     } else if(tint.a<.98){
         c=1.44*tint.rgb;
     } else {
@@ -161,6 +181,18 @@ void main(){
             c+=.24*rim*vec3(.17,.72,.96);
         }
         c*=occlusion;
+    }
+    if(beam.w>0. && pos.z < -13. && pos.z > -28.) {
+        float rail=abs(abs(pos.x)-2.65);
+        float field=exp(-1.4*abs(pos.y)-rail*1.8);
+        c+=beam.w*vec3(.04,.68,1.3)*(field+.65*exp(-.38*distance(pos,vec3(0.,4.47,-21.))));
+    }
+    if(beam.z>0.){
+        float range=length(pos.xz-beam.xy);
+        float flash=exp(-.72*range)+.54*exp(-abs(range-2.16)*3.-abs(pos.y));
+        // Leave the pupil dark enough to read through the targeting light.
+        float housing = tint.a>.86 && tint.a<.91 ? .04 : .27+.73*exp(-abs(pos.y)*1.6);
+        c+=vec3(1.92,.067,.17)*beam.z*flash*housing;
     }
     float fog=1.-exp(-d*.026);
     vec3 haze=mix(vec3(.014,.109,.192),vec3(.18,.049,.043),smoothstep(-2.,4.,pos.x));

@@ -16,6 +16,7 @@ static void checkRun(int tier, FILE *trace) {
     reset();
     bool relay = false, boost = false, parry = false, rocket = false;
     int target = -1;
+    bool baited = false;
     for (int i = 0; i < 5400 && mode == PLAY; i++) {
         if (raid.active) {
             pad = taps = 0;
@@ -35,6 +36,33 @@ static void checkRun(int tier, FILE *trace) {
                 pad |= 1;
                 if (!raid.bomb)
                     taps |= 4;
+            }
+            if (raid.deck == 1) {
+                pad = taps = 0;
+                if (raid.p.z > -16) {
+                    if (fabsf(raid.heading) > .023f)
+                        pad = raid.heading > 0 ? 1024 : 2048;
+                    else
+                        pad = 256;
+                } else if (!raid.jam && fabsf(phaseError()) < .09f)
+                    taps = 8;
+            }
+            if (raid.ambush)
+                baited = true;
+            if (raid.deck == 2 && raid.guardBot[4].hp && raid.p.z < -28 && !raid.salvo && !baited) {
+                float a = atan2f(-4 - raid.p.x, raid.p.z + 36) - raid.heading;
+                pad = fabsf(a) > .03f ? (a < 0 ? 1024 : 2048) : 0;
+                if (fabsf(a) < .7f && Vector3Distance(raid.p, emplacements[4]) > 2.35f)
+                    pad |= 256;
+                taps = 0;
+            }
+            if (raid.salvo && trapped() == 4) {
+                pad = 0;
+                taps = 0;
+            }
+            if (raid.salvo && raid.salvo < 59 && Vector3Distance(raid.p, raid.strike) < 2.55f) {
+                pad = raid.strike.x > 1 ? 16 : 32;
+                taps = 0;
             }
             for (int j = 0; j < 32; j++)
                 if (!raid.cell && raid.plasma[j].life &&
@@ -95,6 +123,10 @@ static void checkRun(int tier, FILE *trace) {
         if (missile.life)
             rocket = true;
     }
+    if (!earned)
+        fprintf(stderr, "lost tier %d tick %d deck %d suit %d z %f x %f\n", tier, tick, raid.deck,
+                raid.suit, raid.p.z, raid.p.x);
+    assert(baited);
     assert(raid.active && raid.boom == 94 && raid.suit > 0);
     assert(relay && boost && rocket);
     if (tier == ARCADE)
@@ -102,7 +134,66 @@ static void checkRun(int tier, FILE *trace) {
     assert(mode == END && earned && wave == 4 && shield > 0);
 }
 
+// Isolate timing boundaries in addition to the full input-only victories.
+static void checkMachines(void) {
+    mode = PLAY;
+    difficulty = ARCADE;
+    reset();
+    board();
+    raid.deck = 1;
+    raid.p = P(0, 1.6, -17);
+    raid.guardBot[0].hp = raid.guardBot[1].hp = 0;
+    int initial = raid.guardBot[2].hp;
+    raid.heading = atan2f(4.1f, 3);
+    pad = 1;
+    taps = 4;
+    step();
+    assert(raid.guardBot[2].hp == initial && !raid.fire && !raid.bomb);
+    pad = 0;
+    taps = 8;
+    step();
+    assert(raid.jam && raid.guardBot[2].hp == initial);
+    raid.cycle = period() / 4;
+    step();
+    assert(raid.guardBot[2].hp == initial);
+    raid.jam = 0;
+    raid.p.x = 3.2f;
+    step();
+    assert(!onLine() && raid.guardBot[2].hp == initial);
+    raid.p.x = 0;
+    raid.cell = 95;
+    step();
+    assert(onLine() && !raid.guardBot[2].hp && !raid.cell && raid.feedback);
+    for (int block = 0; block <= 1; block++) {
+        board();
+        raid.deck = 2;
+        raid.p = P(0, 1.6, -32);
+        int suit = raid.suit;
+        taps = 0;
+        step();
+        assert(raid.salvo == warningTime());
+        raid.salvo = 1;
+        taps = block ? 2 : 0;
+        step();
+        assert(raid.suit == suit - 1 + block && raid.blastAge);
+    }
+    for (int fresh = 0; fresh <= 1; fresh++) {
+        board();
+        raid.deck = 3;
+        raid.p = P(0, 1.6, -34);
+        raid.guard = fresh ? 0 : 25;
+        taps = fresh ? 2 : 0;
+        // A spread touching the barrier can only counter once per volley.
+        for (int j = 0; j < 3; j++)
+            raid.plasma[j] = (Mote){raid.p, P(0, 0, 0), 8, ROSE};
+        step();
+        assert(raid.guardBot[6].hp == 31 - 6 * fresh && !!raid.reflected == fresh);
+    }
+    pad = taps = 0;
+}
+
 static void checkGame(void) {
+    checkMachines();
     FILE *trace = fopen(".work/starbreaker-input.txt", "w");
     assert(trace);
     for (int i = EASY; i <= REMIX; i++)

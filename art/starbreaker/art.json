@@ -19,10 +19,22 @@
     },
     {
       "path": "screenshot-4.png",
-      "label": "Boarding the flagship"
+      "label": "Clearing the airlock"
     },
     {
       "path": "screenshot-5.png",
+      "label": "Reverse the current"
+    },
+    {
+      "path": "screenshot-6.png",
+      "label": "Drawing the strike"
+    },
+    {
+      "path": "screenshot-7.png",
+      "label": "Friendly fire"
+    },
+    {
+      "path": "screenshot-8.png",
       "label": "The reactor"
     }
   ]

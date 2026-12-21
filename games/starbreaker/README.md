@@ -52,16 +52,25 @@ A cannon hit or missile impact earns 15 points. Each kill adds 340 points. Break
 | Automatic rifle | Hold South | Hold Space |
 | Barrier | East | X |
 | Breach grenade | West | Z |
+| Reverse current on the generator deck | North | V |
 
-| Sentry deck | Power core |
+**Airlock.** Face a sentry within 16 meters. The reticle turns gold as the rifle locks onto the red eye. A grenade deals seven damage to the target and three to its partner. Keep firing the rifle while the grenade recharges. When an eye flares white, strafe or tap Barrier. The barrier lasts just under a second, absorbs plasma for 90 points per shot and takes three seconds to recharge.
+
+**Generator room.** The blue arcs power the next two sentries. Walk between the blue rails and watch the white marker sweep across the meter. Tap North or V inside the teal zone to send the charge back down a cable. Each successful reversal destroys one sentry and restores your barrier charge. A miss briefly locks the switch. You can keep moving and shielding while you wait for another pass.
+
+| Airlock | Generator room |
 |---|---|
-| ![Firing across the deck](../../art/starbreaker/screenshot-4.png) | ![Breaking the reactor](../../art/starbreaker/screenshot-5.png) |
+| ![Breaking the airlock sentries](../../art/starbreaker/screenshot-4.png) | ![Reversing the current](../../art/starbreaker/screenshot-5.png) |
 
-Look for the sentries with red camera eyes. Approach to within 16 meters and turn until your sight turns gold. Your rifle tracks their height. Fire a grenade at one to deal seven damage to it and three to its partner. Keep firing the rifle while the grenade recharges.
+**Engine room.** The ceiling cannon marks your position, then fires after a delay. The white dot on the radar is you. The ring shows where the strike will land. Once it appears, strafe out of it or time your barrier. For a 600-point bonus, move close to a sentry before the cannon locks. When its dot turns gold, step away and let the cannon hit it.
 
-When an eye flares white, strafe across the shot or tap Barrier. For just under a second, the barrier absorbs plasma and awards 90 points per shot. It takes three seconds between activations.
+**Reactor.** The core fires three bolts in a fan. Activate your barrier just before contact to return a bolt for six damage and 250 bonus points. The cannon keeps firing while you fight the core. Watch the ring even when the reactor fills your view.
 
-Clear each pair of sentries to recover one suit segment and open the way forward. Walk through the middle of the bulkhead when its lights change from red to mint. The last pair protects a rotating reactor. Keep moving across the core’s line of fire while you break it. Each surviving suit segment earns another 330 points.
+| In the firing line | Returning fire | Reactor |
+|---|---|---|
+| ![A sentry inside the strike zone](../../art/starbreaker/screenshot-6.png) | ![The cannon takes out its own sentry](../../art/starbreaker/screenshot-7.png) | ![Incoming reactor volley](../../art/starbreaker/screenshot-8.png) |
+
+Clearing a pair of sentries restores one suit segment. When the bulkhead lights turn mint, walk through the middle of the door. Each suit segment left when the core breaks earns 330 points.
 
 An empty suit ends the run. Retry launches you back into the city.
 
@@ -69,6 +78,6 @@ Use Up or Down on the title screen to choose difficulty. Easy gives a wider firi
 
 ## Behind the scenes
 
-[Flight and combat](../starbreaker.c) share the tower coordinates used by [the city and cockpit renderer](spire.h). [orbit.fs](orbit.fs) maps the planet and stars to your view direction. [alloy.fs](alloy.fs) shades the illuminated windows, instrument panels, plasma shields and supernova clouds. The [boarding simulation](breach.h) and [first-person renderer](vault.h) share sentry positions and bulkhead locations. [deck.fs](deck.fs) lights the decks and animates the reactor.
+[Flight and combat](../starbreaker.c) share the tower coordinates used by [the city and cockpit renderer](spire.h). [orbit.fs](orbit.fs) maps the planet and stars to your view direction. [alloy.fs](alloy.fs) shades the illuminated windows, instrument panels, plasma shields and supernova clouds. The [boarding simulation](breach.h) and [first-person renderer](vault.h) share sentry positions and bulkhead locations. [induction.h](induction.h) draws the generator, the timed switch and the cannon radar. [deck.fs](deck.fs) shades the sentry lenses, lights the decks and animates the reactor.
 
 ![Later in the run](../../art/starbreaker/screenshot-2.png)

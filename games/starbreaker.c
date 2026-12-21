@@ -3,7 +3,7 @@
 #define RULE "Break the flagship armor. Board and destroy its core."
 static int aboard(void);
 #define TIP                                                                                        \
-    (aboard() ? "Strafe with the shoulders or A and D. Shoot the red eyes to open the next door."  \
+    (aboard() ? "Shoulders strafe. Reverse with North on deck two. Dodge the cannon on deck three."  \
               : "Fly with the shoulders. West fires a seeker. North switches view.")
 #define MOVE (aboard() ? "Walk" : "Turn")
 #define PRIMARY "Fire"

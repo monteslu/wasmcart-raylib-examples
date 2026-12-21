@@ -9,6 +9,8 @@ typedef struct {
     Vector3 p, forward, right, impact;
     float heading, walk;
     int opening[2];
+    int cycle, feedback, overload, jam, blastAge, salvo, reflected, ambush;
+    Vector3 strike, feedbackPoint;
     int suit, deck, clock, cool, guard, cell, bomb, fire, wound, boom, target, flash;
     Warden guardBot[7];
     Mote plasma[32];
@@ -63,6 +65,99 @@ static void dent(int i, int n) {
         ping(10);
     }
 }
+// The induction line runs down the second deck. The lock sweeps back
+// and forth, so a mistimed tap always leaves another window.
+static int period(void) { return difficulty == EASY ? 136 : difficulty == ARCADE ? 116 : 98; }
+static float phaseError(void) {
+    float u = (raid.cycle % period()) / (float)period();
+    return 1 - 4 * fabsf(u - .5f);
+}
+static float tolerance(void) {
+    return difficulty == EASY ? .54f : difficulty == ARCADE ? .39f : .31f;
+}
+static bool onLine(void) {
+    return raid.deck == 1 && raid.p.z < -14 && raid.p.z > -27 && fabsf(raid.p.x) <= 2.65f;
+}
+static void woundSuit(void) {
+    if (raid.wound)
+        return;
+    raid.wound = 43;
+    ping(0);
+    if (!--raid.suit)
+        finish("SUIT BREACHED", false);
+}
+static int warningTime(void) { return difficulty == EASY ? 104 : difficulty == ARCADE ? 80 : 64; }
+static const float strikeRadius = 2.16f;
+static int trapped(void) {
+    for (int i = 4; i < 6; i++)
+        if (raid.guardBot[i].hp &&
+            Vector3Distance(raid.strike, emplacements[i]) < strikeRadius + .83f)
+            return i;
+    return -1;
+}
+static void machines(void) {
+    Boarding *r = &raid;
+    if (r->feedback)
+        r->feedback--;
+    if (r->jam)
+        r->jam--;
+    if (r->reflected)
+        r->reflected--;
+    if (r->ambush)
+        r->ambush--;
+    if (r->deck == 1 && r->p.z < -13) {
+        if (onLine() && !r->jam && pressed(GAMEPAD_BUTTON_RIGHT_FACE_UP, KEY_V)) {
+            if (fabsf(phaseError()) <= tolerance()) {
+                int k = r->guardBot[2].hp ? 2 : 3;
+                r->feedbackPoint = r->p;
+                r->overload = k;
+                r->feedback = 32;
+                r->jam = 24;
+                r->flash = 12;
+                r->impact = emplacements[k];
+                r->cell = 0;
+                score += 350;
+                dent(k, 99);
+            } else {
+                r->jam = 22;
+                ping(0);
+            }
+        }
+        r->cycle++;
+    }
+    // The cannon fixes its aim at the start of each salvo. Retreating behind
+    // a bulkhead pauses new locks but never moves a marked impact point.
+    if (r->deck >= 2) {
+        if (r->blastAge)
+            r->blastAge--;
+        if (r->salvo) {
+            if (!--r->salvo) {
+                r->blastAge = 34;
+                float d = Vector3Distance(r->p, r->strike);
+                if (d < strikeRadius && !r->guard)
+                    woundSuit();
+                else {
+                    score += d < strikeRadius ? 175 : 100;
+                    ping(6);
+                }
+                if (mode == END)
+                    return;
+                int k = trapped();
+                if (k >= 0) {
+                    dent(k, 99);
+                    score += 600;
+                    r->ambush = 74;
+                }
+                r->cycle = difficulty == EASY ? 125 : 84;
+            }
+        } else if (r->p.z < -29 && !r->cycle) {
+            r->strike = r->p;
+            r->salvo = warningTime();
+            ping(3);
+        } else if (r->cycle && r->p.z < -29)
+            r->cycle--;
+    }
+}
 static void raidStep(void) {
     Boarding *r = &raid;
     r->clock++;
@@ -70,7 +165,7 @@ static void raidStep(void) {
         if (r->opening[i])
             r->opening[i]--;
     if (!r->guardBot[6].hp) {
-        r->fire = r->wound = r->guard = 0;
+        r->fire = r->wound = r->guard = r->salvo = r->blastAge = r->reflected = 0;
         if (++r->boom == 94) {
             score += r->suit * 330;
             finish("CORE DESTROYED", true);
@@ -115,6 +210,9 @@ static void raidStep(void) {
     next = add(r->p, P(0, 0, motion.z));
     if (passable(next))
         r->p = next;
+    machines();
+    if (mode == END)
+        return;
     r->target = -1;
     float nearest = 60;
     for (int i = 0; i < 7; i++) {
@@ -129,7 +227,7 @@ static void raidStep(void) {
         float d = Vector3Length(delta);
         if (!laneClear(r->p, w->p) || d > 15.9f)
             continue;
-        if (d < nearest && dot3(delta, r->forward) > 0 &&
+        if (r->deck != 1 && d < nearest && dot3(delta, r->forward) > 0 &&
             fabsf(dot3(delta, r->right)) < (i == 6 ? 1.8f : .82f) + d * .049f) {
             nearest = d;
             r->target = i;
@@ -137,12 +235,17 @@ static void raidStep(void) {
 
         if (--w->delay <= 0) {
             w->delay = (difficulty == EASY ? 135 : difficulty == ARCADE ? 107 : 83) - i * 5;
-            for (int j = 0; j < 32; j++)
-                if (!r->plasma[j].life) {
-                    r->plasma[j] =
-                        (Mote){w->p, mul(unit(delta), -(.133f + difficulty * .019f)), 116, ROSE};
-                    break;
-                }
+            int spread = i == 6 ? 1 : 0;
+            for (int k = -spread; k <= spread; k++)
+                for (int j = 0; j < 32; j++)
+                    if (!r->plasma[j].life) {
+                        r->plasma[j] =
+                            (Mote){w->p,
+                                   mul(Vector3RotateByAxisAngle(unit(delta), P(0, 1, 0), k * .155f),
+                                       -(.133f + difficulty * .019f)),
+                                   116, ROSE};
+                        break;
+                    }
             ping(2);
         }
     }
@@ -162,18 +265,24 @@ static void raidStep(void) {
             if (r->guard) {
                 score += 90;
                 ping(7);
-            } else if (!r->wound) {
-                r->wound = 43;
-                ping(0);
-                if (!--r->suit) {
-                    finish("SUIT BREACHED", false);
-                    return;
+                // The first fifth of a barrier can redirect one bolt.
+                if (r->guard > 40 && r->deck == 3 && !r->reflected && r->guardBot[6].hp &&
+                    laneClear(r->p, emplacements[6])) {
+                    r->reflected = 30;
+                    score += 250;
+                    dent(6, 6);
                 }
+            } else {
+                woundSuit();
+                if (mode == END)
+                    return;
             }
         }
     }
+    if (!r->guardBot[6].hp)
+        return;
     bool grenade = !r->bomb && pressed(GAMEPAD_BUTTON_RIGHT_FACE_LEFT, KEY_Z);
-    if (grenade || (!r->cool && down(A, KEY_SPACE))) {
+    if (r->deck != 1 && (grenade || (!r->cool && down(A, KEY_SPACE)))) {
         r->cool = grenade ? 17 : 7;
         r->fire = 5;
         r->impact = add(r->p, mul(r->forward, 28));
@@ -194,6 +303,8 @@ static void raidStep(void) {
         if (r->deck < 2)
             r->opening[r->deck] = 20;
         r->deck++;
+        if (r->deck < 3)
+            r->cycle = r->deck == 2 ? 65 : 0;
         r->suit = fminf(r->suit + 1, difficulty == EASY ? 10 : difficulty == ARCADE ? 7 : 5);
         ping(11);
     }

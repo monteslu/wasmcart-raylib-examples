@@ -4,8 +4,11 @@ static void deckBox(float x, float y, float z, float w, float h, float d, Color 
 }
 #include "coilgun.h"
 #include "conduits.h"
+#include "induction.h"
 static void gallery(float t) {
     gantries(t);
+    induction(t);
+    orbital(t);
     Color steel = C(59647a), bone = C(c3d1d6), black = C(16263a), ember = C(ff7531);
     deckBox(0, -.2, -22, 14, .4, 54, C(384453));
     deckBox(0, 6.4, -22, 14, .4, 54, black);
@@ -143,10 +146,23 @@ static void vault(void) {
     SetShaderValue(sh, GetShaderLocation(sh, "power"), &power, SHADER_UNIFORM_VEC4);
     int index = 2 * (r->deck < 3 ? r->deck : 2);
     Vector3 qa = emplacements[index], qb = emplacements[index + 1];
+    Vector3 lens[2];
+    for (int k = 0; k < 2; k++) {
+        Warden w = r->guardBot[index + k];
+        Vector3 dir = unit(sub(r->p, w.p));
+        float bob = .093f * sinf(t * 3 + index + k) - w.flash * .041f;
+        lens[k] = add(add(w.p, P(0, bob, 0)), mul(dir, .63f));
+    }
+    SetShaderValue(sh, GetShaderLocation(sh, "irisA"), &lens[0], SHADER_UNIFORM_VEC3);
+    SetShaderValue(sh, GetShaderLocation(sh, "irisB"), &lens[1], SHADER_UNIFORM_VEC3);
     Vector4 anchors = {qa.x, qa.z, qb.x, qb.z};
     Vector4 shock = {r->impact.x, r->impact.y, r->impact.z, fmaxf(r->fire / 6.f, r->flash / 10.f)};
     SetShaderValue(sh, GetShaderLocation(sh, "pulse"), &shock, SHADER_UNIFORM_VEC4);
     SetShaderValue(sh, GetShaderLocation(sh, "legAnchors"), &anchors, SHADER_UNIFORM_VEC4);
+    Vector4 beam = {r->strike.x, r->strike.z,
+                    r->salvo ? .56f + .25f * sinf(t * 26) : r->blastAge / 12.f,
+                    r->deck == 1 ? 1 : r->feedback / 32.f};
+    SetShaderValue(sh, GetShaderLocation(sh, "beam"), &beam, SHADER_UNIFORM_VEC4);
     EndMode2D();
     BeginMode3D(cam);
     BeginShaderMode(sh);
@@ -166,8 +182,8 @@ static void vault(void) {
         if (f < 1)
             DrawSphereEx(w.p, .96 * sinf(f * PI), 12, 16, (Color){255, 97, 22, 169});
         for (int j = 0; j < 47; j++) {
-            Vector3 d =
-                P(yardHash(8 * j) - .5, yardHash(41 * j) - .29 - f * .46, yardHash(7 * j) - .5);
+            Vector3 d = P(yardHash(8 * j + i * 173) - .5, yardHash(41 * j + i * 73) - .29 - f * .46,
+                          yardHash(7 * j + i * 51) - .5);
             Vector3 p = add(w.p, mul(d, f * 6));
             fuselage(p, add(p, mul(d, .59)), .048, .008, lit(j % 3 ? SUN : ROSE));
         }
@@ -226,13 +242,22 @@ static void vault(void) {
     pill(203, 12, 394, 37, Fade(INK, .86));
     text(r->boom        ? "CORE BREACHED"
          : r->deck == 3 ? "DESTROY THE CORE"
-                        : TextFormat("DECK %d   /   BREAK SENTRIES", r->deck + 1),
+         : r->deck == 2 ? "ENGINE ROOM   /   BREAK SENTRIES"
+         : r->deck == 1
+             ? (r->guardBot[2].hp ? "REVERSE THE CURRENT   0 / 2" : "REVERSE THE CURRENT   1 / 2")
+             : "AIRLOCK   /   BREAK SENTRIES",
          400, 22, 16, MILK);
     pill(12, 12, 166, 38, Fade(INK, .86));
     text("SUIT", 43, 22, 15, MILK);
     for (int i = 0; i < r->suit; i++)
         DrawRectangle(72 + i * 10, 24, 8, 13, SEA);
     pill(40, 393, 720, 41, Fade(INK, .88));
+    boardingPrompt();
+    if (r->deck == 1) {
+        cartHint(247, 414, 22, WC_NORTH, "", "Reverse / V");
+        cartHint(545, 414, 22, WC_EAST, "", r->cell ? "Charging" : "Barrier");
+        return;
+    }
     wcHint(171, 414, 22, WC_SOUTH, "", "Rifle");
     wcHint(387, 414, 22, WC_EAST, "", r->cell ? "Charging" : "Barrier");
     wcHint(614, 414, 22, WC_WEST, "", r->bomb ? "Loading" : "Grenade");

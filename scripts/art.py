@@ -48,7 +48,11 @@ def package_3d():
             'hydro': [('hydro', 407, 'Cockpit roll'), ('hydro', 840, 'The Narrows')],
             'wildwood': [('wildwood', 1720, 'Fern charges'), ('wildwood', 1850, 'Breaking the binding')],
             'ironworks': [('ironworks', 1330, 'Dynamo'), ('ironworks', 1855, 'Meltdown')],
-            'starbreaker': [('starbreaker', 1558, 'Boarding the flagship'), ('starbreaker', 1851, 'The reactor')],
+            'starbreaker': [('starbreaker', 1155, 'Clearing the airlock'),
+                            ('starbreaker', 1307, 'Reverse the current'),
+                            ('starbreaker', 1556, 'Drawing the strike'),
+                            ('starbreaker', 1667, 'Friendly fire'),
+                            ('starbreaker', 1864, 'The reactor')],
         }.get(name, []):
             filename = f'screenshot-{len(spec["screenshots"])+1}.png'
             copyfile(Path('out/gate') / stage / f'tick-{tick}.png', dest / filename)
