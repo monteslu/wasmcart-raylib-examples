@@ -57,6 +57,14 @@ Follow the orange star northwest of the clearing after rescuing Pip. Start on th
 
 The four branches zigzag north. Each of the first three pays 200 points once. Landing in the nest earns 1,500 and a firebird feather. It restores four hearts on the next fatal hit and protects you for 2½ seconds. If Wisp is free, switch to her at the summit and hold Jump to glide down. You can also drop safely to the trail.
 
+## The windflower crossing
+
+![Pip lands on a drifting flower above the forest](../../art/wildwood/screenshot-8.png)
+
+Keep Pip in front after landing in the nest. Follow the firebird east. Jump just as the next flower drifts toward you, then tap Leap again at the top of the arc. The shadow shows when you’re above the petals. Let go of the stick to ride a flower while you line up your next jump.
+
+Land on all six in order to free Ash without spending sunbuds. Each of the first five pays 350 points and the last pays 1,800, even if you already rescued Ash. Miss a jump and you can climb back up. The gold flowers remember your progress.
+
 ## Survive the thorns
 
 Look for blue marks on the cross trails. Leap through the hovering moon wisps for 500 points and up to two hearts each.

@@ -282,88 +282,146 @@ static void bikeCamera(Camera3D *cam) {
     cam->up = P(side.x * lean * .42f, 1, side.y * lean * .42f);
     cam->fovy = 68 + 9 * v + 5 * boostPower;
 }
-// The gauges sit on the upper triple clamp. Hands pivot with the grips while
-// the bar ends move in opposite directions as the front fork turns.
-static void handlebar(float x, float y, int s) {
-    Color leather = C(0c1021), amber = C(e98933), metal = C(736d87);
-    Vector2 centre = V(x, y), cuff = V(x + s * 48, y + 57), arm = V(x + s * 115, 500);
-    Vector2 clamp = V(400 + 109 * s, 403), end = V(x + 70 * s, y + 13);
-    gloveStroke(clamp, end, 21, leather);
-    line(Vector2Add(clamp, V(0, -2)), Vector2Add(end, V(0, -2)), 11, metal);
-    line(Vector2Add(clamp, V(0, -6)), Vector2Add(end, V(0, -6)), 1.4f, MILK);
-    gloveStroke(V(x - 57 * s, y - 4), end, 27, C(030713));
-    gloveStroke(V(x - 36 * s, y - 1), V(x + 64 * s, y + 11), 22, C(28263f));
-    gloveStroke(V(x - 65 * s, y - 9), V(x - 58 * s, y - 7), 42, leather);
-    gloveStroke(V(x - 65 * s, y - 18), V(x - 58 * s, y - 16), 11, s > 0 ? ROSE : SEA);
-    gloveStroke(V(x - 64 * s, y), V(x - 57 * s, y + 2), 8, metal);
-    gloveStroke(V(x - 88 * s, y - 17), V(x - 23 * s, y - 46), 9, metal);
-    gloveStroke(V(x - 23 * s, y - 46), V(x + 56 * s, y - 34), 6, C(9094ae));
-    gloveStroke(cuff, arm, 70, leather);
-    gloveStroke(cuff, arm, 59, C(242f4a));
-    gloveStroke(Vector2Add(cuff, V(14 * s, 0)), Vector2Add(arm, V(14 * s, 0)), 13, amber);
-    gloveStroke(centre, cuff, 64, leather);
-    gloveStroke(centre, cuff, 53, C(424e69));
-    for (int i = 0; i < 4; i++) {
-        Vector2 m = Vector2Lerp(centre, cuff, .62f + i * .116f);
-        gloveStroke(Vector2Add(m, V(-s * 22, 17)), Vector2Add(m, V(s * 22, -18)), 9,
-                    i == 1 ? amber : C(0f1426));
-    }
-    DrawCircleGradient(centre, 42, C(57586e), leather);
-    gloveStroke(V(x - 31 * s, y - 32), V(x + 29 * s, y - 32), 20, leather);
-    for (int i = 0; i < 4; i++) {
-        float u = x + s * (i * 19 - 31);
-        float bend = (i - 1.2f) * (i - 1.2f);
-        Vector2 tip = V(u - 3 * s, y - 39 + 3 * bend), knuckle = V(u, y - 17 + 1.4f * bend),
-                base = V(u + 11 * s, y + 12);
-        gloveStroke(tip, base, 21, C(040610));
-        gloveStroke(tip, knuckle, 16, C(3b465e));
-        gloveStroke(knuckle, base, 16, C(182138));
-        gloveStroke(Vector2Add(tip, V(0, 3)), Vector2Add(knuckle, V(0, -7)), 11, C(b8cadd));
-        gloveStroke(Vector2Add(knuckle, V(1, 1)), Vector2Add(knuckle, V(4 * s, 9)), 12, C(556076));
-        line(Vector2Add(tip, V(-2 * s, 1)), Vector2Add(knuckle, V(-1 * s, -9)), 1.5f, MILK);
-        line(Vector2Add(knuckle, V(-6, -3)), Vector2Add(knuckle, V(6, -3)), 2, amber);
-    }
-    gloveStroke(V(x - 12 * s, y + 16), V(x - 42 * s, y + 8), 22, leather);
-    gloveStroke(V(x - 12 * s, y + 16), V(x - 42 * s, y + 8), 15, metal);
-    gloveStroke(V(x + 4 * s, y + 12), V(x + 32 * s, y + 4), 7, C(9398b5));
-    gloveStroke(V(x + 4 * s, y + 23), V(x + 32 * s, y + 15), 6, amber);
+// The same camera basis used for the EMP muzzle drives the yoke, hoses
+// and rider. Keep the two gauge faces in screen space for legibility.
+static void shellMesh(Vector3 center, Vector3 right, Vector3 up, Vector3 ahead, float w, float h,
+                      float d, float r, Color color);
+static Vector3 visorEye, visorRight, visorUp, visorAhead;
+static float visorScale;
+static Vector3 yoke(float x, float y, float z) {
+    Vector3 offset = Vector3Add(Vector3Scale(visorRight, (x - 400) * visorScale),
+                                Vector3Scale(visorUp, (225 - y) * visorScale));
+    return Vector3Add(visorEye, Vector3Scale(Vector3Add(visorAhead, offset), z));
 }
-static void bikeHands(void) {
+static void yokeHousing(float x, float y, float z, float w, float h, float d, float r, Color c) {
+    float k = z * visorScale;
+    shellMesh(yoke(x, y, z), visorRight, visorUp, visorAhead, k * w, k * h, k * d, k * r, c);
+}
+// Crimped braided hoses under the brake levers.
+static void brakeHose(Vector3 a, Vector3 b, Vector3 end, Color hose, Color crimp) {
+    Vector3 p = a;
+    for (int i = 1; i <= 14; i++) {
+        float t = i / 14.f;
+        Vector3 q = Vector3Lerp(Vector3Lerp(a, b, t), Vector3Lerp(b, end, t), t);
+        float r = i == 1 || i == 14 ? .008f : .004f;
+        smoothTube(p, q, r, r, 8, r > .005 ? crimp : hose);
+        p = q;
+    }
+}
+static void handlebar(float x, float y, int s) {
+    Color leather = finishCoat(C(191f30), 249), carbon = finishCoat(C(11172a), 251);
+    Color alloy = finishCoat(C(b0bdce), 252), brass = finishCoat(C(d6802d), 254);
+    Color shell = finishCoat(C(64758b), 254), fabric = finishCoat(C(354465), 249);
+    Vector3 clamp = yoke(x - 112 * s, y + 35, .68), perch = yoke(x - 66 * s, y - 6, .635);
+    Vector3 end = yoke(x + 67 * s, y + 9, .57);
+    smoothTube(clamp, perch, .02, .019, 16, alloy);
+    smoothTube(perch, end, .026, .023, 20, carbon);
+    smoothTube(end, yoke(x + 73 * s, y + 9, .561), .023, .019, 18, brass);
+    for (int j = 0; j < 3; j++) {
+        float t = .86f + j * .044f;
+        smoothTube(Vector3Lerp(perch, end, t), Vector3Lerp(perch, end, t + .023), .025, .025, 16,
+                   leather);
+    }
+    brakeHose(yoke(x - 81 * s, y - 8, .64), yoke(x - 134 * s, y - 50, .79),
+              yoke(x - 184 * s, y + 19, .71), carbon, alloy);
+    brakeHose(yoke(x - 60 * s, y + 14, .64), yoke(x - 98 * s, y + 68, .57),
+              yoke(x - 175 * s, y + 54, .60), leather, brass);
+    Vector3 elbow = yoke(x - 24 * s, y - 56, .701), tip = yoke(x + 67 * s, y - 36, .64);
+    smoothTube(perch, elbow, .014, .008, 14, shell);
+    smoothTube(elbow, tip, .008, .006, 14, alloy);
+    smoothOrb(tip, .011, 7, 12, alloy);
+    yokeHousing(x - 67 * s, y, .594, 17, 22, 8, 8, carbon);
+    yokeHousing(x - 66 * s, y - 8, .567, 11, 6, 4, 3, lit(s > 0 ? ROSE : SEA));
+    for (int i = 0; i < 2; i++)
+        yokeHousing(x - 67 * s, y + 6 + 8 * i, .57, 8, 2, 3, 2, i ? brass : shell);
+    // Leather sleeve, cinch, thumb saddle and armoured metacarpals.
+    Vector3 palm = yoke(x + 2 * s, y + 1, .524), wrist = yoke(x + 55 * s, y + 56, .459),
+            arm = yoke(x + 145 * s, y + 163, .348);
+    smoothTube(wrist, arm, .052, .082, 22, leather);
+    smoothTube(palm, wrist, .055, .051, 22, fabric);
+    smoothOrb(palm, .054, 12, 18, leather);
+    for (int i = 0; i < 4; i++) {
+        float t = .63 + i * .105;
+        smoothTube(Vector3Lerp(palm, wrist, t), Vector3Lerp(palm, wrist, t + .077), .055, .054, 16,
+                   i == 2 ? brass : carbon);
+    }
+    smoothTube(yoke(x - 4 * s, y + 26, .49), yoke(x - 41 * s, y + 8, .545), .022, .015, 12,
+               leather);
+    smoothOrb(yoke(x - 41 * s, y + 8, .545), .015, 7, 11, carbon);
+    for (int i = 0; i < 4; i++) {
+        float u = x + s * (i * 19 - 30), bend = (i - 1.25f) * (i - 1.25f);
+        Vector3 pad = yoke(u - 5 * s, y - 27 + 3 * bend, .615);
+        Vector3 joint = yoke(u - 3 * s, y - 43 + 3 * bend, .553);
+        Vector3 knuckle = yoke(u, y - 16 + 1.7 * bend, .502);
+        Vector3 base = yoke(u + 15 * s, y + 11, .49);
+        smoothTube(pad, joint, .013, .016, 12, leather);
+        smoothOrb(joint, .016, 6, 10, fabric);
+        smoothTube(joint, knuckle, .016, .015, 14, leather);
+        smoothTube(knuckle, base, .016, .014, 14, fabric);
+        smoothOrb(knuckle, .0165, 7, 12, shell);
+        smoothTube(Vector3Lerp(joint, knuckle, .18), Vector3Lerp(joint, knuckle, .6), .017, .016,
+                   14, shell);
+        smoothTube(Vector3Lerp(joint, knuckle, .65), Vector3Lerp(joint, knuckle, .73), .016, .016,
+                   12, brass);
+    }
+    for (int j = 0; j < 3; j++) {
+        Vector3 a = yoke(x - (8 - 5 * j) * s, y + 7 + 9 * j, .467),
+                b = yoke(x + (32 + 4 * j) * s, y - 1 + 10 * j, .467);
+        smoothTube(a, b, .006, .004, 10, j == 1 ? brass : carbon);
+    }
+}
+static Vector2 dashPivot(void) {
     float speed = Clamp(fabsf(motor) / 49, 0, 1);
-    float x = 400 - steer * 15, y = 376 + speed * (5 + 1.34f * sinf(elapsed * 47));
-    Color amber = C(d47829);
-    // Tinted flyscreen, fuel tank and anodized fork caps.
-    DrawEllipse(x, y + 68, 190, 146, Fade(C(070c20), .36f));
-    DrawEllipse(x, y + 55, 154, 114, C(1b2332));
-    DrawEllipse(x, y + 59, 152, 114, C(070b12));
-    DrawEllipse(x, 508, 193, 93, C(6e3119));
-    DrawEllipse(x, 511, 176, 93, amber);
-    DrawEllipse(x, 517, 135, 96, C(050917));
-    DrawEllipse(x, 449, 39, 16, C(575f73));
-    DrawEllipse(x, 449, 30, 11, INK);
+    return V(400 - steer * 15, 376 + speed * (5 + 1.34f * sinf(elapsed * 47)));
+}
+static void bikeCockpit(Camera3D cam) {
+    visorEye = cam.position;
+    visorAhead = Vector3Normalize(Vector3Subtract(cam.target, cam.position));
+    visorRight = Vector3Normalize(Vector3CrossProduct(visorAhead, cam.up));
+    visorUp = Vector3CrossProduct(visorRight, visorAhead);
+    visorScale = tanf(.5f * DEG2RAD * cam.fovy) / 225;
+    Vector2 pivot = dashPivot();
+    float x = pivot.x, y = pivot.y;
+    Color carbon = finishCoat(C(151934), 251), chrome = finishCoat(C(a1bace), 252);
+    Color iron = finishCoat(C(465573), 254), copper = finishCoat(C(e86718), 254);
+    yokeHousing(x, y + 23, .777, 146, 64, 19, 41, carbon);
+    yokeHousing(x, y + 14, .724, 106, 72, 14, 33, iron);
+    yokeHousing(x, y + 14, .687, 99, 68, 11, 29, carbon);
+    yokeHousing(x + 49, y - 4, .637, 43, 48, 6, 11, iron);
+    smoothTube(yoke(x - 32, y - 11, .696), yoke(x - 32, y - 11, .608), .118, .108, 48, chrome);
+    smoothTube(yoke(x - 32, y - 11, .608), yoke(x - 32, y - 11, .601), .106, .105, 48, carbon);
+    yokeHousing(x, y + 131, .562, 165, 81, 12, 57, copper);
+    yokeHousing(x, y + 134, .536, 121, 79, 10, 49, carbon);
     for (int s = -1; s <= 1; s += 2) {
-        Vector2 cap = V(x + 116 * s, y + 21);
-        DrawCircleGradient(cap, 32, C(a38d8c), C(35303d));
-        DrawRing(cap, 24, 26, 0, 360, 40, C(c9c6e4));
-        DrawCircleV(cap, 19, INK);
-        DrawPoly(cap, 6, 15, .2f, C(6c6779));
-        DrawPoly(cap, 6, 8, .2f, INK);
+        handlebar(x + s * 238, y - 17 + s * steer * 19, s);
+        float u = x + s * 118, v = y + 21;
+        smoothTube(yoke(u, v, .746), yoke(u, v, .598), .078, .059, 32, iron);
+        smoothTube(yoke(u, v, .598), yoke(u, v, .586), .059, .056, 32, chrome);
+        smoothTube(yoke(u, v, .586), yoke(u, v, .578), .046, .044, 24, carbon);
+        smoothTube(yoke(u, v, .578), yoke(u, v, .561), .031, .029, 6, copper);
+        smoothTube(yoke(u, v, .561), yoke(u, v, .559), .016, .016, 6, carbon);
         for (int i = 0; i < 6; i++) {
-            Vector2 u = polarDash(cap.x, cap.y, i * PI / 3, 22);
-            DrawCircleV(u, 1.8f, C(f6d9bb));
+            Vector2 p = polarDash(u, v, i * PI / 3, 22);
+            smoothOrb(yoke(p.x, p.y, .571), .0036, 5, 8, chrome);
         }
     }
-    // Twin cooling fins around the pulse tube catch the discharge flash.
-    float u = pulseGrip().x, v = pulseGrip().y;
-    Vector2 muzzle = V(u, v), grip = V(u + 52, v + 93);
-    gloveStroke(muzzle, grip, 39, C(070b15));
-    gloveStroke(muzzle, grip, 28, C(364258));
-    gloveStroke(Vector2Add(muzzle, V(-7, 0)), Vector2Add(grip, V(-7, 0)), 6, C(8794ad));
-    for (int j = 0; j < 6; j++) {
-        Vector2 m = Vector2Lerp(muzzle, grip, j * .124f);
-        gloveStroke(Vector2Add(m, V(-19, 10)), Vector2Add(m, V(19, -10)), 8,
-                    j == 0 || j == 4 ? SEA : INK);
+    Vector2 m = pulseGrip();
+    Vector3 muzzle = bikeMuzzle(), base = yoke(m.x + 50, m.y + 87, .582);
+    smoothTube(base, muzzle, .044, .052, 24, iron);
+    for (int j = 0; j < 7; j++) {
+        float t = j * .14;
+        smoothTube(Vector3Lerp(base, muzzle, t), Vector3Lerp(base, muzzle, t + .06), .057, .057, 22,
+                   j == 1 || j == 6 ? lit(SEA) : carbon);
     }
+    smoothTube(yoke(m.x + 36, m.y + 93, .574), yoke(m.x - 13, m.y + 4, .997), .007, .006, 12,
+               chrome);
+}
+static void bikeHands(void) {
+    Vector2 pivot = dashPivot();
+    float x = pivot.x, y = pivot.y;
+    Color amber = C(d47829);
+    Vector2 muzzle = pulseGrip();
+    float u = muzzle.x, v = muzzle.y;
     if (bikeFire > 8) {
         DrawCircleGradient(muzzle, 90, SEA, BLANK);
         for (int i = 0; i < 9; i++) {
@@ -371,8 +429,7 @@ static void bikeHands(void) {
             line(muzzle, ray, 1.85f, Fade(MILK, .92f));
         }
     }
-    for (int s = -1; s <= 1; s += 2)
-        handlebar(x + s * 238, y - 17 + s * steer * 19, s);
+
     dial(x - 32, y - 11, Clamp(revTarget / 166, 0, 1), 2, SEA);
     pill(x + 15, y - 47, 73, 85, C(253e4d));
     pill(x + 18, y - 44, 67, 79, C(05121f));

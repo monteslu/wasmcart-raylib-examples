@@ -950,6 +950,7 @@ static void drawCity(bool mirror) {
     }
     if (mode != TITLE)
         drawAircraft();
+    if (!mirror && ridingBike() && cockpitMode()) bikeCockpit(cam);
     EndShaderMode();
     EndMode3D();
     if (mirror)

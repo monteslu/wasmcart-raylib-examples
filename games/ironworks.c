@@ -353,7 +353,12 @@ static Color emissive(Color c) {
     c.a = 230;
     return c;
 }
-static void bar(Vector3 a, Vector3 b, float r, Color c) { DrawCylinderEx(a, b, r, r, 8, c); }
+static void bar(Vector3 a, Vector3 b, float r, Color c) {
+    if (a.z > 7 || r > .2)
+        smoothTube(a, b, r, r, r > .19 ? 32 : 12, c);
+    else
+        DrawCylinderEx(a, b, r, r, 8, c);
+}
 // Insulated steam pipes with paired flange plates, split at the elbow.
 static void conduit(Vector3 a, Vector3 b, float r, Color c) {
     bar(a, b, r, c);
@@ -383,10 +388,10 @@ static void factory(float t) {
     }
     // The converter bowl, a distant blast house and a cable-stayed crane.
     Vector3 tank = P(-6, 5, -11);
-    DrawCylinderEx(add(tank, P(0, -4, 0)), tank, 1.4f, 3.1f, 17, C(835647));
+    smoothTube(add(tank, P(0, -4, 0)), tank, 1.4f, 3.1f, 17, C(835647));
     bar(tank, add(tank, P(0, 2, 0)), 3.1f, C(3e3636));
     bar(add(tank, P(0, 1.7f, 0)), add(tank, P(0, 1.85f, 0)), 3.18f, emissive(SUN));
-    DrawCylinderEx(add(tank, P(0, 2, 0)), add(tank, P(0, 4, 0)), 3.12f, .86f, 17, C(402832));
+    smoothTube(add(tank, P(0, 2, 0)), add(tank, P(0, 4, 0)), 3.12f, .86f, 17, C(402832));
     conduit(P(-6, 9, -11), P(-6, 15, -11), .67f, C(6d5141));
     conduit(P(-6, 12, -11), P(9, 12, -11), .54f, C(425166));
     for (int i = 0; i < 7; i++) {
@@ -541,7 +546,7 @@ static void turbine(void) {
         bar(elbow, add(elbow, P(0, 0, .57f)), .27f, emissive(C(ff5f31)));
         bar(slabs[i].p, add(slabs[i].p, P(0, 0, .42f)), .93f, C(bd6938));
     }
-    DrawSphereEx(core, 1.34f, 21, 28, C(312538));
+    smoothOrb(core, 1.34f, 21, 28, C(312538));
     Color col = emissive(reactors > 1 ? ROSE : SEA);
     for (int i = 0; i < 18; i++) {
         float a = i * PI / 9 + tick * .026f;
@@ -556,7 +561,7 @@ static void turbine(void) {
     bar(core, add(core, P(0, 0, 1.31f)), 1.11f, C(86634a));
     bar(core, add(core, P(0, 0, 1.34f)), 1.03f, col);
     bar(core, add(core, P(0, 0, 1.36f)), .87f, C(1b222f));
-    DrawSphereEx(add(core, P(0, 0, 1.34f)), .56f + .06f * sinf(.19f * tick), 17, 20, col);
+    smoothOrb(add(core, P(0, 0, 1.34f)), .56f + .06f * sinf(.19f * tick), 17, 20, col);
 }
 static void cannon(void) {
     Vector3 base = P(aim.x * .35f, 2.4f, 12);
@@ -585,6 +590,36 @@ static void cannon(void) {
         DrawCube(add(a, P(0, .338f, 0)), .28f, .041f, .39f, steel);
         bar(add(a, P(0, .19f, .28f)), add(a, P(0, .19f, .33f)), .076f, glow);
     }
+    // A helical winding around the breech. The second contact rides the
+    // recoil slide while the two hydraulic return lines flex at the elbow.
+    Vector3 radialUp = Vector3CrossProduct(side, forward);
+    Vector3 prior = {0};
+    for (int j = 0; j <= 128; j++) {
+        float u = j / 128.f, a = u * PI * 8.6;
+        Vector3 normal = add(mul(side, cosf(a)), mul(radialUp, sinf(a)));
+        Vector3 v = add(add(base, mul(forward, .183f + .8f * u)), mul(normal, .509f));
+        if (j)
+            smoothTube(prior, v, .038, .038, 8, C(b76739));
+        prior = v;
+    }
+    for (int j = -1; j <= 1; j += 2) {
+        Vector3 rail = add(base, mul(side, j * .66f));
+        Vector3 socket = add(rail, mul(radialUp, .195f));
+        for (int i = 0; i <= 19; i++) {
+            float u = i / 19.f;
+            Vector3 tip = add(socket, mul(forward, .23 + 1.81 * u));
+            tip = add(tip, mul(side, j * (.057 + .11 * sinf(u * PI))));
+            tip=add(tip,mul(radialUp,(.083+.004*recall)*sinf(u*PI)-.08*u));
+            if(i) smoothTube(prior,tip,.042,.042,9,C(241f2b));
+            if(i==1 || i==18) smoothTube(tip,add(tip,mul(forward,.09)),.067,.058,12,trim);
+            prior=tip;
+        }
+        for(int n=0;n<3;n++){
+            Vector3 pin=add(rail,P(j*.094f,.164-.153*n,.294));
+            smoothTube(pin,add(pin,P(0,0,.046)),.047,.041,12,trim);
+            smoothTube(add(pin,P(0,0,.047)),add(pin,P(0,0,.05)),.021,.021,6,C(11121c));
+        }
+    }
     Vector3 dial = add(base, P(0, .37f, .25f));
     bar(base, dial, .32f, C(121c2f));
     bar(dial, add(dial, P(0, 0, .036f)), .28f, trim);
@@ -612,7 +647,7 @@ static void cannon(void) {
         }
     }
     if (flight) {
-        DrawSphereEx(shell, .32f, 9, 15, glow);
+        smoothOrb(shell, .32f, 9, 15, glow);
         DrawCylinderEx(shell, sub(shell, mul(dir, 3)), .24f, .016f, 10, emissive(MILK));
     }
 }

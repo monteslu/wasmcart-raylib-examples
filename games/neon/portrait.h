@@ -53,30 +53,17 @@ static void contactHead(StreetFrame f, const Citizen *p, float y, float z, Color
                              {-.026, .118, .124, 0},    {.009, .117, .12, 0},
                              {.057, .119, .128, -.003}, {.101, .103, .111, -.006},
                              {.132, .064, .074, -.006}, {.148, 0, 0, -.006}};
-    Vector3 row[21];
-    for (int i = 0; i < 10; i++) {
-        Vector3 prev = {0}, old = {0};
-        for (int k = 0; k <= 20; k++) {
-            float a = k * PI / 10;
-            Vector3 v = joint(f, face[i][1] * sinf(a), y + face[i][0],
-                              z + face[i][3] + face[i][2] * cosf(a));
-            Color shade = textile(i >= 8 || (i >= 5 && cosf(a) < -.1f) ? hair : skin);
-            if (i && k) {
-                DrawTriangle3D(old, prev, v, shade);
-                DrawTriangle3D(old, v, row[k], shade);
-                DrawTriangle3D(old, v, prev, shade);
-                DrawTriangle3D(old, row[k], v, shade);
-            }
-            if (i)
-                old = row[k];
-            row[k] = prev = v;
-        }
-    }
+    Cut jaw[10];
+    for (int i = 0; i < 10; i++)
+        jaw[i] = (Cut){y + face[i][0], fmaxf(.002f, face[i][1]), fmaxf(.002f, face[i][2]),
+                       z + face[i][3], 0};
+    sew(f, jaw, 9, skin, 28);
+    sew(f, jaw + 8, 2, hair, 28);
     Color brass = C(ffca67);
     bool shades = p->role == 1 || p->role >= 5;
     float blink = Clamp((fabsf(sinf(.54f * p->phase + p->role)) - .992f) * 125, 0, 1);
     for (int j = -1; j <= 1; j += 2) {
-        DrawSphereEx(joint(f, j * .113f, y - .023, z), .017f, 7, 9, textile(skin));
+        smoothOrb(joint(f, j * .113f, y - .023, z), .017f, 7, 9, textile(skin));
         limb(joint(f, .024 * j, y + .038, z + .118), joint(f, .079 * j, y + .042, z + .096), .006,
              .002, hair);
         if (shades) {
@@ -106,8 +93,8 @@ static void contactHead(StreetFrame f, const Citizen *p, float y, float z, Color
             fabricPanel(inner, top, outer, low, C(d5bab2));
             if (blink < .72) {
                 Vector3 iris = joint(f, j * .047, y, z + .121);
-                DrawSphereEx(iris, .0072, 5, 8, textile(C(231822)));
-                DrawSphereEx(joint(f, j * .045, y + .003, z + .13), .0024, 4, 5, WHITE);
+                smoothOrb(iris, .0072, 5, 8, textile(C(231822)));
+                smoothOrb(joint(f, j * .045, y + .003, z + .13), .0024, 4, 5, WHITE);
             }
             limb(inner, top, .001, .0027, hair);
             limb(top, outer, .003, .002, hair);
@@ -132,13 +119,13 @@ static void contactHead(StreetFrame f, const Citizen *p, float y, float z, Color
         limb(corner, joint(f, 0, y - .072, z + .125), .002, .006, lip);
         limb(corner, joint(f, 0, y - .08 - talk, z + .122), .002, .005, lip);
     }
-    DrawSphereEx(joint(f, 0, y + .074, z - .041), .134f * f.scale, 9, 15, textile(hair));
+    smoothOrb(joint(f, 0, y + .074, z - .041), .134f * f.scale, 9, 15, textile(hair));
     if (p->role == 2) {
         limb(joint(f, 0, y + .054, z), joint(f, 0, y + .19, z), .106, .077, coat);
         limb(joint(f, 0, y + .069, z + .052), joint(f, 0, y + .08, z + .052), .108, .109, coat);
     } else {
         if (p->role == 3)
-            DrawSphereEx(joint(f, 0, y + .158, z - .126), .067, 9, 14, textile(hair));
+            smoothOrb(joint(f, 0, y + .158, z - .126), .067, 9, 14, textile(hair));
         locks(f, p, hair);
     }
 }

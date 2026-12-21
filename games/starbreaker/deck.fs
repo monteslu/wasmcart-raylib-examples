@@ -1,5 +1,12 @@
 #version 300 es
 precision highp float;
+in vec3 curved;
+vec3 surfaceNormal(vec3 p) {
+    vec3 face = normalize(cross(dFdx(p), dFdy(p)));
+    if(dot(curved,curved)<.01) return face;
+    vec3 unit = normalize(curved);
+    return dot(unit,face)<0. ? -unit : unit;
+}
 in vec3 pos;
 in vec4 tint;
 uniform vec3 eye;
@@ -65,7 +72,7 @@ vec3 bounce(vec3 r,vec3 cold,vec3 hot,float grain) {
     return grain*c;
 }
 void main(){
-    vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
+    vec3 n=surfaceNormal(pos);
     vec3 v=normalize(eye-pos);
     float d=length(pos-eye), t=power.x;
     vec3 copper=vec3(1.9,.29,.058), blue=vec3(.044,.73,1.52);

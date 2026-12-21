@@ -257,12 +257,92 @@ static Vector3 glassPoint(float x, float y, float depth) {
     return P((x - 400) * depth / 400, (225 - y) * depth / 400, -depth);
 }
 static void rib(float x, float y, float a, float b, float depth, float width, Color c) {
-    fuselage(glassPoint(x, y, depth), glassPoint(a, b, depth), width * depth / 400,
-             width * depth / 400, c);
+    smoothTube(glassPoint(x, y, depth), glassPoint(a, b, depth), width * depth / 400,
+               width * depth / 400, width > 7 ? 18 : 9, c);
+}
+// Machine a rounded rim along a screen-aligned contour. The two ends
+// have different radii so the lip catches highlights around each corner.
+static void panelProfile(float x, float y, float hx, float hy, float depth, float radius,
+                         float height, float lip, bool face, Color c) {
+    const bool dial = hx == 0 && hy == 0;
+    int steps = dial ? (radius >= 26 ? 16 : 7) : radius >= 7 ? 5 : 2;
+    int slices = dial ? 4 * steps : 4 * (steps + 1);
+    Vector3 lastOuter = {0}, lastInner = {0}, prevNormal = {0};
+    float pitch = lip * depth / (400 * height);
+    Vector3 flat = P(0, 0, 1);
+    rlBegin(RL_TRIANGLES);
+    rlColor4ub(c.r, c.g, c.b, c.a);
+    for (int i = 0; i <= slices; i++) {
+        int quadrant = (i / (steps + 1)) % 4;
+        float angle =
+            dial ? 2 * PI * i / slices : (quadrant + (i % (steps + 1)) / (float)steps) * PI * .5f;
+        float u = cosf(angle), v = sinf(angle);
+        float cx = x + (quadrant == 0 || quadrant == 3 ? hx : -hx),
+              cy = y + (quadrant < 2 ? -hy : hy);
+        Vector3 outer = glassPoint(cx + radius * u, cy - radius * v, depth + height);
+        Vector3 inner = glassPoint(cx + (radius - lip) * u, cy - (radius - lip) * v, depth);
+        Vector3 normal = unit(P(u, v, pitch + ((cx - 400) * u + (225 - cy) * v + radius) / 400));
+        if (i) {
+            smoothVertex(lastOuter, prevNormal);
+            smoothVertex(outer, normal);
+            smoothVertex(lastInner, prevNormal);
+            smoothVertex(lastInner, prevNormal);
+            smoothVertex(outer, normal);
+            smoothVertex(inner, normal);
+            if (face) {
+                smoothVertex(lastInner, flat);
+                smoothVertex(inner, flat);
+                smoothVertex(glassPoint(x, y, depth), flat);
+            }
+        }
+        lastOuter = outer;
+        lastInner = inner;
+        prevNormal = normal;
+    }
+    rlTexCoord2f(0, 0);
+    rlEnd();
 }
 static void casing(float x, float y, float width, float height, float depth, Color c) {
-    float d = depth + .016f;
-    DrawCube(glassPoint(x, y, d), width * d / 400, height * d / 400, .032f, c);
+    float r = fminf(12, .36f * fminf(width, height));
+    panelProfile(x, y, width * .5f - r, height * .5f - r, depth, r, .013f, fminf(3, r * .24f), true,
+                 c);
+}
+static void canopySpline(float start, float end, int sign, float side, float depth, float width,
+                         Color c) {
+    // Rounded, bowed canopy supports. Normals follow the bend instead of
+    // terminating in flat cylinders at each segment.
+    Vector3 last[15] = {0}, previous[15] = {0};
+    rlBegin(RL_TRIANGLES);
+    rlColor4ub(c.r, c.g, c.b, c.a);
+    for (int h = 0; h <= 20; h++) {
+        float u = h / 20.f;
+        float x = Lerp(start, end, u) + sign * (side + 28 * u * (1 - u) * 4);
+        Vector3 axis = unit(P(end - start + sign * 112 * (1 - 2 * u), -413, 0));
+        Vector3 across = P(-axis.y, axis.x, 0);
+        Vector3 p = glassPoint(x, -48 + 413 * u, depth);
+        Vector3 a = {0}, n = {0}, b = {0}, m = {0};
+        for (int j = 0; j <= 14; j++) {
+            float q = j * PI / 7;
+            Vector3 radial = add(mul(across, cosf(q)), P(0, 0, sinf(q)));
+            Vector3 next = add(p, mul(radial, width * depth / 400));
+            if (j && h) {
+                smoothVertex(a, n);
+                smoothVertex(last[j], previous[j]);
+                smoothVertex(b, m);
+                smoothVertex(b, m);
+                smoothVertex(last[j], previous[j]);
+                smoothVertex(next, radial);
+            }
+            a = last[j];
+            n = previous[j];
+            b = next;
+            m = radial;
+            last[j] = next;
+            previous[j] = radial;
+        }
+    }
+    rlTexCoord2f(0, 0);
+    rlEnd();
 }
 // Flight gauntlets, cuff seals, knuckle plates and illuminated grip triggers.
 static void flightGrip(int side, float t) {
@@ -279,13 +359,13 @@ static void flightGrip(int side, float t) {
     for (int i = 0; i < 3; i++)
         rib(x - 7, y - 25 + 4 * i, x + 6, y - 25 + 4 * i, .317, 1, lit(i ? C(138da6) : C(ffcd8f)));
     Vector3 wrist = glassPoint(u + side * 3, 441, .271), knuckle = glassPoint(x, y + 8, .295);
-    fuselage(glassPoint(u + side * 41, 490, .241), wrist, .024, .019, seal);
-    fuselage(wrist, knuckle, .017, .016, glove);
+    smoothTube(glassPoint(u + side * 41, 490, .241), wrist, .024, .019, 22, seal);
+    smoothTube(wrist, knuckle, .017, .016, 18, glove);
     for (int j = 0; j < 4; j++) {
         Vector3 a = Vector3Lerp(wrist, knuckle, .066f * j);
-        fuselage(a, Vector3Lerp(a, knuckle, .061), .019, .019, j == 1 ? steel : pad);
+        smoothTube(a, Vector3Lerp(a, knuckle, .061), .019, .019, 18, j == 1 ? steel : pad);
     }
-    DrawSphereEx(knuckle, .016, 10, 14, glove);
+    smoothOrb(knuckle, .016, 10, 20, glove);
     rib(x + side * 4, y + 24, x + side * 11, y + 36, .254, 6.8, pad);
     rib(x + side * 2, y + 24, x + side * 11, y + 34, .246, 3.8, seal);
     rib(x + side * 1, y + 26, x + side * 10, y + 36, .24, 1.13, steel);
@@ -304,13 +384,31 @@ static void flightGrip(int side, float t) {
     rib(x + side * 20, y - 9, x + side * 10, y - 22 + press, .263, 7, glove);
     rib(x + side * 11, y - 21 + press, x + side * 7, y - 23 + press, .259, 6, pad);
     rib(x + side * 16, y - 18 + press, x + side * 10, y - 22 + press, .252, 2.5, steel);
+    smoothOrb(glassPoint(x + side * 20, y - 10, .263), .00486, 7, 14, glove);
+    smoothOrb(glassPoint(x + side * 7, y - 23 + press, .259), .00401, 7, 14, pad);
+    for (int j = 0; j < 4; j++) {
+        float fy = y - 5 + 8 * j, fx = x - side * (19 - 1.2f * j);
+        smoothOrb(glassPoint(fx, fy, .284), .0033, 6, 11, pad);
+        rib(fx + side * 4, fy + 1, fx + side * 13, fy, .269, .58, j ? steel : seal);
+        smoothOrb(glassPoint(fx + side * 13, fy - 2, .273), .00244, 6, 10, j ? steel : seal);
+    }
 }
 static void consoleBezel(float x, float y) {
-    Color rim = C(b67644), glass = lit(C(071922));
-    fuselage(glassPoint(x, y, .495), glassPoint(x, y, .445), .058, .052, C(141625));
-    fuselage(glassPoint(x, y, .442), glassPoint(x, y, .437), .048, .047, rim);
-    fuselage(glassPoint(x, y, .436), glassPoint(x, y, .422), .046, .043, C(536075));
-    fuselage(glassPoint(x, y, .42), glassPoint(x, y, .414), .040, .039, glass);
+    Color rim = C(b67644), glass = lit(C(061521));
+    panelProfile(x, y, 0, 0, .466, 50, .034, 2, true, C(101d2e));
+    panelProfile(x, y, 0, 0, .457, 48, .009, 2, true, C(627693));
+    panelProfile(x, y, 0, 0, .449, 46, .008, 1, true, rim);
+    panelProfile(x, y, 0, 0, .438, 45, .011, 2, true, C(273645));
+    panelProfile(x, y, 0, 0, .424, 43, .014, 1, true, C(4a5967));
+    panelProfile(x, y, 0, 0, .419, 42, .005, 2, true, C(b98849));
+    panelProfile(x, y, 0, 0, .415, 39.8, .004, .39, true, glass);
+    for (int k = 0; k < 6; k++) {
+        float a = (k + .5f) * PI / 3;
+        float px = x + 45 * cosf(a), py = y + 45 * sinf(a);
+        smoothOrb(glassPoint(px, py, .441), .00235, 5, 9, C(101924));
+        smoothOrb(glassPoint(px, py, .439), .00158, 5, 9, C(c6b796));
+        rib(px - .89, py + .7, px + .89, py - .7, .436, .33, C(1d2c3d));
+    }
 }
 static void cockpit3D(Shader sh, float t) {
     Camera3D cam = {P(0, 0, 0), P(0, 0, -1), P(0, 1, 0), 58.7155f, CAMERA_PERSPECTIVE};
@@ -332,22 +430,22 @@ static void cockpit3D(Shader sh, float t) {
         rib(400 + s * 237, 16, 400 + s * 141, -2, .73, 1.8, C(b87b46));
         rib(400 + s * 241, 10, 400 + s * 210, 5, .701, 1.3, lit(C(ffca80)));
         // Canopy arch, bracing and parallel hydraulic hoses.
-        rib(top, -48, out, 365, .84f, 16, base);
-        rib(top - 10 * s, -48, out - 10 * s, 365, .79f, 4, trim);
-        rib(top + 18 * s, -48, out + 18 * s, 365, .82f, 3.2f, edge);
-        rib(top + 23 * s, -48, out + 23 * s, 365, .83f, 1.64f, C(935443));
+        canopySpline(top, out, s, 0, .84f, 16, base);
+        canopySpline(top, out, s, -11, .79f, 4, trim);
+        canopySpline(top, out, s, 17, .82f, 3.2f, edge);
+        canopySpline(top, out, s, 23, .83f, 1.64f, C(935443));
         rib(out, 250, out - s * 82, 401, .77f, 19, trim);
         rib(out, 250, out - s * 82, 401, .73f, 11, base);
         rib(out - 13 * s, 250, out - s * 95, 401, .69f, 2.6f, C(70665c));
         for (int j = 0; j < 5; j++) {
-            float v = .151f + j * .143f;
-            float xx = Lerp(top, out, v), yy = Lerp(-48, 365, v);
-            float nextX = Lerp(top, out, v + .073f);
+            float v = ((float[]){.147, .248, .437, .578, .714})[j];
+            float xx = Lerp(top, out, v) + s * 112 * v * (1 - v), yy = Lerp(-48, 365, v);
+            float nextX = Lerp(top, out, v + .073f) + s * 112 * (v + .073f) * (.927f - v);
             rib(xx - 11 * s, yy, nextX - 11 * s, yy + 30, .764, 1.4,
                 lit(j % 2 ? C(fa9856) : C(54b6c9)));
             rib(xx + 11 * s, yy, nextX + 11 * s, yy + 30, .74, 3.1, C(9c603e));
             rib(xx - 16, yy + s * 4, xx + 22, yy - s * 8, .73f, 4, edge);
-            fuselage(glassPoint(xx, yy, .72f), glassPoint(xx, yy, .69f), .006f, .006f, trim);
+            smoothTube(glassPoint(xx, yy, .72f), glassPoint(xx, yy, .69f), .006f, .006f, 22, trim);
         }
         // Flanking instrument pods with recessed anti-glare displays.
         casing(x, 421, 209, 147, .68f, base);
@@ -363,21 +461,25 @@ static void cockpit3D(Shader sh, float t) {
         casing(u, 408, 43, 132, .55f, edge);
         for (int j = 0; j < 4; j++) {
             float y = 350 + j * 27;
-            fuselage(glassPoint(u, y, .53f), glassPoint(u, y, .48f), .012f, .01f, base);
-            fuselage(glassPoint(u, y, .47f), glassPoint(u, y, .456f), .0084f, .007f, trim);
+            smoothTube(glassPoint(u, y, .53f), glassPoint(u, y, .48f), .012f, .01f, 22, base);
+            smoothTube(glassPoint(u, y, .47f), glassPoint(u, y, .456f), .0084f, .007f, 22, trim);
             rib(u - 4, y + 2, u + 4, y - 2, .44f, 1.05f, lit(j == 0 ? SUN : SEA));
         }
         for (int j = 0; j < 7; j++) {
             float u = x + s * 98, y = 382 + j * 9;
             casing(u, y, 14, 6, .5f, edge);
-            casing(u, y, 11, 3.7f, .45f, lit(j % 3 == 1 ? C(ff8541) : C(1a837e)));
+            // Shield integrity on the port bank, weapons recovery to starboard.
+            float level = s < 0 ? shield / (float)hullMax : 1 - beam / 7.f;
+            Color on = s < 0 ? (shield <= 2 ? ROSE : SEA) : (overdrive ? SUN : C(ffa655));
+            casing(u, y, 11, 3.7f, .45f, lit(j >= 7 - level * 7 ? on : C(14313c)));
         }
         consoleBezel(s < 0 ? 147 : 651, 404);
         float stack = 400 + s * 134;
         casing(stack, 421, 38, 81, .436, base);
         for (int j = 0; j < 3; j++) {
             float hy = 395 + j * 19;
-            fuselage(glassPoint(stack, hy, .422), glassPoint(stack, hy, .391), .008, .007, trim);
+            smoothTube(glassPoint(stack, hy, .422), glassPoint(stack, hy, .391), .008, .007, 22,
+                       trim);
             rib(stack - 4, hy + 2, stack + 4, hy - 3, .38, 1, lit(j ? C(b76c37) : SUN));
         }
         for (int j = 0; j < 5; j++) {
@@ -399,6 +501,25 @@ static void cockpit3D(Shader sh, float t) {
 static void canopy(float t) {
     Vector2 radar = V(147, 404), gyro = V(651, 404);
     Color green = C(60f3cb);
+    // Pitch ladder clipped to the rotating artificial horizon.
+    Vector2 along = V(cosf(bank), -sinf(bank)), up = V(-along.y, along.x);
+    for (int j = -31; j <= 31; j++) {
+        float x = sqrtf(31 * 31 - j * j);
+        Vector2 p = Vector2Add(gyro, Vector2Scale(up, j));
+        Color c = j > pitch * 18 ? C(713219) : C(13577c);
+        line(Vector2Subtract(p, Vector2Scale(along, x)), Vector2Add(p, Vector2Scale(along, x)),
+             1.08f, Fade(c, .45f));
+    }
+    for (int j = -3; j <= 3; j++)
+        if (j) {
+            float y = pitch * 18 + 8 * j;
+            if (fabsf(y) < 28) {
+                Vector2 p = Vector2Add(gyro, Vector2Scale(up, y));
+                Vector2 tick = Vector2Scale(along, j % 2 ? 5 : 9);
+                line(Vector2Subtract(p, tick), Vector2Add(p, tick), .66f, Fade(MILK, .7f));
+            }
+        }
+    DrawCircleGradient(radar, 34, Fade(green, .16f), Fade(green, 0));
     for (int side = -1; side <= 1; side += 2) {
         Vector2 c = side < 0 ? radar : gyro;
         DrawRing(c, 36.4, 37.2, 0, 360, 64, C(318588));
@@ -424,6 +545,8 @@ static void canopy(float t) {
         Vector3 d = sub(bots[i].p, ship);
         Vector2 pos = Vector2Scale(V(dot3(d, starboard), d.z * cosf(yaw) - d.x * sinf(yaw)), .36f);
         pos = Vector2Add(radar, Vector2ClampValue(pos, 0, 30));
+        if (i == lock)
+            DrawRing(pos, 4.55f, 5.25f, 0, 360, 18, Fade(SUN, .75f));
         DrawCircleV(pos, i == lock ? 3.5f : 2.15f, i == lock ? MILK : ROSE);
     }
     DrawCircleV(radar, 1.75f, SEA);

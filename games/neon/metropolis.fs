@@ -1,5 +1,12 @@
 #version 300 es
 precision highp float;
+in vec3 curved;
+vec3 surfaceNormal(vec3 p) {
+    vec3 face = normalize(cross(dFdx(p), dFdy(p)));
+    if(dot(curved,curved)<.01) return face;
+    vec3 unit = normalize(curved);
+    return dot(unit,face)<0. ? -unit : unit;
+}
 in vec4 tint;
 in vec3 pos, eyeOffset;
 uniform vec3 eye;
@@ -267,7 +274,7 @@ void main() {
     // Differentiate short camera-relative vectors. World coordinate
     // interpolation quantises millimetre details on nearby hands.
     vec3 view = normalize(-eyeOffset);
-    vec3 n = normalize(cross(dFdx(eyeOffset), dFdy(eyeOffset)));
+    vec3 n = surfaceNormal(eyeOffset);
     float depth = length(eyeOffset);
 
     vec3 c = tint.rgb;

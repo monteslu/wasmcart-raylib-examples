@@ -3,22 +3,20 @@ from pathlib import Path
 from subprocess import run
 import argparse
 
-# Folder, start in seconds, length in seconds. The two city jobs and the
-# airlock get longer sequences so a cut never skips the change of controls.
+# Recording folder, start in seconds, duration in seconds.
 clips = [
-    ('city', 2, 2), ('yard', 4.4, 2), ('glass', 1.85, 2), ('gallery', 8.75, 2), ('press', 7, 2),
-    ('court', 1.6, 4),
-    ('canopy', 13.45, 2), ('canopy', 36.6, 2),
-    ('circuit', 18, 4),
-    ('brine', 21, 2), ('brine', 31, 2),
-    ('hydro', 7.7, 2), ('hydro', 28.5, 2),
-    ('reef', 12.8, 4),
-    ('crane', 8.10, 2), ('crane', 30.65, 2),
-    ('moth', 22.75, 4),
-    ('sunskip', 1.4, 2), ('sunskip', 17.1, 2),
-    ('crystal', 13, 2), ('crystal', 23.9, 2),
-    ('starbreaker', 4, 2), ('starbreaker', 20.5, 4), ('starbreaker', 26, 2),
-    ('starbreaker', 31, 2),
+    ('glass', 1.55, 3), ('skyjack', 1.83, 3), ('gallery', 8.75, 3),
+    ('court', 1.6, 5),
+    ('wildwood', 6.433, 3), ('bloom', 15.8, 3),
+    ('circuit', 18, 5),
+    ('brine', 21, 2), ('brine', 31, 3),
+    ('hydro', 1.817, 3),
+    ('reef', 12.8, 5),
+    ('crane', 7.066, 3),
+    ('moth', 22.75, 5),
+    ('sunskip', 1.4, 2), ('sunskip', 17.1, 3),
+    ('crystal', 23.5, 3),
+    ('starbreaker', 2.067, 3), ('starbreaker', 23.5, 3),
 ]
 
 
@@ -26,12 +24,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', type=Path, default=Path('out/gate'))
     parser.add_argument('--output', type=Path, default=Path('dist/showcase.mp4'))
+    parser.add_argument('--highlights', type=Path, help='Optional directory of pre-cut 3-second Romdev clips')
     args = parser.parse_args()
     command = ['ffmpeg', '-v', 'error', '-filter_complex_threads', '2']
     filters = []
     streams = []
     for index, (folder, start, length) in enumerate(clips):
         path = args.source / folder / 'full.mp4'
+        if args.highlights and length == 3:
+            name = 'flight' if folder == 'starbreaker' and start < 3 else folder
+            clip = args.highlights / name / 'clip.mp4'
+            if clip.is_file():
+                path, start = clip, 0
         if not path.is_file():
             parser.error(f'Missing recording {path}')
         command.extend(['-threads', '2', '-ss', str(start), '-t', str(length), '-i', str(path)])
@@ -45,7 +49,7 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     run(command + [
         '-filter_complex', ';'.join(filters), '-map', '[v]', '-map', '[a]',
-        '-c:v', 'libx264', '-threads', '4', '-crf', '17', '-preset', 'veryfast',
+        '-c:v', 'libx264', '-threads', '4', '-crf', '19', '-preset', 'veryfast',
         '-c:a', 'aac', '-b:a', '224k', '-movflags', '+faststart', '-y', str(args.output),
     ], check=True)
 

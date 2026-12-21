@@ -1,5 +1,12 @@
 #version 300 es
 precision highp float;
+in vec3 curved;
+vec3 surfaceNormal(vec3 p) {
+    vec3 face = normalize(cross(dFdx(p), dFdy(p)));
+    if(dot(curved,curved)<.01) return face;
+    vec3 unit = normalize(curved);
+    return dot(unit,face)<0. ? -unit : unit;
+}
 in vec3 pos;
 in vec4 tint;
 in vec2 slope;
@@ -132,7 +139,7 @@ void main() {
         col /= 1. + .38 * max(col - .64, vec3(0.));
         col = mix(col, vec3(.25, .65, .74), fog);
     } else {
-        vec3 n = normalize(cross(dFdx(pos), dFdy(pos)));
+        vec3 n = surfaceNormal(pos);
         if (tint.a < .93 && tint.g > .8) {
             finalColor = vec4(tint.rgb * 1.12, tint.a);
             return;
@@ -165,6 +172,16 @@ void main() {
                 col *= .57 + .87 * smoothstep(.18, .72, grit * .53 + moss * .76);
         } else {
             col += vec3(.21, .29, .34) * edge + vec3(1., .94, .73) * spec;
+            bool glass=abs(tint.a-250./255.)<.001;
+            if(glass || abs(tint.a-248./255.)<.001){
+                vec3 ray=reflect(-view,n);
+                vec3 reflected=mix(vec3(.016,.14,.22),vec3(.18,.49,.79),smoothstep(-.02,.04,ray.y));
+                reflected+=vec3(.9,.93,.91)*exp(-abs(ray.y-.06)*9.);
+                reflected+=vec3(1.,.79,.42)*pow(max(0.,dot(ray,light)),145.)*2.;
+                reflected*=.62+.38*smoothstep(-.06,.02,ray.y-.11*noise(ray.xz*9.));
+                col=mix(col,reflected,(glass?.37:.08)+.58*edge);
+                col+=vec3(.22,.42,.51)*pow(1.-abs(dot(view,n)),2.);
+            }
             if (tint.r > .95 && tint.g > .45)
                 col += tint.rgb * .12;
         }

@@ -79,7 +79,7 @@ static void salvageDiver(Vector2 p, Vector2 velocity, int facing, float t, bool 
     DrawEllipseV(Vector2Add(port, V(-1.41f, -2.6f)), 2.35f, 1.29f, C(c2fcff));
     DrawCircleV(Vector2Add(port, V(2.47f, 2.89f)), .94f, SEA);
     for (int i = -1; i <= 1; i++)
-        salvageBolt(FIN(.51f + fabsf(i) * 1.3f, -4 + 4.4f * i + tilt), .88f);
+        salvageBolt(FIN(.51f + abs(i) * 1.3f, -4 + 4.4f * i + tilt), .88f);
     line(FIN(9, -12 + tilt), lamp, 5.48f, dark);
     line(FIN(9, -12 + tilt), lamp, 3.18f, gold);
     DrawCircleV(lamp, 2.18f, MILK);

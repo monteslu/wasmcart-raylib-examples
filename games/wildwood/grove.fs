@@ -1,5 +1,12 @@
 #version 300 es
 precision highp float;
+in vec3 curved;
+vec3 surfaceNormal(vec3 p) {
+    vec3 face = normalize(cross(dFdx(p), dFdy(p)));
+    if(dot(curved,curved)<.01) return face;
+    vec3 unit = normalize(curved);
+    return dot(unit,face)<0. ? -unit : unit;
+}
 in vec3 p;
 in vec4 tint;
 uniform vec3 eye;
@@ -23,7 +30,7 @@ float leaves(vec2 q){
     return noise(q*.45)*.58+noise(q*1.57+t*.07)*.27+noise(q*4.)*.15;
 }
 void main(){
-    vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+    vec3 n=surfaceNormal(p);
     vec3 l=normalize(vec3(.74,1.,-.64));
     vec3 dir=p-eye;
     float d=length(dir);
@@ -32,7 +39,8 @@ void main(){
     float sun=smoothstep(.4,.68,leaves(proj));
     float autumn=season<0.?0.:smoothstep(-12.,31.,p.x);
     float dusk=smoothstep(1.5,4.,season);
-    if(tint.a<.01) {
+    bool alpine=eye.y>10. && tint.a<.36 && max(abs(p.x),abs(p.z))>53.;
+    if(tint.a<.01 || alpine) {
         vec2 ray=normalize(v.xz);
         vec2 cirrus=v.xz/(.31+max(v.y,0.))*vec2(2.2,6.1)+.019*t;
         float clouds=noise(cirrus)+.36*noise(cirrus*2.1)+.14*noise(cirrus*5.);
@@ -45,13 +53,21 @@ void main(){
             float j=float(layer);
             vec2 q=ray*(6.+1.7*j)+j*71.+eye.xz*(.002+.001*j);
             float ridge=.34*noise(q)+.109*noise(q*2.71)+.038*noise(q*7.2)+.013*noise(q*21.);
-            ridge-=.09+.072*j;
+            float high=smoothstep(7.,16.,eye.y);
+            ridge-=.09+.072*j+high*(.056+j*.035);
+            ridge=mix(ridge,.57*ridge-.041-.046*j,high);
+            ridge+=high*(.022*noise(q*4.+noise(q)*2.)+.021*noise(q*13.7));
+            q+=high*(v.y*vec2(1.8,2.5)+.42*noise(q*3.+v.y*7.));
             vec3 rock=mix(vec3(.59,.62,.71),vec3(.09,.33,.39),j*.32);
             float snow=smoothstep(.16,.23,v.y+noise(q*17.+v.y*9.)*.064);
             rock=mix(rock,vec3(1.,.86,.83),snow*.81);
-            rock+=.14*noise(q*6.+v.y*2.)+.13*exp(-abs(v.y+.05)*6.);
+            float crag=noise(q*7.+v.y*vec2(13.,-9.))+.38*noise(q*23.+v.y*vec2(31.,14.));
+            rock+=.18*crag+.13*exp(-abs(v.y+.05)*6.);
+            rock=mix(rock,vec3(.88,.83,.67),high*.62*smoothstep(.04,.25,ridge-v.y));
             sky=mix(sky,rock*(1.-.22*dusk),1.-smoothstep(ridge-.002,ridge,v.y));
         }
+        float mist=smoothstep(8.,14.,eye.y)*smoothstep(.16,.49,-v.y);
+        sky=mix(sky,vec3(.83,.76,.57)*(1.-.24*dusk),mist);
         finalColor=vec4(sky,1.);
         return;
     }
@@ -123,10 +139,12 @@ void main(){
         c*=.52+.44*smoothstep(.35,1.18,cut);
     } else if(tint.a>.59&&tint.a<.67){
         vec3 q=p-pup;
-        float hair=noise(vec2((q.x+q.y*.47)*103.,q.z*15.));
-        c*=.78+.2*hair;
-        c+=vec3(.22,.16,.08)*rim;
-        sun=.67;
+        vec2 uv=vec2(q.x+.71*q.z,q.y-.26*q.z);
+        float hair=noise(uv*vec2(146.,65.)+1.6*noise(uv*27.));
+        float gloss=pow(max(.0,dot(n,normalize(l-v))),12.);
+        c*=.83+.17*hair;
+        c+=vec3(.25,.15,.065)*rim+.076*gloss;
+        sun=.61;
     } else if(tint.a>.87&&tint.a<.94){
         // layered grain along the trunk
         float bark=noise(p.xz*14.+p.y*.29)+.5*noise(p.xz*30.);
@@ -157,6 +175,10 @@ void main(){
     }
     rgb+=vec3(1.,.86,.47)*beams*.103*min(1.,d*.058);
     float sheen=pow(max(0.,dot(v,l)),9.)*(.22+beams*.14);
+    if(p.y>8.) {
+        sheen*=.24;
+        rgb*=.78;
+    }
     rgb+=vec3(1.,.75,.36)*sheen;
     if(pool>0.)rgb=mix(rgb,rgb*vec3(.71,.81,.91),pool);
     rgb=mix(rgb,rgb*vec3(.95,.65,.79)+vec3(.085,.017,.115),dusk);

@@ -94,9 +94,11 @@ static Vector3 localPt(float x, float y, float z) {
 }
 static Vector3 heightAt(Vector2 p, float y) { return P(p.x, y, p.y); }
 static void link3(Vector3 a, Vector3 b, float r, float r2, Color c) {
-    DrawCylinderEx(a, b, r, r2, 7, c);
+    smoothTube(a, b, r, r2, r > .22f ? 16 : 9, c);
 }
-static void ball(Vector3 p, float r, Color c) { DrawSphereEx(p, r, 6, 9, c); }
+static void ball(Vector3 p, float r, Color c) {
+    smoothOrb(p, r, r > .37f ? 14 : 6, r > .37f ? 24 : 10, c);
+}
 #include "crystal/optics.h"
 #include "crystal/stones.h"
 #include "crystal/delver.h"
@@ -319,6 +321,57 @@ static void relic(int i, float t) {
              MILK);
     }
 }
+// Sweep a continuous neck along a moving arc. Adjacent rings share
+// tangent frames so scale highlights can travel from heart to jaw.
+static Vector3 spinePoint(Vector3 a, Vector3 b, int id, float t, float u) {
+    Vector3 p = Vector3Lerp(a, b, u);
+    p.y += sinf(u * PI) * (id == 1 ? 3.94f : 2.58f);
+    p.x += sinf(u * PI) * ((id - 1) * 2 + .67f * sinf(t * 2 + u * PI + id));
+    return p;
+}
+static void serpent(Vector3 heart, Vector3 head, int id, float t, Color hide, Color glow) {
+    Vector3 prev[25], normal[25], side = {1, 0, 0};
+    for (int i = 0; i <= 36; i++) {
+        float u = i / 36.f;
+        Vector3 p = spinePoint(heart, head, id, t, u);
+        Vector3 axis = Vector3Normalize(Vector3Subtract(spinePoint(heart, head, id, t, u + .01f),
+                                                        spinePoint(heart, head, id, t, u - .01f)));
+        Vector3 top = Vector3Normalize(Vector3CrossProduct(axis, side));
+        side = Vector3CrossProduct(top, axis);
+        float r = .98f - .36f * u + .039f * sinf(PI * (u * 15 - id));
+        Vector3 last = {0}, ln = {0}, old = {0}, on = {0};
+        rlBegin(RL_TRIANGLES);
+        for (int k = 0; k <= 24; k++) {
+            float a = PI * k / 12;
+            Vector3 n = Vector3Add(Vector3Scale(side, cosf(a)), Vector3Scale(top, sinf(a)));
+            Vector3 v = Vector3Add(p, Vector3Scale(n, r));
+            if (k && i) {
+                Color c = k >= 16 && k <= 21 ? Fade(ColorLerp(hide, C(f5b974), .38), .69) : hide;
+                rlColor4ub(c.r, c.g, c.b, c.a);
+                smoothVertex(old, on);
+                smoothVertex(prev[k], normal[k]);
+                smoothVertex(last, ln);
+                smoothVertex(last, ln);
+                smoothVertex(prev[k], normal[k]);
+                smoothVertex(v, n);
+            }
+            if (i) {
+                old = prev[k];
+                on = normal[k];
+            }
+            last = prev[k] = v;
+            ln = normal[k] = n;
+        }
+        rlTexCoord2f(0, 0);
+        rlEnd();
+        if (i >= 4 && i < 32 && i % 4 == 0) {
+            Vector3 root = Vector3Add(p, Vector3Scale(top, .73f * r));
+            Vector3 tip = Vector3Add(root, Vector3Subtract(Vector3Scale(top, 1.08f - .44f * u),
+                                                           Vector3Scale(axis, .54f)));
+            smoothTube(root, tip, .26, .01, 10, glow);
+        }
+    }
+}
 static void hydra(float t) {
     Vector3 heart = heightAt(lake[7], 1.34f);
     heart.z -= 4;
@@ -335,7 +388,7 @@ static void hydra(float t) {
             continue;
         Vector2 p = headPos(i);
         Vector3 head = heightAt(p, 2.63f + .28f * sinf(t * 4 + i));
-        Vector3 prev = heart;
+
         bool ready = fight && i == exposed() && breath() >= 32 && breath() < 111;
         Color enamel = (Color[]){C(176c82), C(752f86), C(94284c)}[i];
         Color glow = ready ? SUN : (Color[]){C(4dffe7), C(de8bff), C(ff386b)}[i];
@@ -349,16 +402,7 @@ static void hydra(float t) {
                     .087f, glow);
             }
         }
-        for (int j = 1; j <= 15; j++) {
-            float q = j / 15.f;
-            Vector3 v = Vector3Lerp(heart, head, q);
-            v.y += sinf(q * PI) * (i == 1 ? 3.94f : 2.58f);
-            v.x += sinf(q * PI) * ((i - 1) * 2 + .67f * sinf(t * 2 + q * PI + i));
-            link3(prev, v, .94f - .36f * q, .91f - .36f * q, j % 3 ? hide : black);
-            if (j % 2 == 0)
-                link3(v, Vector3Add(v, P((i - 1) * .47f, 1.29f, -.4f)), .32f, .02f, glow);
-            prev = v;
-        }
+        serpent(heart,head,i,t,hide,glow);
         ball(head, 1.24f, hide);
         // The middle crown is a fan, the western head has long barbels,
         // and the eastern head has two pairs of curled tusks.
@@ -372,7 +416,7 @@ static void hydra(float t) {
             }
         Vector3 jaw = Vector3Add(head, P(0, -.39f, 1.08f));
         link3(jaw, Vector3Add(jaw, P(0, .49f, 0)), 1, .83f, hide);
-        float gape = fight && i == exposed() ? .58f * Clamp(1 - fabsf(breath() - 17) / 17, 0, 1) : 0;
+        float gape = fight && i == exposed() ? .58f * Clamp(1 - fabsf(breath() - 17.f) / 17, 0, 1) : 0;
         Vector3 chin = Vector3Add(jaw, P(0, -.48f - gape, .09f));
         link3(chin, Vector3Add(chin, P(0, .22f, .11f)), .73f, .93f, hide);
         ball(Vector3Add(jaw, P(0, -.13f, .61f)), .52f, glow);

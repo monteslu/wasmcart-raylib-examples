@@ -41,11 +41,11 @@ static void mantle(float t, float gait, float speed) {
 static void hood(float t) {
     Color indigo = cloth(C(20386a)), clasp = C(c28234);
     Vector3 base = bone(0, 2.48f, .023f);
-    DrawSphereEx(base, .61f, 15, 24, indigo);
-    DrawCylinderEx(bone(0, 2.62f, -.15f), bone(.08f, 2.82f, -.75f), .478f, .111f, 13, indigo);
+    smoothOrb(base, .61f, 15, 24, indigo);
+    smoothTube(bone(0, 2.62f, -.15f), bone(.08f, 2.82f, -.75f), .478f, .111f, 13, indigo);
     ball(bone(.08f, 2.82f, -.755f), .128f, SUN);
     // Recessed face, brow and twin tapering lantern eyes.
-    DrawSphereEx(bone(0, 2.415f, .245f), .478f, 13, 20, cloth(C(08091e)));
+    smoothOrb(bone(0, 2.415f, .245f), .478f, 13, 20, cloth(C(08091e)));
     for (int side = -1; side <= 1; side += 2) {
         float s = side;
         float blink = fmodf(t + .4f, 4.34f) < .118f ? .018f : .102f;

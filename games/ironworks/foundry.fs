@@ -1,5 +1,12 @@
 #version 300 es
 precision highp float;
+in vec3 curved;
+vec3 surfaceNormal(vec3 p) {
+    vec3 face = normalize(cross(dFdx(p), dFdy(p)));
+    if(dot(curved,curved)<.01) return face;
+    vec3 unit = normalize(curved);
+    return dot(unit,face)<0. ? -unit : unit;
+}
 in vec3 pos;
 in vec4 tint;
 uniform vec4 blast;
@@ -22,7 +29,7 @@ float billow(vec2 p){
 }
 void main(){
  vec3 eye=vec3(0.,5.,17.);
- vec3 view=normalize(eye-pos),n=normalize(cross(dFdx(pos),dFdy(pos)));
+ vec3 view=normalize(eye-pos),n=surfaceNormal(pos);
  vec3 heat=zone==1.?vec3(.056,.67,1.):zone==2.?vec3(1.,.32,.54):
            zone==3.?vec3(.62,.21,1.):vec3(1.,.234,.044);
  vec3 c=tint.rgb;

@@ -120,6 +120,32 @@ static void checkGame(void) {
         taps = 0;
     }
     assert(perch < 0 && gliding && height > 10 && !onBranch(ROOST, den));
+    // Landing out of order cannot bypass the song. Ride long enough
+    // for both horizontal and vertical movement, then walk off the petal.
+    reset();
+    pad = taps = 0;
+    highest = ROOST;
+    tick = 300;
+    for (int i = 2; i >= 1; i--) {
+        Perch landing = platform(ROOST + i, tick);
+        den = landing.p;
+        height = landing.y + .12f;
+        vy = -.19f;
+        perch = -1;
+        step();
+        assert(perch == ROOST + i && sung == 2 - i && score == (2 - i) * 350);
+        tick++;
+    }
+    for (int j = 0; j < 155; j++, tick++) {
+        step();
+        Perch ride = platform(ROOST + 1, tick);
+        assert(Vector2Distance(ride.p, den) < .001f && fabsf(height - ride.y) < .001f);
+        assert(sung == 1 && score == 350);
+    }
+    pad = 512;
+    for (int j = 0; j < 90; j++, tick++)
+        step();
+    assert(!height && perch == -1 && sung == 1 && !freed[1]);
     // A handoff preserves the jump. Once Pip has jumped twice, swapping
     // back in midair cannot buy another jump. Wisp can slow the descent.
     reset();
@@ -170,13 +196,15 @@ static void checkGame(void) {
     step();
     assert(leader == 3 && !wolves[1].hp && hp == health);
     pad = 0;
+    FILE *east = fopen(".work/wildwood-bloom-input.txt", "w");
+    assert(east);
     FILE *high = fopen(".work/wildwood-canopy-input.txt", "w");
     assert(high);
     FILE *trace = fopen(".work/wildwood-input.txt", "w");
     assert(trace);
     // All four difficulties remain winnable with the fox in front or with handoffs.
-    for (int run = 0; run < 9; run++) {
-        bool climb = run == 8;
+    for (int run = 0; run < 10; run++) {
+        bool bloom = run == 9, climb = run >= 8;
         int branch = -2, launch = 0;
         bool handoffs = run >= 4;
         difficulty = climb ? ARCADE : run % 4;
@@ -191,9 +219,9 @@ static void checkGame(void) {
             if (k >= 0 && (difficulty % 2) == 0)
                 k = 3 - k;
             Vector2 dest = k < 0 ? shrine : rescue[k];
-            bool ascending = climb && way == 2 && branch <= ROOST;
+            bool ascending = climb && way == 2 && branch <= (bloom?LAST:ROOST);
             if (ascending)
-                dest = branch == -2 ? V(-12, -12) : branch == -1 ? V(-15, -5) : canopy[branch].p;
+                dest = branch == -2 ? V(-12, -12) : branch == -1 ? V(-15, -5) : platform(branch,tick+10).p;
             Vector2 diff = Vector2Subtract(dest, den);
             if (!ascending && way < 5 && Vector2Length(diff) < 1.24f && (k < 0 || freed[k]))
                 way++;
@@ -237,7 +265,9 @@ static void checkGame(void) {
                     }
                 }
             }
-            if (climb)
+            if(bloom)
+                fprintf(east,"%d\n",pad|taps);
+            else if (climb)
                 fprintf(high, "%d\n", pad | taps);
             else if (handoffs && difficulty == ARCADE)
                 fprintf(trace, "%d\n", pad | taps);
@@ -248,7 +278,10 @@ static void checkGame(void) {
                 used |= 1 << spell;
         }
         if (climb) {
-            printf("Canopy route %.2f %.2f stage %d way %d highest %d score %d tick %d\n", den.x, den.y, branch, way, highest, score, tick);
+            printf("Canopy route %.2f %.2f stage %d way %d highest %d score %d tick %d\n", den.x,
+                   den.y, branch, way, highest, score, tick);
+            if (bloom)
+                assert(sung == BLOOMS && freed[1]);
             assert(highest == ROOST && feather);
         }
         assert(seen == (handoffs ? 15 : 0));
@@ -261,6 +294,7 @@ static void checkGame(void) {
     assert(!hurt() && !feather && hp == 4 && invul);
     reset();
     assert(highest == -1 && !feather && !featherFlash);
+    fclose(east);
     fclose(high);
     fclose(trace);
 }

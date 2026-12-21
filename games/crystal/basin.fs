@@ -1,5 +1,12 @@
 #version 300 es
 precision highp float;
+in vec3 curved;
+vec3 surfaceNormal(vec3 p) {
+    vec3 face = normalize(cross(dFdx(p), dFdy(p)));
+    if(dot(curved,curved)<.01) return face;
+    vec3 unit = normalize(curved);
+    return dot(unit,face)<0. ? -unit : unit;
+}
 in vec3 p;
 in vec4 tint;
 uniform float t;
@@ -37,7 +44,7 @@ void main() {
     vec3 ray = p - eye;
     float d = length(ray);
     bool iso = eye.y > 20.;
-    vec3 v = iso ? vec3(0., -.57735, -.8165) : ray / d, n = normalize(cross(dFdx(p), dFdy(p)));
+    vec3 v = iso ? vec3(0., -.57735, -.8165) : ray / d, n = surfaceNormal(p);
     if (iso)
         d = length(p.xz - lantern.xz);
     float rim = pow(max(0., 1. - abs(dot(n, v))), 3.);

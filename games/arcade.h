@@ -1,6 +1,9 @@
 #pragma once
 #include "raylib.h"
 #include "raymath.h"
+#ifdef SHOWCASE
+#include "round.h"
+#endif
 #include "wc_party.h"
 #include <math.h>
 #include <stdlib.h>

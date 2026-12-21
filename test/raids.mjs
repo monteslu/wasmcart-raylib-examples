@@ -23,6 +23,7 @@ for (const [name, trace, unlock] of [
   ["neon", "neon-glass", 4],
   ["wildwood", "wildwood", 0],
   ["wildwood", "wildwood-canopy", 0],
+  ["wildwood", "wildwood-bloom", 0],
   ["crystal", "crystal", 0],
   ["starbreaker", "starbreaker", 0],
   ["ironworks", "ironworks", 0],
@@ -32,7 +33,7 @@ for (const [name, trace, unlock] of [
   const host = new CartHost();
   await host.load("dist/" + name + ".wasc", {});
   prepareReplay(host);
-  const expected = { neon: 19, starbreaker: 10, wildwood: 7, crystal: 5, ironworks: 7, hydro: 5 };
+  const expected = { neon: 19, starbreaker: 10, wildwood: 8, crystal: 5, ironworks: 7, hydro: 5 };
   assert.equal(host.getManifest().art.screenshots.length, expected[name]);
   const inputs = readFileSync(".work/" + trace + "-input.txt", "utf8")
     .trim()
@@ -76,6 +77,7 @@ for (const [name, trace, unlock] of [
     assert.equal(save["port-account"], 6000 * 4);
   }
   if (trace === "ironworks-crane") assert.equal(save.record, 27310);
+  if (trace === "wildwood-bloom") assert.equal(save.record, 21875);
   if (trace === "wildwood-canopy") assert.equal(save.record, 18575);
   if (name === "crystal") assert.equal(save.record, 23625);
   if (name === "starbreaker") assert.equal(save.record, 24915);

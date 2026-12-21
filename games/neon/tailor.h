@@ -12,25 +12,45 @@ static void fabricPanel(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color dye) {
     DrawTriangle3D(a, d, c, dye);
 }
 static void sew(StreetFrame f, const Cut *cut, int count, Color dye, int sides) {
-    Vector3 row[24];
+    Vector3 row[32], normals[32];
+    dye = textile(dye);
+    rlBegin(RL_TRIANGLES);
+    rlColor4ub(dye.r, dye.g, dye.b, dye.a);
     for (int i = 0; i < count; i++) {
-        Cut s = cut[i];
-        Vector3 last = {0}, prev = {0};
+        Cut s = cut[i], a = cut[i ? i - 1 : 0], b = cut[i + 1 < count ? i + 1 : i];
+        Vector3 last = {0}, prev = {0}, ln = {0}, pn = {0};
         for (int k = 0; k <= sides; k++) {
-            float a = k * 2 * PI / sides;
-            Vector3 p = joint(f, s.shift + s.width * sinf(a), s.y, s.reach + s.depth * cosf(a));
-            if (i && k)
-                fabricPanel(prev, last, p, row[k], dye);
-            if (i)
+            float theta = k * 2 * PI / sides, x = sinf(theta), z = cosf(theta);
+            Vector3 p = joint(f, s.shift + s.width * x, s.y, s.reach + s.depth * z);
+            Vector3 up =
+                Vector3Subtract(joint(f, b.shift + b.width * x, b.y, b.reach + b.depth * z),
+                                joint(f, a.shift + a.width * x, a.y, a.reach + a.depth * z));
+            Vector3 tangent =
+                Vector3Subtract(Vector3Scale(f.x, z * s.width), Vector3Scale(f.z, x * s.depth));
+            Vector3 n = Vector3Normalize(Vector3CrossProduct(up, tangent));
+            if (i && k) {
+                smoothVertex(prev, pn);
+                smoothVertex(last, ln);
+                smoothVertex(p, n);
+                smoothVertex(prev, pn);
+                smoothVertex(p, n);
+                smoothVertex(row[k], normals[k]);
+            }
+            if (i) {
                 prev = row[k];
+                pn = normals[k];
+            }
             last = row[k] = p;
+            ln = normals[k] = n;
         }
     }
+    rlTexCoord2f(0, 0);
+    rlEnd();
 }
 // Rounded, tapered sleeves and trouser legs. Each piece shares the axis
 // of its two animated joints, including during a run or handoff.
 static void weave(Vector3 from, Vector3 to, float start, float end, Color c) {
-    DrawCylinderEx(from, to, start, end, 12, textile(c));
+    smoothTube(from, to, start, end, 12, textile(c));
 }
 static void dress(StreetFrame f, float hip, float lean, float breadth, Color coat, Color denim,
                   Color skin, int role, float breath) {
@@ -105,8 +125,8 @@ static void dress(StreetFrame f, float hip, float lean, float breadth, Color coa
                        {.532, .091, .081, .059, 0},
                        {.551, .066, .066, .047, 0}};
         sew(f, scarf, 4, C(963726), 17);
-        Cut foldEdge[] = {{.466, .123, .12, .071, 0}, {.481, .129, .121, .071, 0},
-                          {.51, .108, .105, .064, 0}};
+        Cut foldEdge[] = {
+            {.466, .123, .12, .071, 0}, {.481, .129, .121, .071, 0}, {.51, .108, .105, .064, 0}};
         sew(f, foldEdge, 3, C(843120), 17);
     }
     if (mica) {
@@ -118,11 +138,11 @@ static void dress(StreetFrame f, float hip, float lean, float breadth, Color coa
 static void jacketArm(StreetFrame f, Vector3 shoulder, Vector3 elbow, Vector3 wrist, Color coat,
                       Color skin, int side, bool phone) {
     float u = f.scale;
-    DrawSphereEx(shoulder, .061 * u, 9, 14, textile(coat));
+    smoothOrb(shoulder, .061 * u, 9, 14, textile(coat));
     Vector3 fold = Vector3Lerp(shoulder, elbow, .37);
     weave(shoulder, fold, .061 * u, .062 * u, coat);
     weave(fold, elbow, .064 * u, .05 * u, coat);
-    DrawSphereEx(elbow, .051 * u, 6, 10, textile(coat));
+    smoothOrb(elbow, .051 * u, 6, 10, textile(coat));
     Vector3 cuff = Vector3Lerp(elbow, wrist, .78);
     weave(elbow, cuff, .056 * u, .036 * u, coat);
     weave(cuff, wrist, .033 * u, .026 * u, skin);
@@ -141,7 +161,7 @@ static void jacketArm(StreetFrame f, Vector3 shoulder, Vector3 elbow, Vector3 wr
                        {.16, .037, .013, .055, 0}};
         sew(f, shell, 4, C(282231), 12);
         for (int i = 0; i < 2; i++)
-            DrawSphereEx(joint(f, .018, .114 + .025 * i, .069), .011, 5, 8, textile(C(090c17)));
+            smoothOrb(joint(f, .018, .114 + .025 * i, .069), .011, 5, 8, textile(C(090c17)));
         weave(joint(f, -.036, .157, .059), joint(f, .036, .157, .059), .003, .003, C(94baca));
     }
     for (int k = 0; k < 4; k++) {

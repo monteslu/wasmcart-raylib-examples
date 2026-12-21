@@ -366,16 +366,9 @@ static Vector3 boat(float x, float y, float z) {
     return P(hullX + x - .24f * lean * z, deck + y - .31f * lean * x - z * pitch,
              hullZ + z + .2f * lean * x);
 }
+#include "hydro/garage.h"
 static void hull(bool rival) {
-    // Port and starboard planing hulls with a raised glass cockpit.
-    static const float section[][3] = {{-2.86f, .035f, .29f},
-                                       {-1.74f, .30f, .49f},
-                                       {-.58f, .405f, .55f},
-                                       {1.05f, .4f, .5f},
-                                       {1.7f, .36f, .44f}};
     bool burning = rival ? vega.jet > 0 : turbo > 0;
-    Color paint = rival ? C(00c5ad) : C(ed3216);
-    Color jet = burning ? (rival ? C(ffb833) : C(2fedff)) : C(ff7b12);
     float angle = rival ? 0 : bankAngle();
     rollSin = sinf(angle);
     rollCos = cosf(angle);
@@ -388,96 +381,7 @@ static void hull(bool rival) {
     deck = wave(hullX, hullZ) * (flight ? .12f : 1 - slope) + .22f + altitude;
     pitch = (wave(hullX, hullZ - 1.6f) - wave(hullX, hullZ + 1.6f)) * .17f + .023f;
     pitch = flight ? .52f * flight / FLIGHT - .24f : pitch + .17f * slope;
-    for (int s = -1; s <= 1; s += 2) {
-        Vector3 last[7] = {0};
-        for (int i = 0; i < 5; i++) {
-            float z = section[i][0], r = section[i][1], h = section[i][2],
-                  x = s * (.93f - .034f * z);
-            Vector3 ring[] = {boat(x, -.22f, z),
-                              boat(x + s * r, .08f, z),
-                              boat(x + s * r * .76f, h, z),
-                              boat(x + s * r * .52f, h + .035f, z),
-                              boat(x - s * r * .07f, h + .061f, z),
-                              boat(x - s * r * .64f, h + .03f, z),
-                              boat(x - s * r, .11f, z)};
-            Color panels[] = {INK, C(132344), paint, i == 1 ? paint : MILK, paint, INK, INK};
-            for (int j = 0; j < 7; j++) {
-                if (i)
-                    sheet(last[j], last[(j + 1) % 7], ring[(j + 1) % 7], ring[j], panels[j]);
-                if (i == 4)
-                    tri(ring[j], ring[(j + 1) % 7], boat(x, .14f, z), C(202b42));
-            }
-            for (int j = 0; j < 7; j++)
-                last[j] = ring[j];
-        }
-        // Annular turbine lips, vanes, incandescent inner ring and center cones.
-        float x = .873f * s;
-        rod(boat(x, .18f, 1.56f), boat(x, .18f, 1.89f), .324f, .294f, INK);
-        rod(boat(x, .18f, 1.88f), boat(x, .18f, 1.93f), .304f, .285f, C(8b9db2));
-        rod(boat(x, .18f, 1.93f), boat(x, .18f, 1.95f), .254f, .254f, BLACK);
-        for (int j = 0; j < 10; j++) {
-            float a = .6283185f * j;
-            rod(boat(x + .23f * sinf(a), .18f + .23f * cosf(a), 1.96f),
-                boat(x + .14f * sinf(a + .4f), .18f + .14f * cosf(a + .4f), 1.97f), .015f, .027f,
-                C(536c83));
-        }
-        rod(boat(x, .18f, 1.97f), boat(x, .18f, 1.98f), .161f, .159f, jet);
-        rod(boat(x, .18f, 1.99f), boat(x, .18f, 2.11f), .11f, .067f, burning ? WHITE : C(2b3c51));
-        if (burning)
-            rod(boat(x, .18f, 2.02f), boat(x, .27f, 2.77f), .13f, .026f, Fade(SEA, .71f));
-        // Outboard swept hydrofoils and rudder fins.
-        sheet(boat(1.05f * s, .18f, -.87f), boat(1.59f * s, .38f, .84f),
-              boat(1.51f * s, .28f, 1.25f), boat(1.06f * s, .12f, 1.42f), paint);
-        sheet(boat(1.26f * s, .31f, .47f), boat(1.44f * s, 1.04f, 1.21f),
-              boat(1.41f * s, 1.11f, 1.76f), boat(1.23f * s, .24f, 1.57f), INK);
-        tri(boat(1.285f * s, .35f, .51f), boat(1.43f * s, .98f, 1.24f),
-            boat(1.36f * s, .89f, 1.75f), paint);
-        rod(boat(1.44f * s, 1.04f, 1.21f), boat(1.41f * s, 1.11f, 1.76f), .04f, .042f, SUN);
-        sheet(boat(.67f * s, .5f, .87f), boat(.83f * s, .92f, 1.53f), boat(.83f * s, .92f, 1.8f),
-              boat(.67f * s, .3f, 1.7f), INK);
-        for (int j = 0; j < 4; j++) {
-            float z = -.36f + j * .155f;
-            rod(boat(.81f * s, .613f, z), boat(1.17f * s, .588f, z + .112f), .038f, .035f, INK);
-        }
-        sheet(boat(0, .54f, -1.53f), boat(.71f * s, .32f, -1.76f), boat(.68f * s, .27f, 1.55f),
-              boat(0, .46f, 1.62f), paint);
-        if (cockpit && !rival && mode != TITLE)
-            continue;
-        // Bubble canopy, trim and stepped engine vents.
-        Vector3 rows[3] = {0};
-        for (int i = 0; i < 7; i++) {
-            float a = i * .523599f, z = -.59f - 1.09f * cosf(a);
-            Vector3 p[3] = {boat(0, .47f + .69f * sinf(a), z),
-                            boat(.37f * s * sinf(a), .48f + .53f * sinf(a), z),
-                            boat(.52f * s * sinf(a), .4f, z)};
-            if (i) {
-                sheet(rows[0], rows[1], p[1], p[0], C(063453));
-                sheet(rows[1], rows[2], p[2], p[1], C(052238));
-                rod(rows[1], p[1], .024f, .026f, C(83a5bd));
-                rod(rows[2], p[2], .045f, .046f, INK);
-            }
-            for (int k = 0; k < 3; k++)
-                rows[k] = p[k];
-        }
-        sheet(boat(0, .71f, .21f), boat(0, .46f, 1.62f), boat(.54f * s, .27f, 1.55f),
-              boat(.41f * s, .4f, .06f), INK);
-    }
-    if (rival) {
-        rod(boat(0, .7f, .08f), boat(0, 1.53f, 1.91f), .112f, .042f, SUN);
-        tri(boat(0, .53f, .28f), boat(0, .6f, 1.65f), boat(0, 1.53f, 1.91f), paint);
-        for (int side = -1; side <= 1; side += 2)
-            rod(boat(.17f * side, .93f, .94f), boat(1.21f * side, 1.16f, 1.75f), .075f, .122f, SUN);
-        return;
-    }
-    for (int i = 0; i < 5; i++) {
-        float y = .704f - .046f * i, z = .42f + .202f * i;
-        rod(boat(-.36f, y, z), boat(.36f, y, z), .05f, .05f, C(1d3748));
-    }
-    sheet(boat(-1.28f, .97f, 1.48f), boat(1.28f, .97f, 1.48f), boat(1.28f, .99f, 1.86f),
-          boat(-1.28f, .99f, 1.86f), INK);
-    sheet(boat(-1.28f, .99f, 1.86f), boat(1.28f, .99f, 1.86f), boat(1.28f, .85f, 1.86f),
-          boat(-1.28f, .85f, 1.86f), paint);
-    rod(boat(-.42f, .92f, 1.89f), boat(.42f, .92f, 1.89f), .027f, .027f, jet);
+    bodywork(rival,burning);
 }
 // Emit wind-swept droplets on ballistic arcs. Refresh the velocity and size
 // independently when each particle is recycled.

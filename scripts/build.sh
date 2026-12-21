@@ -2,10 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export SDK=${SDK:-../wasmcart-raylib}
-export VERSION=1.5.0
+export VERSION=2.0.0
 if (( $# == 0 )); then set -- road rainbow rink keyout brine moth sunskip court reef circuit hydro neon wildwood crystal starbreaker ironworks; fi
 for NAME; do
-  case "$NAME" in road|rainbow|rink|keyout) VERSION=1.0.0;; *) VERSION=1.5.0;; esac
+  case "$NAME" in road|rainbow|rink|keyout) VERSION=1.0.0;; *) VERSION=2.0.0;; esac
   export NAME WIDTH=1920 HEIGHT=1080 PLAYERS=1 AUTHOR=monteslu TITLE DESCRIPTION ASSETS=games/$NAME
   export CPPFLAGS=-fno-exceptions
   controls=dpad,a,b,start
@@ -50,7 +50,6 @@ for NAME; do
     case "$NAME" in
       hydro|neon|wildwood|crystal|starbreaker|ironworks)
         controls=dpad,left_stick,a,b,start
-        VERSION=1.0.0
         for shader in "$ASSETS"/*.vs "$ASSETS"/*.fs; do
           if [[ -f "$shader" ]]; then cp "$shader" "$ASSET_DIR/"; fi
         done;;

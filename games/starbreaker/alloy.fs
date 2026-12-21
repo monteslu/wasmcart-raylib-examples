@@ -1,5 +1,12 @@
 #version 300 es
 precision highp float;
+in vec3 curved;
+vec3 surfaceNormal(vec3 p) {
+    vec3 face = normalize(cross(dFdx(p), dFdy(p)));
+    if(dot(curved,curved)<.01) return face;
+    vec3 unit = normalize(curved);
+    return dot(unit,face)<0. ? -unit : unit;
+}
 in vec3 pos;
 in vec4 tint;
 uniform vec3 eye;
@@ -153,7 +160,7 @@ void main() {
             vec4(mix(tint.rgb, vec3(.15, .23, .38), smoothstep(90., 360., length(eye - pos))), 1.);
         return;
     }
-    vec3 n = normalize(cross(dFdx(pos), dFdy(pos)));
+    vec3 n = surfaceNormal(pos);
     vec3 v = normalize(eye - pos), r = reflect(-v, n);
     vec3 sun = solar;
     float rim = pow(max(0., 1. - abs(dot(v, n))), 3.);

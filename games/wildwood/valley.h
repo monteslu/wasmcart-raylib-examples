@@ -42,6 +42,7 @@ static int leader, handoff, slam;
 static bool hopped, diving, gliding;
 static Vector2 landing;
 static void reset(void) {
+    sung=bell=0;
     perch = highest = -1;
     nextPerch = 0;
     feather = false;
@@ -91,6 +92,9 @@ static void reset(void) {
                 continue;
             if (!edge && x > 10 && z > 10 && x < 27 && z < 27 && p.x * p.y < 0)
                 continue;
+            // Clear the windflowers' full sweep, including the drop zones.
+            if (p.x > -10 && p.x < 32 && p.y < -24 && p.y > -40)
+                continue;
             if (p.x > -19.5f && p.x < -8 && p.y < -4 && p.y > -30)
                 continue;
             if (treeCount < TREES)
@@ -137,6 +141,13 @@ static void step(void) {
         return;
     }
     pactStep();
+    if (bell)
+        bell--;
+    if (perch > ROOST) {
+        Perch then = platform(perch, tick - 1), now = platform(perch, tick);
+        den = Vector2Add(den, Vector2Subtract(now.p, then.p));
+        height = now.y;
+    }
     if (handoff)
         handoff--;
     if (slam)
@@ -183,10 +194,12 @@ static void step(void) {
     gliding = leader == 2 && down(A, KEY_SPACE) && vy < -.021f;
     if (gliding)
         vy = -.021f;
+    bool riding = perch > ROOST && vy == 0;
     float previousHeight = height;
     height += vy;
     vy -= .012f;
-    findLanding(previousHeight);
+    if (!riding)
+        findLanding(previousHeight);
     if ((height <= 0 || perch >= 0) && vy < 0) {
         height = fmaxf(0, height);
         if (!height)
@@ -245,15 +258,17 @@ static void step(void) {
             healing = 42;
         }
         float d = Vector2Distance(den, rescue[i]);
-        if (freed[i] || d > 4.3f || !bark)
+        bool song = i == 1 && sung == BLOOMS;
+        if (freed[i] || (!song && (d > 4.3f || !bark)))
             continue;
-        if (buds < price) {
+        if (!song && buds < price) {
             tell("GATHER MORE SUNBUDS");
             continue;
         }
         petals = 38;
         shatter = rescue[i];
-        buds -= price;
+        if (!song)
+            buds -= price;
         freed[i] = true;
         order[saved++] = i;
         packTrail[i] = rescue[i];
@@ -261,7 +276,7 @@ static void step(void) {
         score += 1250;
         ping(11);
         captain = saved - 1;
-        tell(introductions[i]);
+        tell(song ? "SKY SONG   ASH IS FREE" : introductions[i]);
     }
     for (int i = 0; i < saved; i++) {
         int k = order[i];
