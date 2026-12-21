@@ -10,7 +10,7 @@ for (const name of process.argv.slice(2)) {
   const gardens = name === "moth" && job === "gardens" && process.env.CW_GAME_DEEP;
   const canopy = name === "wildwood" && job === "canopy";
   const cityJob = name === "neon" &&
-    ["wire", "fence", "tour", "yard", "city", "press", "gallery"].includes(job);
+    ["wire", "fence", "tour", "yard", "city", "press", "gallery", "glass"].includes(job);
   const crane = name === "ironworks" && job === "crane";
   const route = gardens || canopy || crane || cityJob ? job : "";
   const skyjack = name === "neon" && process.env.CW_SKYJACK === "1";
@@ -40,11 +40,16 @@ for (const name of process.argv.slice(2)) {
     const shot = (id) =>
       call("frame", { op: "screenshot", path: resolve(dir, id + ".png") });
     const bike = !route && skyjack;
-    if (name === "neon" && !route) {
+    if (route === "glass") {
+      for (let n = 0; n < 2; n++) {
+        await call("frame", { op: "step", frames: 2 });
+        await call("input", { op: "press", button: "left", frames: 1 });
+      }
+    } else if (name === "neon" && !route) {
       await call("frame", { op: "step", frames: 5 });
       await call("input", { op: "press", button: bike ? "left" : "right", frames: 1 });
     }
-    await call("frame", { op: "step", frames: name === "neon" ? (route ? 8 : 2) : 12 });
+    await call("frame", { op: "step", frames: name === "neon" ? (route && route !== "glass" ? 8 : 2) : 12 });
     // These are the same held inputs as the simulation, indexed by game tick.
     // Start launches without swallowing a South press on the first tick.
     const mantis = name === "circuit" && process.env.CW_GAME_DEEP && !art;
@@ -408,7 +413,8 @@ for (const name of process.argv.slice(2)) {
         ],
         hydro: [30, 62, 85, 107, 145, 260, 407, 467, 620, 802, 840, 1370, 1718, 1780],
         neon:
-          route === "gallery" ? [160,222,278,322,369,395,445,510,540,563,590,605,622,676,721,838,918,945,989,1110,1190,1240]
+          route === "glass" ? [8,32,52,75,93,105,115,120,121,124,128,134,160,190,210,330,469,790,1150]
+            : route === "gallery" ? [160,222,278,322,369,395,445,510,540,563,590,605,622,676,721,838,918,945,989,1110,1190,1240]
             : route === "press"
             ? [8, 34, 70, 96, 109, 140, 248, 415, 445, 567, 795, 1032, 1060]
             : route === "city"

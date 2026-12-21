@@ -82,7 +82,14 @@ static void gauntlet(Camera3D cam, float t, float reloadLift) {
         }
     }
     if (loading) {
-        casing(0, .08, .042, .023, .068, .022, rubber);
+        casing(0, .08, .042, .023, .068, .022, finishCoat(rubber, 251));
+        for (int j = 0; j < 5; j++) {
+            casing(0, .059f + j * .015f, .013, .007f, .004f, .003f, j < 3 ? lit(SEA) : lit(SUN));
+        }
+        for (int s = -1; s <= 1; s += 2) {
+            casing(s * .018, .088, .017, .003f, .048f, .003f, finishCoat(rim, 254));
+            casing(s * .022, .127, .04, .003f, .006f, .02f, rubber);
+        }
         casing(0, .138, .042, .023, .012, .023, rim);
         casing(0, .085, .017, .011, .043, .002, plate);
     } else if (arcLife > 8) {

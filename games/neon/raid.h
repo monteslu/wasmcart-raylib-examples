@@ -81,7 +81,10 @@ static void alertCops(int n) {
     }
     unseen = 0;
 }
+static int remaining(void);
+#include "capacitor.h"
 static void newStreet(void) {
+    clearCapacitor();
     gloveWait = arcLife = arcGuard = 0;
     airTicks = 0;
     illuminated = false;
@@ -136,8 +139,7 @@ static void streetStep(void) {
         impact--;
     if (cooldown)
         cooldown--;
-    if (reload && !--reload)
-        clips = 10;
+    feedPack();
     aimAt = -1;
     if (job)
         return;
@@ -190,8 +192,10 @@ static void streetStep(void) {
     }
     if (trigger && !reload && !cooldown) {
         cooldown = 10;
-        if (!--clips)
-            reload = (banked & 2) ? 33 : 58;
+        if (!--clips) {
+            capacitor.attempted = false;
+            reload = reloadTicks();
+        }
         ping(3);
         endpoint =
             P(driver.x + dir.x * 28, 1.62f + jumpY + tanf(pitchView) * 28, driver.y + dir.y * 28);
@@ -199,11 +203,7 @@ static void streetStep(void) {
             Sentry *g = guards + aimAt;
             endpoint = P(g->pos.x, g->y, g->pos.y);
             impact = 7;
-            if (!--g->hp) {
-                g->burst = 33;
-                score += 150;
-                ping(0);
-            }
+            capacitorHit(aimAt);
         }
     }
     if (raid >= 0 && !cash && !remaining() && walking &&

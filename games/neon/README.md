@@ -129,6 +129,18 @@ Select a district with Left or Right on the title screen. West or C chooses a co
 
 **Catch a drone shot.** Stand in the marked spot and tap West or C when you see **Counter now**. Your glove catches the strike for a quarter of a second. A hit sends four points of damage back to the drone, awards 125 points, and cuts the recharge from 1.8 seconds to under a second. Keep moving if two drones target you at once. While on foot during a vault job, pause to change radio stations.
 
+### Chain a shot at Glass Vault
+
+Press Left twice from The Wire to start at Glass Vault. Four drones guard the case. A drone’s lens opens and turns gold as it lines up a strike. Keep an eye on the beams while you reload.
+
+| Seat the magazine | Chain a shot |
+|---|---|
+| ![Reload marker entering the mint zone](../../art/neon/screenshot-18.png) | ![The pulse jumps between two sentries](../../art/neon/screenshot-19.png) |
+
+After the tenth shot, release Fire. Tap **North, right shoulder, V or F** when the white marker enters the mint section of the bar. A successful tap finishes the reload and fires. Your next hit deals three damage and earns 75 points. If another drone is within seven meters of that one and there’s a clear path between them, the pulse jumps across for three more damage and another 150 points. A missed shot keeps the charge for the next hit.
+
+You get one attempt per magazine. An early or late tap leaves the automatic reload running. You can also keep holding Fire to skip the timing challenge. The West Exchange upgrade shortens the whole reload, so watch the marker.
+
 | District | Security drones | Take | Permanent upgrade |
 |---|---:|---:|---|
 | Pier Payroll | 2 | $2,500 | One extra armor segment |

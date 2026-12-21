@@ -18,35 +18,103 @@ static void casing(float x, float y, float z, float w, float h, float d, Color c
     }
 }
 #include "induction.h"
+#include "wing.h"
+// Jointed glove and cuff in sidearm space. Fingers wrap from the palm on
+// the right to the front of the grip, with the thumb crossing the near side.
+static void triggerHand(Color leather, Color plate, Color seam) {
+    Color cloth = finishCoat(C(253455), 249);
+    Vector3 cuff = weaponPoint(.022, -.123, -.071);
+    Vector3 elbow = weaponPoint(.126, -.201, -.247);
+    DrawCylinderEx(elbow, cuff, .092, .048, 16, cloth);
+    for (int j = 0; j < 3; j++) {
+        float t = .59f + j * .114f;
+        DrawCylinderEx(Vector3Lerp(elbow, cuff, t), Vector3Lerp(elbow, cuff, t + .083f),
+                       .072f - j * .005f, .068f - j * .005f, j == 1 ? 16 : 12,
+                       j == 1 ? seam : leather);
+    }
+    DrawCylinderEx(cuff, weaponPoint(.025, -.068, -.018), .048f, .039f, 14, leather);
+    DrawCylinderEx(weaponPoint(.032, -.111, -.012), weaponPoint(.029, -.057, -.007), .041f, .034f,
+                   12, cloth);
+    DrawSphereEx(weaponPoint(.024, -.073, -.021), .036f, 10, 16, leather);
+    for (int i = 0; i < 4; i++) {
+        float y = -.047f - i * .019f, z = i == 0 ? .057f : .034f - .003f * i;
+        Vector3 root = weaponPoint(.043f, y - .006f, -.014f);
+        Vector3 joint = weaponPoint(.044f, y, z - .012f);
+        Vector3 knuckle = weaponPoint(.014f, y, z + .007f);
+        Vector3 tip = weaponPoint(-.024f, y - .006f, z - .002f);
+        DrawCylinderEx(root, joint, .014, .013, 9, leather);
+        DrawCylinderEx(joint, knuckle, .014, .011, 9, plate);
+        DrawCylinderEx(knuckle, tip, .011, .009, 9, cloth);
+        DrawSphereEx(knuckle, .012, 6, 10, leather);
+        DrawSphereEx(tip, .0095, 6, 9, cloth);
+    }
+    Vector3 heel = weaponPoint(.013, -.093, -.042);
+    Vector3 base = weaponPoint(-.023, -.071, -.041);
+    Vector3 knuckle = weaponPoint(-.041, -.054, -.015);
+    Vector3 tip = weaponPoint(-.038, -.045, .016);
+    DrawCylinderEx(heel, base, .028f, .021f, 12, cloth);
+    DrawCylinderEx(base, knuckle, .022f, .015f, 12, leather);
+    DrawSphereEx(base, .021f, 10, 13, cloth);
+    DrawSphereEx(knuckle, .016f, 9, 11, plate);
+    DrawCylinderEx(knuckle, tip, .016f, .012f, 10, cloth);
+    DrawSphereEx(tip, .012f, 8, 11, leather);
+    DrawCylinderEx(weaponPoint(-.034, -.065, -.056), weaponPoint(-.05, -.053, -.027), .005, .004, 8,
+                   plate);
+    DrawCylinderEx(weaponPoint(-.009, -.081, -.06), weaponPoint(-.024, -.075, -.057), .002, .002, 7,
+                   seam);
+    DrawCylinderEx(weaponPoint(.008, -.106, -.099), weaponPoint(.043, -.11, -.088), .005f, .005f, 8,
+                   plate);
+}
+static void pulseChamber(float back, Color rim, Color frame) {
+    // A glass capacitor along the left of the receiver. Bands fill as the
+    // magazine seats, then the charge follows the conducting rail.
+    float z = .013f + back;
+    Color charge = capacitor.life || capacitor.primed ? lit(C(6cfcff)) : lit(C(ff6935));
+    casing(-.03, .001, z + .026, .008, .015, .055, frame);
+    DrawCylinderEx(weaponPoint(-.038, 0, z - .032), weaponPoint(-.038, 0, z + .082), .012, .012, 12,
+                   frame);
+    DrawCylinderEx(weaponPoint(-.04, 0, z - .026), weaponPoint(-.04, 0, z + .075), .009, .009, 12,
+                   charge);
+    for (int i = 0; i < 5; i++) {
+        float u = z + i * .024f - .024f;
+        DrawCylinderEx(weaponPoint(-.039f, 0, u), weaponPoint(-.039f, 0, u + .007f), .013, .013, 10,
+                       rim);
+    }
+    casing(-.045f, .011, z + .025, .002f, .002, .055, rim);
+    casing(-.045f, -.011, z + .025, .002f, .002, .055, rim);
+    for (int i = 0; i < 2; i++) {
+        float u = z - .031 + i * .108f;
+        DrawCylinderEx(weaponPoint(-.038, 0, u), weaponPoint(-.038, 0, u + .009), .016, .016, 12,
+                       frame);
+    }
+    if (capacitor.primed || capacitor.life)
+        lamp(weaponPoint(-.036, .012, z + .081), weaponPoint(-.026, .013, z + .141), .0024, SEA);
+}
 static void sidearm(Camera3D cam, float t) {
     Vector3 forward = Vector3Normalize(Vector3Subtract(cam.target, cam.position));
     Vector3 across = Vector3Normalize(Vector3CrossProduct(forward, cam.up));
     Vector3 up = Vector3CrossProduct(across, forward);
     float kick = fmaxf(0, cooldown - 3) / 7.f;
-    float swap = sinf(reload * PI / ((banked & 2) ? 33 : 58));
+    float swap = sinf(reload * PI / reloadTicks());
     gauntlet(cam, t, swap);
     handOrigin = Vector3Add(
         cam.position,
         Vector3Add(Vector3Scale(forward, .39f - .044f * kick),
                    Vector3Add(Vector3Scale(across, .163f + .012f * sinf(stride)),
-                              Vector3Scale(up, -.132f + swap * .045f + .007f * cosf(stride * 2) +
+                              Vector3Scale(up, -.118f + swap * .082f + .007f * cosf(stride * 2) +
                                                    .004f * sinf(t * 3)))));
     handZ = Vector3Normalize(
         Vector3Add(forward, Vector3Add(Vector3Scale(across, -.19f - .72f * swap),
                                        Vector3Scale(up, .083f + .35f * kick + .65f * swap))));
     handX = Vector3Normalize(Vector3CrossProduct(handZ, up));
     handY = Vector3CrossProduct(handX, handZ);
-    Color steel = C(344060), rubber = C(0e1421), trim = C(b27c47);
-    DrawCylinderEx(weaponPoint(.07f, -.18f, -.22f), weaponPoint(0, -.105f, -.04f), .081, .054, 12,
-                   C(35446a));
-    DrawCylinderEx(weaponPoint(.01f, -.119f, -.055f), weaponPoint(0, -.10f, -.027f), .063, .063, 12,
-                   rubber);
-    DrawSphereEx(weaponPoint(0, -.092f, .003f), .058, 7, 11, rubber);
-    for (int i = 0; i < 4; i++) {
-        float y = -.064f - i * .017f;
-        DrawCylinderEx(weaponPoint(-.044f, y, .022f), weaponPoint(.022f, y, .046f), .013, .012, 8,
-                       C(292c41));
-    }
+    float cant = .39f * swap;
+    Vector3 xAxis = handX;
+    handX = Vector3Add(Vector3Scale(xAxis, cosf(cant)), Vector3Scale(handY, sinf(cant)));
+    handY = Vector3CrossProduct(handX, handZ);
+    Color steel = finishCoat(C(3e5374), 254), rubber = finishCoat(C(141a2b), 251),
+          trim = finishCoat(C(d38039), 254);
+    triggerHand(rubber, steel, trim);
     casing(0, -.05f, 0, .024, .064, .023, rubber);
     casing(0, -.026f, .064f, .027, .014, .114, rubber);
     casing(0, .002f, .064f - .033f * kick, .025, .019, .116, steel);
@@ -65,6 +133,7 @@ static void sidearm(Camera3D cam, float t) {
                i < clips ? lit(SEA) : rubber);
     // Split slide shroud, ejector, three raised lands and a copper breech.
     float back = -.033f * kick;
+    pulseChamber(back,trim,rubber);
     for (int side = -1; side <= 1; side += 2) {
         float x = side * .026f;
         quad(weaponPoint(x, .018f, back - .046), weaponPoint(x * .63, .028, back - .043),
@@ -134,28 +203,30 @@ static void drawVaults(float t, Camera3D cam, bool mirror) {
                 lamp(q, Vector3Add(q, Vector3Scale(a, .9f * (1 - f))), .04f * (1 - f),
                      j % 3 ? SUN : ROSE);
             }
-            DrawSphereEx(p, .85f * (1 - f), 6, 9, lit(g.burst > 25 ? WHITE : C(ff6722)));
+            // Pull the engine apart in the air. Bright fragments leave the
+            // center open so that a chain is visible through the explosion.
+            DrawSphereEx(p, .32f * (1 - f), 8, 11, lit(g.burst > 29 ? WHITE : C(ff6221)));
+            for (int j = 0; j < 9; j++) {
+                float a = j * 2.4f + i, r = (.19f + f * 1.67f) * (.76f + .64f * seed(21 * i + j));
+                Vector3 q =
+                    Vector3Add(p, P(r * cosf(a), r * sinf(a) - 3 * f * f, .3f * sin(2 * a)));
+                Vector3 end =
+                    Vector3Add(q, P(.24f * cosf(a + f * 9), .29f * sinf(a + f * 9), .16f));
+                DrawCylinderEx(q, end, .12f * (1 - f), .03f * (1 - f), 5,
+                               finishCoat(C(5a6076), 254));
+                lamp(q, Vector3Lerp(q, end, .65f), .045f * (1 - f), j % 2 ? C(ff872b) : SUN);
+            }
         }
         if (!g.hp)
             continue;
-        DrawSphereEx(p, .48f, 7, 12, C(243453));
-        Vector3 front = Vector3Normalize(Vector3Subtract(cam.position, p));
-        DrawSphereEx(Vector3Add(p, Vector3Scale(front, .39f)), .21f, 6, 9,
-                     lit(g.charge < 36 ? SUN : ROSE));
-        for (int a = -1; a <= 1; a += 2) {
-            Vector3 hub = Vector3Add(p, P(.83f * a, .18f, 0));
-            DrawCylinderEx(p, hub, .13, .065, 8, C(b28964));
-            DrawCylinderEx(hub, Vector3Add(hub, P(0, .07f, 0)), .34, .32, 12, C(31405f));
-            Vector3 d = P(.48f * cosf(t * 47), .0f, .48f * sinf(t * 47));
-            hub.y += .11f;
-            lamp(Vector3Add(hub, d), Vector3Subtract(hub, d), .026, ROSE);
-        }
+        sentryBody(g, i, t);
         if (g.charge <= 35) {
             Vector3 q = P(g.aim.x, .07f, g.aim.y);
             lamp(p, q, .014f, ROSE);
             DrawCircle3D(q, 2.4f, P(1, 0, 0), 90, lit(ROSE));
         }
     }
+    drawDischarge();
     if (walking && !mirror && !press.open)
         sidearm(cam, t);
 }
@@ -205,6 +276,7 @@ static void streetHud(Camera3D cam) {
     if (hurt)
         DrawRectangleLinesEx((Rectangle){0, 0, 800, 450}, hurt * .45f, Fade(ROSE, hurt / 32.f));
     if (walking) {
+        packHud();
         if (canShootPhoto()) {
             pill(608,349,177,37,Fade(INK,.92f));
             cartHint(696,367,22,WC_WEST,"","Photo job");

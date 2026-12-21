@@ -20,6 +20,7 @@ for (const [name, trace, unlock] of [
   ["neon", "neon-gallery", 2048],
   ["neon", "neon-press", 63 << 5],
   ["neon", "neon-yard", 0],
+  ["neon", "neon-glass", 4],
   ["wildwood", "wildwood", 0],
   ["wildwood", "wildwood-canopy", 0],
   ["crystal", "crystal", 0],
@@ -31,14 +32,14 @@ for (const [name, trace, unlock] of [
   const host = new CartHost();
   await host.load("dist/" + name + ".wasc", {});
   prepareReplay(host);
-  const expected = { neon: 17, starbreaker: 10, wildwood: 7, crystal: 5, ironworks: 7, hydro: 5 };
+  const expected = { neon: 19, starbreaker: 10, wildwood: 7, crystal: 5, ironworks: 7, hydro: 5 };
   assert.equal(host.getManifest().art.screenshots.length, expected[name]);
   const inputs = readFileSync(".work/" + trace + "-input.txt", "utf8")
     .trim()
     .split(/\s+/)
     .map(Number);
   const choose =
-    unlock === 1 ? [2048, 0] : unlock === 8 ? [1024, 0] : [];
+    unlock === 1 ? [2048, 0] : unlock === 8 ? [1024, 0] : unlock === 4 ? [1024, 0, 1024, 0] : [];
   for (const buttons of [0, ...choose, 0, 64, ...inputs, 0, 0])
     host.runFrame([{ connected: true, buttons }]);
   const save = progress(host);
@@ -70,6 +71,10 @@ for (const [name, trace, unlock] of [
   assert.equal(save.medals, 2);
   assert(save.record > 0);
   if (unlock) assert.equal(save.vaults, unlock);
+  if (trace === "neon-glass") {
+    assert.equal(save.record, 7875);
+    assert.equal(save["port-account"], 6000 * 4);
+  }
   if (trace === "ironworks-crane") assert.equal(save.record, 27310);
   if (trace === "wildwood-canopy") assert.equal(save.record, 18575);
   if (name === "crystal") assert.equal(save.record, 23625);

@@ -33,6 +33,7 @@ static void freeCity(void) {
     danger = heat = jumpY = lift = motor = skid = steer = boostPower = 0;
     popup = flash = hit = nitro = saleTicks = ticket = 0;
     raid = aimAt = -1;
+    clearCapacitor();
     clips = 10;
     armor = (difficulty == EASY ? 8 : difficulty == EXPERT ? 4 : 6) + (banked & 1);
     for (int i = 0; i < 5; i++)

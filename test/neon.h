@@ -1,3 +1,4 @@
+#include "glass.h"
 #include "press.h"
 #include "gallery.h"
 #include "buyer.h"
@@ -256,4 +257,5 @@ static void checkGame(void) {
     checkSkyjack();
     checkWire();
     checkDispatch();
+    glassRun();
 }
