@@ -4,9 +4,22 @@
 
 Explore an island after a rainstorm. The Sunset Strip faces the sea. Follow it north past the wheel and the lighthouse, drift through the downtown nightlife, or collect the six hidden caches in the plazas.
 
+## Skyjack
+
+Press **Left** once from Pier Payroll on the title screen. The bike is waiting on the seafront. Your target carries a flight recorder that Port Coral wants back.
+
+| Pulse launcher | Getaway |
+|---|---|
+| ![Helmet view and EMP arc](../../art/neon/screenshot-4.png) | ![Motorcycle escape](../../art/neon/screenshot-5.png) |
+
+1. Face the drone and get within 52 meters. Hold the right shoulder or F to fire. The gold circle confirms a lock. North or V toggles helmet view.
+2. After each pair of hits the drone raises a shield. Ease off the throttle to stay behind it. The red circle forecasts where the next strike will land. Change your speed or turn to escape it.
+3. Once the drone falls, brake with Down and use the left shoulder or E to get off. Walk to the case. Take the bike back or steal a passing car.
+4. Escape the search and bring the recorder to Port Coral for $8,100. You unlock one nitro charge per run. Press the right shoulder or F while driving to spend it after the interception or on a vault job.
+
 ## The vault jobs
 
-Select a district with Left or Right on the title screen. Face the illuminated case from the street, aim at it and hold **North, right shoulder, V or F** to fire. Each shot pulls toward a nearby drone in the reticle. The sidearm reloads automatically after ten rounds. Watch the red beams. Move away from the marked spot or jump just before the shot lands.
+Select a district with Left or Right on the title screen. West or C chooses a coupe or motorcycle before you start. Face the illuminated case from the street, aim at it and hold **North, right shoulder, V or F** to fire. Each shot pulls toward a nearby drone in the reticle. The sidearm reloads automatically after ten rounds. Watch the red beams. Move away from the marked spot or jump just before the shot lands.
 
 | District | Security drones | Take | Permanent upgrade |
 |---|---:|---:|---|
@@ -14,7 +27,7 @@ Select a district with Left or Right on the title screen. Face the illuminated c
 | West Exchange | 3 | $4,250 | Faster reloads |
 | Glass Vault | 4 | $6,000 | Shorter police searches |
 
-Walk up to the case once the last drone falls. Get back to your car or take another one. Each pink marker on the map is a vault. The cyan dot is your parked car. The gold route leads to Port Coral once you have the money.
+Walk up to the case once the last drone falls. Mount the bike, get back in your car or take another vehicle. Each pink marker on the map is a vault. The cyan dot is your parked car. The gold route leads to Port Coral once you have the money.
 
 Turn a corner to break line of sight or put at least 38 meters between you and every patrol. Stay clear of the helicopter’s searchlight. The white circle on your map turns gold when the beam finds you. Stay out of sight for six seconds while the mint bar fills. Switching cars while hidden drops one wanted level. Drive or walk into the Port Coral ring after the search ends to bank the take. Each vault saves its upgrade. Collect all three to claim the island.
 
@@ -57,6 +70,6 @@ Select a difficulty with Up and Down before starting. Easy gives 105 seconds, Ar
 
 ## Build
 
-From the repository root run `bash scripts/build.sh neon` to create `dist/neon.wasc`. Run `bash scripts/expedition.sh neon` to check all three vaults, vehicle theft, loss, free drive, reversing, plaza rewards, arrest, timeout and completed heist and courier runs at every difficulty.
+From the repository root run `bash scripts/build.sh neon` to create `dist/neon.wasc`. Run `bash scripts/expedition.sh neon` to check Skyjack, all three vaults, vehicle theft, loss, free drive, reversing, plaza rewards, arrest, timeout and completed heist and courier runs at every difficulty.
 
 ![Later in the run](../../art/neon/screenshot-2.png)

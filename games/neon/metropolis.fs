@@ -81,6 +81,19 @@ vec3 sea(vec3 p, vec3 view) {
 }
 // Intersect the reflected ray with the two nearest facade planes. Sample
 // strip lights, window rows and covered shop fronts at the reflected height.
+// Raindrops land at fresh positions each cycle. The short-lived ripples
+// distort reflected shop signs in the puddles nearest the camera.
+vec2 ripple(vec2 p) {
+    vec2 cell=floor(p);
+    float time=run.y*1.45+hash(cell);
+    vec2 key=cell+floor(time)*vec2(3.78,1.26);
+    vec2 d=fract(p)-.5+.56*(vec2(hash(key),hash(key+8.1))-.5);
+    float t=fract(time);
+    float radius=length(d);
+    float rim=radius-.21*t;
+    float wave=exp(-abs(rim)*62.)*sin(rim*131.);
+    return d*(wave*(1.-t)*.37/max(.02,radius));
+}
 vec3 asphalt(vec3 p, vec3 view) {
     vec2 q = p.xz;
     float pool = smoothstep(.27, .81, fbm(q * .58));
@@ -101,6 +114,13 @@ vec3 asphalt(vec3 p, vec3 view) {
     puddleUV.y=1.-puddleUV.y;
     float water=smoothstep(.23,.63,pool);
     vec2 wobble=vec2(grain*.003,distortion*(.047-.031*water));
+    float nearWet=water*(1.-smoothstep(6.,21.,length(q-eye.xz)));
+    vec2 drops=vec2(0.);
+    if(nearWet>.02){
+        drops=ripple(q*1.17)+ripple(mat2(1.44,.87,-.87,1.44)*q+13.);
+        wobble+=drops*nearWet*.085;
+    }
+    col+=abs(drops.x+drops.y)*nearWet*vec3(.22,.37,.47);
     vec3 street=texture(streetMirror,puddleUV+wobble).rgb*.46;
     street+=texture(streetMirror,puddleUV-wobble*.55).rgb*.34;
     street+=texture(streetMirror,puddleUV+vec2(.001,grain*.09)).rgb*.2;

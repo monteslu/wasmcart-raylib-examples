@@ -17,6 +17,35 @@ static void checkRun(int tier, FILE *trace) {
     bool relay = false, boost = false, parry = false, rocket = false;
     int target = -1;
     for (int i = 0; i < 5400 && mode == PLAY; i++) {
+        if (raid.active) {
+            pad = taps = 0;
+            int i = raid.deck * 2;
+            if (i < 6 && !raid.guardBot[i].hp)
+                i++;
+            bool travel =
+                raid.p.z > 3 + doors[raid.deck > 2 ? 2 : raid.deck] + (raid.deck < 3 ? 9 : 0);
+            Vector3 d = travel ? P(0, 0, -1) : sub(raid.guardBot[i].p, raid.p);
+            float a = atan2f(d.x, -d.z) - raid.heading;
+            a = atan2f(sinf(a), cosf(a));
+            if (fabsf(a) > .022f)
+                pad |= a < 0 ? 1024 : 2048;
+            if (travel && fabsf(a) < .024f)
+                pad |= 256;
+            if (!travel && fabsf(a) < .08f) {
+                pad |= 1;
+                if (!raid.bomb)
+                    taps |= 4;
+            }
+            for (int j = 0; j < 32; j++)
+                if (!raid.cell && raid.plasma[j].life &&
+                    Vector3Distance(raid.p, raid.plasma[j].p) < 3)
+                    taps |= 2;
+            if (tier == ARCADE)
+                fprintf(trace, "%d\n", pad | taps);
+            tick++;
+            step();
+            continue;
+        }
         if (target < 0 || target >= count() || !active(target)) {
             target = -1;
             float closest = -2;
@@ -66,6 +95,7 @@ static void checkRun(int tier, FILE *trace) {
         if (missile.life)
             rocket = true;
     }
+    assert(raid.active && raid.boom == 94 && raid.suit > 0);
     assert(relay && boost && rocket);
     if (tier == ARCADE)
         assert(parry);
@@ -80,6 +110,26 @@ static void checkGame(void) {
     fclose(trace);
     mode = PLAY;
     pad = taps = 0;
+    reset();
+    assert(!raid.active);
+    board();
+    assert(!passable(P(0, 1.6, -13)) && !laneClear(raid.p, emplacements[2]));
+    pad = 32;
+    step();
+    assert(raid.p.x > 0);
+    pad = 0;
+    taps = 2;
+    step();
+    assert(raid.guard && raid.cell);
+    taps = 0;
+    board();
+    medals = 0;
+    for (int i = 0; i < 1800 && mode == PLAY; i++) {
+        tick++;
+        step();
+    }
+    assert(mode == END && !raid.suit);
+    mode = PLAY;
     reset();
     Vector3 start = ship;
     for (int i = 0; i < 120; i++) {

@@ -50,7 +50,11 @@ static void seriesTitle(void) {
     DrawRectangleRounded((Rectangle){32,248,327,63},.2f,6,Fade(shadow,.87f));
     cartGlyph(WC_DPAD,55,278,27,"");
     seriesLeft(TextFormat("%s   $%d",vaultNames[districtStart],payouts[districtStart]),80,257,16,1,WHITE);
-    const char *upgrade[]={"ARMOR","QUICK RELOAD","SCANNER JAMMER"};
+    if(districtStart!=3){
+        pill(602,74,168,36,Fade(shadow,.9f));
+        cartHint(686,92,23,WC_WEST,"",chooseBike?"C   /   Bike":"C   /   Coupe");
+    }
+    const char *upgrade[]={"ARMOR","QUICK RELOAD","SCANNER JAMMER","NITRO CELL"};
     seriesLeft(TextFormat("%s   /   %s",banked&(1<<districtStart)?"OWNED":"UNLOCK",upgrade[districtStart]),80,283,13,1,ac);
 #endif
     int fs = 18;
@@ -83,7 +87,10 @@ static void seriesIntermission(void) {
         label(TIP, 400, 197, 704, 17, WHITE);
         controls(245);
 #if SHOWCASE == 5
-        cartHint(400, 382, 25, WC_NORTH, "", "V   Switch view");
+        if (aboard())
+            cartHint(400, 382, 25, WC_WEST, "", "Z   Grenade");
+        else
+            cartHint(400, 382, 25, WC_NORTH, "", "V   Switch view");
 #endif
         text("ARROWS", 200, 264, 12, ac);
         text("SPACE", 360, 264, 12, ac);

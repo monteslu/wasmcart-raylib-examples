@@ -27,10 +27,10 @@ for NAME; do
     reef) TITLE='Reef Raiders'; DESCRIPTION='Grab pearls, disrupt rival divers and bank the richest haul before sunset.'; PLAYERS=4;;
     circuit) TITLE='Circuit Panic'; DESCRIPTION='Dodge live circuits, jump the current and survive a shrinking electrical arena.'; PLAYERS=4;;
     hydro) TITLE='Hydro Rush'; DESCRIPTION='Carve through tropical swells, race through the gates and boost for the finish.';;
-    neon) TITLE='Neon Pursuit'; DESCRIPTION='Raid guarded vaults, steal cars and shake the police in an open coastal city.';;
+    neon) TITLE='Neon Pursuit'; DESCRIPTION='Rob vaults, intercept a drone by motorcycle and evade police in an open coastal city.';;
     wildwood) TITLE='Wildwood'; DESCRIPTION='Explore a woodland valley, evade thorn wolves and rescue four animal companions.';;
     crystal) TITLE='Crystal Depths'; DESCRIPTION='Chart the flooded caverns, recover three sun pearls and open the hydra vault.';;
-    starbreaker) TITLE='Starbreaker'; DESCRIPTION='Fly freely between towers, hunt three squadrons and bring down the flagship.';;
+    starbreaker) TITLE='Starbreaker'; DESCRIPTION='Fly freely between towers, hunt three squadrons and board the flagship to destroy its reactor.';;
     ironworks) TITLE='Ironworks'; DESCRIPTION='Demolish the foundry with a magnetic cannon and break the rotor core.';;
     *) echo "Unknown game $NAME" >&2; exit 1;;
   esac

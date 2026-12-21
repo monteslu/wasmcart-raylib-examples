@@ -124,76 +124,6 @@ static void storefront(ShopSide s, int key, float time, bool close, bool deco) {
 }
 // The soles follow alternating stance and swing arcs. A slight shoulder dip
 // keeps people from appearing to slide rigidly along the curb.
-static void walker(ShopSide s, int k, float t, bool umbrella, bool detail) {
-    float velocity = 1.04f + .61f * seed(k + 75);
-    float f = fmodf(seed(k) * 74 + t * velocity, 74);
-    float u = 18.5f - fabsf(f - 37), travel = f < 37 ? 1 : -1;
-    float d = 1.49f + .76f * seed(k + 14);
-    float height = .94f + .18f * seed(k + 21), step = t * velocity * 4.87f + k;
-    float hip = .13f + height * (.79f + .048f * fabsf(sinf(step)));
-    Color coat = shopNeon(k + 169), denim = C(20253a),
-          skin = seed(k + 21) > .5f ? C(c78161) : C(82525a);
-    Vector3 waist = pavement(s, u, hip, d);
-    DrawCylinderEx(waist, pavement(s, u + .071f * travel, hip + .54f * height, d), .154f, .225f, 6,
-                   coat);
-    DrawSphereEx(pavement(s, u + .07f * travel, hip + .76f * height, d), .164f, 4, 6, skin);
-    if (detail)
-        DrawSphereEx(pavement(s, u + .035f * travel, hip + .82f * height, d), .164f, 4, 6, denim);
-    for (int i = -1; i <= 1; i += 2) {
-        float swing = i * travel * cosf(step), h = .19f + .13f * fmaxf(0, i * sinf(step));
-        Vector3 toe = pavement(s, u + .32f * swing, h, d + .087f * i);
-        Vector3 knee = pavement(s, u + .13f * swing + .091f * travel, hip - .32f, d + .1f * i);
-        if (detail) {
-            DrawCylinderEx(waist, knee, .11f, .087f, 5, denim);
-            DrawCylinderEx(knee, toe, .087f, .062f, 5, denim);
-            DrawCylinderEx(toe, Vector3Add(toe, P(.15f * travel * s.nz, 0, -.15f * travel * s.nx)),
-                           .074f, .059f, 5, MILK);
-        } else
-            DrawCylinderEx(waist, toe, .092f, .067f, 5, denim);
-        DrawCylinderEx(pavement(s, u, hip + .45f * height, d + .19f * i),
-                       pavement(s, u - .23f * swing, hip, d + .24f * i), .086f, .052f, 5, coat);
-    }
-    if (detail) {
-        Color hair = seed(k + 13) > .71f ? C(99533d) : C(261834);
-        float eyes = hip + .76f * height;
-        Vector3 head = pavement(s, u + .08f * travel, eyes, d);
-        DrawSphereEx(Vector3Add(head, P(0, .126f, 0)), .154f, 4, 7, hair);
-        if (k % 3 == 0) {
-            trimBox(s, u + .12f * travel, eyes + .11f, d, .44f, .047f, .34f, coat);
-            trimBox(s, u - .19f * travel, hip + .29f, d, .18f, .44f, .31f, C(91463b));
-        } else if (k % 3 == 1) {
-            DrawCylinderEx(waist, Vector3Add(waist, P(0, -.27f, 0)), .19f, .29f, 7, coat);
-            DrawSphereEx(pavement(s, u - .04f * travel, eyes + .22f, d), .13f, 4, 6, hair);
-        } else {
-            trimBox(s, u + .21f * travel, eyes + .014f, d, .08f, .072f, .34f, lit(SEA));
-            trimBox(s, u + .14f * travel, hip + .32f, d, .06f, .46f, .041f, MILK);
-        }
-        for (int i = -1; i <= 1; i += 2) {
-            Vector3 eye = pavement(s, u + .212f * travel, eyes + .012f, d + .069f * i);
-            DrawSphereEx(eye, .029f, 3, 4, INK);
-            float swing = cosf(step) * i;
-            Vector3 cuff = pavement(s, u - .22f * swing * travel, hip, d + .24f * i);
-            DrawSphereEx(cuff, .067f, 3, 5, skin);
-            if (i == 1 && !umbrella && seed(k + 87) > .42f)
-                trimBox(s, u - .22f * swing * travel, hip - .26f, d + .29f, .35f, .38f, .17f,
-                        C(d99958));
-        }
-        DrawCylinderEx(pavement(s, u, .135f, d), pavement(s, u, .14f, d), .34f, .34f, 8, C(161527));
-    }
-    if (umbrella) {
-        Vector3 p = pavement(s, u + .24f * travel, hip + 1.07f * height, d);
-        DrawCylinderEx(pavement(s, u + .24f * travel, hip, d), p, .021f, .021f, 4, denim);
-        DrawCylinderEx(p, Vector3Add(p, P(0, .21f, 0)), .69f, .19f, 8, shopNeon(k + 34));
-        if (detail) {
-            for (int i = 0; i < 8; i++) {
-                float a = i * PI * .25f;
-                DrawCylinderEx(Vector3Add(p, P(cosf(a) * .69f, 0, sinf(a) * .69f)),
-                               Vector3Add(p, P(0, .26f, 0)), .018f, .014f, 4, MILK);
-            }
-            strut(s, u, hip + .43f, d + .18f, u + .24f * travel, hip + .33f, d, .064f, coat);
-        }
-    }
-}
 static void streetSeats(ShopSide s, int k) {
     float x = seed(k + 15) < .5f ? -16 : 16;
     Color c = shopNeon(k), metal = C(28354b);
@@ -231,15 +161,6 @@ static void street(int ix, int iz, float t) {
             laneDetails(side, k, t, range < 41);
         if (range < 47 || stand)
             streetSeats(side, k);
-        if (range < 66) {
-            walker(side, k, t, seed(k + 29) > .46f, detailed);
-            if (range < 48) {
-                walker(side, k + 477, t, false, range < 31);
-                walker(side, k + 832, t, true, range < 33);
-                if (deco || k % 2)
-                    walker(side, k + 1211, t, false, range < 28);
-            }
-        }
     }
 }
 
@@ -270,8 +191,6 @@ static void promenade(float t) {
         if (d < 63) {
             shopName(s, names[i], 0, 4.46f, .81f, i % 2 ? SEA : SUN);
             curbLamp(s, -span - 1.56f, 813 + i);
-            walker(s, i + 319, t, i % 2, d < 36);
-            walker(s, i + 697, t, false, d < 31);
             if (i % 2 == 0)
                 blade(s, 108 + i, span - .6f, t, i == 0 ? "BAR" : "ICE");
             if (i % 3 == 1) {

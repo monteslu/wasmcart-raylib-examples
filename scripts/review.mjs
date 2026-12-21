@@ -5,7 +5,10 @@ import { mkdirSync, readFileSync } from "node:fs";
 const url = process.env.ROMDEV_URL || "http://127.0.0.1:7331";
 console.log(await (await fetch(url + "/healthz")).json());
 for (const name of process.argv.slice(2)) {
-  const dir = resolve("out/gate", name);
+  const dir = resolve(
+    "out/gate",
+    name === "neon" && process.env.CW_SKYJACK === "1" ? "skyjack" : name,
+  );
   mkdirSync(dir, { recursive: true });
   async function call(tool, args) {
     const res = await fetch(url + "/tool/" + tool, {
@@ -30,7 +33,14 @@ for (const name of process.argv.slice(2)) {
     });
     const shot = (id) =>
       call("frame", { op: "screenshot", path: resolve(dir, id + ".png") });
-    await call("frame", { op: "step", frames: 12 });
+    const bike =
+      name === "neon" &&
+      (process.env.CW_SKYJACK === "1" || process.env.CW_GAME_ART);
+    if (bike) {
+      await call("frame", { op: "step", frames: 5 });
+      await call("input", { op: "press", button: "left", frames: 1 });
+    }
+    await call("frame", { op: "step", frames: bike ? 3 : 12 });
     // These are the same held inputs as the simulation, indexed by game tick.
     // Start launches without swallowing a South press on the first tick.
     const mission = name === "brine" || name === "sunskip";
@@ -46,7 +56,7 @@ for (const name of process.argv.slice(2)) {
       brine: 1372,
       sunskip: 345,
       hydro: 840,
-      neon: 49,
+      neon: 511,
       wildwood: 391,
       crystal: 1160,
       starbreaker: 247,
@@ -57,11 +67,17 @@ for (const name of process.argv.slice(2)) {
       (process.env.CW_GAME_DEEP ||
         process.env.CW_GAME_VIDEO ||
         process.env.CW_GAME_ART)
-        ? readFileSync(resolve(".work", name + "-input.txt"), "utf8")
+        ? readFileSync(
+            resolve(".work", name + (bike ? "-bike-input.txt" : "-input.txt")),
+            "utf8",
+          )
             .trim()
             .split(/\s+/)
             .map(Number)
         : [];
+    if (bike) {
+      for (const tick of [42, 151, 401, 485]) masks[tick] |= 8;
+    }
     function schedule(first, last, launch = 14) {
       const keys = {
         1: "south",
@@ -107,14 +123,14 @@ for (const name of process.argv.slice(2)) {
     if (process.env.CW_GAME_VIDEO) {
       const full = process.env.CW_GAME_VIDEO === "full";
       const frames = full ? masks.length + 150 : 480;
-      if (full && name === "neon") {
+      if (full && !bike && name === "neon") {
         masks[495] |= 8;
         masks[822] |= 8;
       }
       if (full && name === "starbreaker") masks[518] |= 8;
       if (name === "starbreaker") masks[238] |= 8;
       // Sprint back to the coupe to fit the getaway in the short clip.
-      if (!full && name === "neon") {
+      if (!full && !bike && name === "neon") {
         masks.fill(513, 279, 377);
         masks[377] = 16;
         masks.fill(1, 378, 420);
@@ -141,7 +157,7 @@ for (const name of process.argv.slice(2)) {
       if (!original || mission) await replay(0, exposures[name]);
       const [iconX, iconY, edge] = {
         hydro: [704, 440, 512],
-        neon: [940, 412, 620],
+        neon: [638, 374, 644],
         wildwood: [660, 360, 512],
         crystal: [618, 112, 684],
         starbreaker: [600, 272, 720],
@@ -291,10 +307,15 @@ for (const name of process.argv.slice(2)) {
           1843, 2034, 2120, 2478, 2540,
         ],
         hydro: [107, 145, 260, 620, 802, 840, 1370, 1780],
-        neon: [
-          12, 32, 49, 65, 96, 151, 173, 256, 457, 528, 625, 788, 991, 1200,
-          1470,
-        ],
+        neon: bike
+          ? [
+              3, 16, 35, 51, 83, 92, 95, 104, 118, 144, 160, 183, 194, 201, 222,
+              275, 284, 304, 354, 400, 442, 511, 537, 685, 920,
+            ]
+          : [
+              12, 32, 49, 65, 96, 151, 173, 256, 457, 528, 625, 788, 991, 1200,
+              1470,
+            ],
         wildwood: [
           10, 118, 209, 324, 354, 391, 620, 735, 984, 1150, 1420, 1610, 1780,
           1880, 1897, 1953,
@@ -305,6 +326,8 @@ for (const name of process.argv.slice(2)) {
         ],
         starbreaker: [
           20, 45, 62, 104, 212, 247, 317, 486, 653, 742, 851, 918, 963, 1030,
+          1102, 1132, 1155, 1160, 1172, 1210, 1313, 1333, 1383, 1515, 1558,
+          1609, 1665, 1716, 1745, 1851, 1908, 1933,
         ],
         ironworks: [62, 82, 355, 372, 832, 1330, 1353, 1373, 1855],
       };

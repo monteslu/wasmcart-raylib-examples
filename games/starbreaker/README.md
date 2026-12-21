@@ -2,7 +2,7 @@
 
 ![Gameplay](../../art/starbreaker/screenshot-1.png)
 
-Fly a gunship through a city under siege. You control the throttle and heading. Stop and pivot to face a pursuer, reverse out of a firing lane, or circle the flagship while keeping its relays in your sights. Clear three squadrons and destroy the flagship before you lose your hull.
+Fly a gunship through a city under siege. You control the throttle and heading. Stop and pivot to face a pursuer, reverse out of a firing lane, or circle the flagship while keeping its relays in your sights. Clear three squadrons and disable the flagship. Board it on foot and destroy its reactor.
 
 ## Flight controls
 
@@ -38,14 +38,37 @@ A segmented mint ring marks your weapon lock. Turn to put an enemy under your ce
 1. **Patrol.** Three fighters approach from the city center. Fire on the middle ship, then turn toward a wingman.
 2. **Interceptors.** Four fast fighters break formation and try to get behind you. Strafe and turn to keep them in sight.
 3. **Gunships.** Five ships fire spreads. Change direction after they shoot. A close counter can buy time to clear several targets.
-4. **Flagship.** Shoot both orbiting relays to drop the pink shield. Lock on to the core. Watch for orange charges on its cannons before a volley. At half strength the fins shatter and the guns switch to a fast five-way barrage.
+4. **Flagship.** Shoot both orbiting relays to drop the pink shield. Lock on to the armored hull. Watch for orange charges on its cannons before a volley. At half strength the fins shatter and the guns switch to a fast five-way barrage.
 
-A cannon hit or missile impact earns 15 points. Each kill adds 340 points. Destroying the flagship awards 500 points per surviving hull segment.
+A cannon hit or missile impact earns 15 points. Each kill adds 340 points. Breaking the flagship armor awards 500 points per surviving hull segment. You board automatically as the armor bursts.
+
+## Boarding the flagship
+
+| Action | Pad | Keyboard |
+|---|---|---|
+| Walk forward or back | Up / Down | Up / Down or W / S |
+| Turn | Left / Right or right stick horizontal | Left / Right |
+| Strafe | Left / Right shoulder | A / D |
+| Automatic rifle | Hold South | Hold Space |
+| Barrier | East | X |
+| Breach grenade | West | Z |
+
+| Sentry deck | Power core |
+|---|---|
+| ![Firing across the deck](../../art/starbreaker/screenshot-4.png) | ![Breaking the reactor](../../art/starbreaker/screenshot-5.png) |
+
+Look for the sentries with red camera eyes. Approach to within 16 meters and turn until your sight turns gold. Your rifle tracks their height. Fire a grenade at one to deal seven damage to it and three to its partner. Keep firing the rifle while the grenade recharges.
+
+When an eye flares white, strafe across the shot or tap Barrier. For just under a second, the barrier absorbs plasma and awards 90 points per shot. It takes three seconds between activations.
+
+Clear each pair of sentries to recover one suit segment and open the way forward. Walk through the middle of the bulkhead when its lights change from red to mint. The last pair protects a rotating reactor. Keep moving across the core’s line of fire while you break it. Each surviving suit segment earns another 330 points.
+
+An empty suit ends the run. Retry launches you back into the city.
 
 Use Up or Down on the title screen to choose difficulty. Easy gives a wider firing cone and ten hull segments. Expert gives five segments against faster, better-aimed shots. Win to unlock Remix, where even the first patrol fires spreads.
 
-## Behind the scene
+## Behind the scenes
 
-[Flight and combat](../starbreaker.c) share the tower coordinates used by [the city and cockpit renderer](spire.h). [orbit.fs](orbit.fs) maps the planet and stars to your view direction. [alloy.fs](alloy.fs) shades the illuminated windows, instrument panels, plasma shields and supernova clouds.
+[Flight and combat](../starbreaker.c) share the tower coordinates used by [the city and cockpit renderer](spire.h). [orbit.fs](orbit.fs) maps the planet and stars to your view direction. [alloy.fs](alloy.fs) shades the illuminated windows, instrument panels, plasma shields and supernova clouds. The [boarding simulation](breach.h) and [first-person renderer](vault.h) share sentry positions and bulkhead locations. [deck.fs](deck.fs) lights the decks and animates the reactor.
 
 ![Later in the run](../../art/starbreaker/screenshot-2.png)

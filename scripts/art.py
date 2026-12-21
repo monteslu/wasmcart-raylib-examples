@@ -38,6 +38,13 @@ def package_3d():
             filename = f'screenshot-{i}.png'
             copyfile(src / (frame+'.png'), dest / filename)
             spec['screenshots'].append(dict(path=filename, label=caption))
+        for stage, tick, label in {
+            'neon': [('skyjack', 95, 'Helmet view · EMP'), ('skyjack', 511, 'Motorcycle getaway')],
+            'starbreaker': [('starbreaker', 1558, 'Boarding the flagship'), ('starbreaker', 1851, 'The reactor')],
+        }.get(name, []):
+            filename = f'screenshot-{len(spec["screenshots"])+1}.png'
+            copyfile(Path('out/gate') / stage / f'tick-{tick}.png', dest / filename)
+            spec['screenshots'].append(dict(path=filename, label=label))
         logo = Image.new('RGBA', (1280, 240))
         draw = ImageDraw.Draw(logo)
         for offset, color in ((10, '#081426'), (5, '#'+accent), (0, '#ffffff')):

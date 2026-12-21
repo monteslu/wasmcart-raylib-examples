@@ -1,10 +1,11 @@
 #define SHOWCASE 5
 #define NAME "STARBREAKER"
-#define RULE "Hunt three squadrons. Knock out both relays to sink the flagship."
-#define TIP "Fly with the shoulders. West fires a seeker. North switches view."
-#define MOVE "Turn"
+#define RULE "Break the flagship armor. Board and destroy its core."
+static int aboard(void);
+#define TIP (aboard() ? "Strafe with the shoulders or A and D. Shoot the red eyes to open the next door." : "Fly with the shoulders. West fires a seeker. North switches view.")
+#define MOVE (aboard() ? "Walk" : "Turn")
 #define PRIMARY "Fire"
-#define SECONDARY "Pulse"
+#define SECONDARY (aboard() ? "Barrier" : "Pulse")
 #define PROMPT "Launch"
 #define STYLE 2
 #include "arcade.h"
@@ -129,7 +130,10 @@ static void deploy(void) {
                           .fire = 38 + i * 25};
     }
 }
+#include "starbreaker/breach.h"
+static int aboard(void) { return raid.active; }
 static void reset(void) {
+    raid.active = false;
     seed = 9756;
     nextNova = flux = overdrive = counter = kick = impact = reload = recovery = 0;
     for (int i = 0; i < 8; i++)
@@ -399,6 +403,10 @@ static void combat(void) {
     }
 }
 static void step(void) {
+    if (raid.active) {
+        raidStep();
+        return;
+    }
     if (impact && !hit)
         impact = 0;
     if (kick)
@@ -448,7 +456,7 @@ static void step(void) {
     if (++wait >= 72) {
         if (wave == 4) {
             score += shield * 500;
-            finish("ORBIT SECURE", true);
+            board();
             return;
         }
         if (shield < hullMax)
@@ -658,7 +666,12 @@ static void drawGun(Vector3 base, int side) {
         }
     }
 }
+#include "starbreaker/vault.h"
 static void render(void) {
+    if (raid.active) {
+        vault();
+        return;
+    }
     bool pilot = firstPerson && mode != TITLE;
     static Shader sky, alloy;
     if (!sky.id) {
@@ -856,7 +869,7 @@ static void render(void) {
     else if (hit > 26 && impact == 1)
         text("TOWER STRIKE", 400, 114, 16, SUN);
     else if (wait && mode == PLAY)
-        text("CLEAR", 400, 102, 26, SEA);
+        text(wave == 4 ? "BOARDING FLAGSHIP" : "CLEAR", 400, 102, 26, SEA);
     else if (hypotf(ship.x, ship.z) > 144)
         text("CITY LIMIT  /  TURN BACK", 400, 114, 14, SUN);
     pill(20, 16, 173, 35, Fade(INK, .82f));

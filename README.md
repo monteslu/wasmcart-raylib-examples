@@ -18,15 +18,15 @@ On `main`, [Sunskip](games/sunskip/) opens with a helicopter rescue in a storm. 
 
 All six solo games are playable from source on `main`. [Build a cartridge](#build-on-linux-x86-64) or download the artifact from a [successful main build](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml?query=branch%3Amain). The v1.5.0 release predates these games.
 
-Select a cover to open the game guide. Each row shows two moments from an Arcade run in Romdev at 1920 × 1080. In Neon Pursuit, use Left or Right at the title to choose a neighborhood. Starbreaker starts in a hover. Use the right shoulder or W for thrust.
+Select a cover to open the game guide. Each row shows two moments from Arcade replays in Romdev at 1920 × 1080. In Neon Pursuit, press Left at the title for Skyjack. On the three vault jobs, West or C switches your getaway vehicle. Starbreaker starts in a hover. Use the right shoulder or W for thrust.
 
 | Game | Starting out | Later in the run |
 |---|---|---|
 | [<img src="art/hydro/cover.png" width="120" alt="Hydro Rush cover">](games/hydro/README.md)<br>**[Hydro Rush](games/hydro/README.md)**<br>Time your landings to chain jumps and race the clock. | ![Taking a jump](art/hydro/screenshot-1.png) | ![Sunset finish](art/hydro/screenshot-3.png) |
-| [<img src="art/neon/cover.png" width="120" alt="Neon Pursuit cover">](games/neon/README.md)<br>**[Neon Pursuit](games/neon/README.md)**<br>Raid a vault on foot, steal a getaway car and lose the police. | ![Pier payroll raid](art/neon/screenshot-1.png) | ![Escaping the patrol](art/neon/screenshot-3.png) |
+| [<img src="art/neon/cover.png" width="120" alt="Neon Pursuit cover">](games/neon/README.md)<br>**[Neon Pursuit](games/neon/README.md)**<br>Raid a vault on foot or ride down a courier drone. Lose the cops and bank the take. | ![Pier payroll raid](art/neon/screenshot-1.png) | ![Using the bike EMP](art/neon/screenshot-4.png) |
 | [<img src="art/wildwood/cover.png" width="120" alt="Wildwood cover">](games/wildwood/README.md)<br>**[Wildwood](games/wildwood/README.md)**<br>Explore the valley in any order. Rescue four companions and lead them home. | ![The forest trail](art/wildwood/screenshot-1.png) | ![Meeting the stags](art/wildwood/screenshot-3.png) |
 | [<img src="art/crystal/cover.png" width="120" alt="Crystal Depths cover">](games/crystal/README.md)<br>**[Crystal Depths](games/crystal/README.md)**<br>Solve four shrine puzzles, swap weapons and charms, and hunt the vault hydra. | ![The flooded garden](art/crystal/screenshot-1.png) | ![Vault hydra](art/crystal/screenshot-3.png) |
-| [<img src="art/starbreaker/cover.png" width="120" alt="Starbreaker cover">](games/starbreaker/README.md)<br>**[Starbreaker](games/starbreaker/README.md)**<br>Fly freely between towers. Strafe, fire guided missiles and ambush the flagship. | ![First assault](art/starbreaker/screenshot-1.png) | ![Flagship battle](art/starbreaker/screenshot-3.png) |
+| [<img src="art/starbreaker/cover.png" width="120" alt="Starbreaker cover">](games/starbreaker/README.md)<br>**[Starbreaker](games/starbreaker/README.md)**<br>Fight through the skyline, board the flagship and destroy its core. | ![First assault](art/starbreaker/screenshot-1.png) | ![Fighting inside the flagship](art/starbreaker/screenshot-4.png) |
 | [<img src="art/ironworks/cover.png" width="120" alt="Ironworks cover">](games/ironworks/README.md)<br>**[Ironworks](games/ironworks/README.md)**<br>Chain implosions across four furnaces. | ![First salvo](art/ironworks/screenshot-1.png) | ![Rotor meltdown](art/ironworks/screenshot-3.png) |
 
 The D-pad and face button prompts use the [Cartwheel control icons](games/prompt.h). South starts or retries, East returns from results, and Start pauses. On a keyboard use the arrows, Space, X and Enter.
@@ -166,17 +166,22 @@ scripts/expedition.sh $games
 scripts/build.sh $games
 CW_GAME_PROFILE=1 node scripts/review.mjs $games
 CW_GAME_DEEP=1 node scripts/review.mjs $games
+# Skyjack adds a second gallery to Neon Pursuit
+CW_SKYJACK=1 CW_GAME_DEEP=1 node scripts/review.mjs neon
+# Optional full cartridge checks for the vault, Skyjack and reactor saves
+WC_LOGIC_REPLAY=1 node test/raids.mjs
 # Optional 8-second gameplay clips with audio
 CW_GAME_VIDEO=1 node scripts/review.mjs $games
 # Record full runs through the result screen
 CW_GAME_VIDEO=full node scripts/review.mjs neon starbreaker wildwood
+CW_SKYJACK=1 CW_GAME_VIDEO=full node scripts/review.mjs neon
 ```
 
 The standard run also captures the alternate views in Neon Pursuit and Starbreaker. To update their guides, copy `out/gate/neon/{cockpit,walk}.png` into `games/neon/` and `out/gate/starbreaker/chase.png` into `games/starbreaker/`.
 
 The simulation tests exercise failures, restarts and wins on all four tiers. They also generate frame-by-frame Arcade inputs in `.work/`. The deep run sends those inputs through Romdev, captures later stages, the result and a retry in `out/gate/`. Inspect the result frames for medals and the retry frames for a reset HUD.
 
-To refresh the six 3D artwork sets after both reviews, run the following. The art build hides the HUD during real runs. [Romdev](scripts/review.mjs) replays the pad inputs to a selected moment, takes a background and an icon, then pauses for the [cover lettering](games/lettering.h). The last command restores the playable build with all eight images embedded.
+To refresh the six 3D artwork sets after both reviews, run the following. The art build hides the HUD during real runs. [Romdev](scripts/review.mjs) replays the pad inputs to a selected moment, takes a background and an icon, then pauses for the [cover lettering](games/lettering.h). The last command restores the playable build with the full gallery embedded. Neon Pursuit and Starbreaker each include two extra screenshots.
 
 ```sh
 CAPTURE_ART=1 scripts/build.sh $games

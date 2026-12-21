@@ -16,6 +16,14 @@
     {
       "path": "screenshot-3.png",
       "label": "Flagship battle"
+    },
+    {
+      "path": "screenshot-4.png",
+      "label": "Boarding the flagship"
+    },
+    {
+      "path": "screenshot-5.png",
+      "label": "The reactor"
     }
   ]
 }

@@ -252,7 +252,7 @@ int main(void) {
 #endif
 #if SHOWCASE == 2
     radioInit();
-    banked=readNumber("vaults")&7;
+    banked=readNumber("vaults")&15;
 #elif SHOWCASE == 4
     battle = LoadMusicStream("hydra.ogg");
 #endif
@@ -281,8 +281,12 @@ int main(void) {
     while (!WindowShouldClose()) {
         if (mode == TITLE) {
 #if SHOWCASE == 2
+            if(districtStart!=3 && wcAnyPress(GAMEPAD_BUTTON_RIGHT_FACE_LEFT,KEY_C)){
+                chooseBike=!chooseBike;
+                ping(1);
+            }
             int pick=wcAnyPress(R,KEY_RIGHT)-wcAnyPress(L,KEY_LEFT);
-            if(pick){districtStart=(districtStart+3+pick)%3;ping(4);}
+            if(pick){districtStart=(districtStart+4+pick)%4;ping(4);}
 #endif
 #ifdef STORY_ACTIVE
             int shift=wcAnyPress(R, KEY_RIGHT)-wcAnyPress(L, KEY_LEFT);

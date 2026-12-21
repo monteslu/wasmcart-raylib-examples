@@ -9,7 +9,7 @@ typedef struct {
 static Sentry guards[5];
 static int raid, wanted, cash, armor, reload, clips, cooldown, hurt, unseen, aimAt, impact;
 static Vector3 endpoint;
-static const Vector2 vaults[] = {{188.7f, 111}, {-32, 96}, {96, -96}};
+static Vector2 vaults[] = {{188.7f, 111}, {-32, 96}, {96, -96}, {192, 141}};
 
 static int rankAt(int i) { return i + 2; }
 static int squad(void) { return job ? job : wanted; }
@@ -60,7 +60,7 @@ static void newStreet(void) {
     airTicks = 0;
     illuminated = false;
     walking = mode != TITLE;
-    if (walking && districtStart)
+    if (walking && districtStart && districtStart != 3)
         driver = Vector2Add(vaults[districtStart], V(3.3f, 17));
     parked = driver;
     if (walking)
@@ -111,7 +111,8 @@ static void streetStep(void) {
                                down(GAMEPAD_BUTTON_RIGHT_TRIGGER_1, KEY_F));
     int k = closestVault();
     Vector2 toward = Vector2Subtract(vaults[k], driver);
-    if (raid < 0 && !cash && trigger && Vector2Length(toward) < 30 && sight(driver, vaults[k]) &&
+    if (districtStart != 3 && raid < 0 && !cash && trigger && Vector2Length(toward) < 30 &&
+        sight(driver, vaults[k]) &&
         (Vector2Length(toward) < 3 ||
          Vector2DotProduct(Vector2Normalize(toward), facing(heading)) > .62f))
         beginRaid(k);
@@ -174,7 +175,7 @@ static void streetStep(void) {
         Vector2Distance(driver, vaults[raid]) < 3.4f) {
         cash = payouts[raid];
         target = V(128, 128);
-        alertCops(2 + raid);
+        alertCops(raid == 3 ? 2 : 2 + raid);
         ping(11);
     }
     if (wanted) {
@@ -198,6 +199,9 @@ static void streetStep(void) {
         score += cash;
         banked |= 1 << raid;
         SaveFileData("vaults", &banked, sizeof banked);
-        finish(banked == 7 ? "ISLAND CLAIMED" : "MONEY BANKED", true);
+        finish(raid == 3           ? "BLACK BOX SECURED"
+               : (banked & 7) == 7 ? "ISLAND CLAIMED"
+                                   : "MONEY BANKED",
+               true);
     }
 }

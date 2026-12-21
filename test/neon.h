@@ -1,3 +1,4 @@
+#include "skyjack.h"
 static void checkGame(void) {
     FILE *trace = fopen(".work/neon-courier-input.txt", "w");
     assert(trace);
@@ -167,4 +168,5 @@ static void checkGame(void) {
         for (int j = 0; j < i; j++)
             assert(Vector2Distance(patrol[i], patrol[j]) > 12);
     }
+    checkSkyjack();
 }

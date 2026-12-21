@@ -1,19 +1,23 @@
 #include <stdbool.h>
 static bool walking;
 static int districtStart, banked;
-static const char *vaultNames[] = {"PIER PAYROLL", "WEST EXCHANGE", "GLASS VAULT"};
-static const int payouts[] = {2500, 4250, 6000};
+static bool nitroReady, chooseBike;
+static const char *vaultNames[] = {"PIER PAYROLL", "WEST EXCHANGE", "GLASS VAULT", "SKYJACK"};
+static const int payouts[] = {2500, 4250, 6000, 8100};
 #define SHOWCASE 2
 #define STYLE 2
 #define NAME "NEON PURSUIT"
-#define MOVE (walking || mode == TITLE ? "Walk" : "Steer")
-#define PRIMARY (walking || mode == TITLE ? "Sprint" : "Gas")
-#define SECONDARY (walking || mode == TITLE ? "Jump" : "Drift")
+#define MOVE (walking || (mode == TITLE && districtStart != 3) ? "Walk" : "Steer")
+#define PRIMARY (walking || (mode == TITLE && districtStart != 3) ? "Sprint" : "Gas")
+#define SECONDARY (walking || (mode == TITLE && districtStart != 3) ? "Jump" : "Drift")
 #define PROMPT "Enter"
 #define TIP                                                                                        \
-    (walking ? "Fire with North or F. Move off the red sights. Jump to dodge."                     \
-             : "Down brakes and reverses. Release a charged drift to boost.")
-#define RULE "Rob a vault on foot or take a car and work the streets."
+    (districtStart == 3 && !walking ? "R / F fires EMP. Brake with Down and dismount with L / E."  \
+     : walking ? "Fire with North or F. Move off the red sights. Jump to dodge."                   \
+               : "Down brakes and reverses. Release a charged drift to boost.")
+#define RULE                                                                                       \
+    (districtStart == 3 ? "Ride close. Hold R or F to disable the drone. Retrieve its black box."  \
+                        : "Rob a vault on foot or take a car and work the streets.")
 #include "arcade.h"
 #define P(x, y, z) ((Vector3){x, y, z})
 
@@ -51,7 +55,9 @@ static bool blocked(Vector2 p) {
 }
 static Vector2 crossing(Vector2 p) { return V(roundf(p.x / 64) * 64, roundf(p.y / 64) * 64); }
 static unsigned taken;
-static int ride;
+enum { BIKE = 29 };
+static int ride, bikeFire;
+static bool ridingBike(void) { return !walking && ride == BIKE; }
 static const Color carPalette[] = {{83, 134, 193, 255},
                                    {254, 213, 220, 255},
                                    {153, 37, 74, 255},
@@ -69,6 +75,8 @@ static Vector2 traffic(int i) {
 static void pursuit(void);
 #include "neon/walk.h"
 #include "neon/raid.h"
+#include "neon/intercept.h"
+#include "neon/crowds.h"
 static void reset(void) {
     walking = false;
     doorHint = 0;
@@ -78,6 +86,8 @@ static void reset(void) {
     hit = job = flash = popup = nitro = score = ticket = scenic = 0;
     heat = danger = deadline = 0;
     newStreet();
+    newFlight();
+    resetCrowds();
 }
 // Patrols stay on the street grid at range, cutting across the final
 // intersection only when they have a clear line to the getaway car.
@@ -167,6 +177,9 @@ static void step(void) {
             alertCops(1);
     }
     streetStep();
+    if (mode != END)
+        interceptStep();
+    stepCrowds();
     if (mode == END)
         return;
     if (walking)
@@ -186,18 +199,21 @@ static void step(void) {
             skid = 0;
         boostPower = Lerp(boostPower, nitro ? 1 : 0, .11f);
         steer = Lerp(steer, axis(0), .32f);
-        float wanted = brake      ? -11
-                       : drifting ? (gas ? 15 : 0)
-                       : nitro    ? 42
-                       : gas      ? (ride ? (float[]){30, 24, 34}[(ride - 1) % 3] : 30)
-                                  : 0;
+        float wanted = brake                 ? -11
+                       : drifting            ? (gas ? 15 : 0)
+                       : nitro               ? (ridingBike() ? 49 : 42)
+                       : gas && ridingBike() ? 39
+                       : gas                 ? (ride ? (float[]){30, 24, 34}[(ride - 1) % 3] : 30)
+                                             : 0;
         float change = brake && motor > 0       ? 42
                        : drifting && motor > 15 ? 28
                        : nitro                  ? 39
-                       : gas                    ? 19
+                       : gas                    ? (ridingBike() ? 26 : 19)
                                                 : 11;
         motor += Clamp(wanted - motor, -change / 60, change / 60);
-        float turn = Clamp(motor / 6, -1, 1) * (ride && ride % 3 == 2 ? .78f : 1.f);
+        float turn = Clamp(motor / 6, -1, 1) * (ridingBike()            ? 1.17f
+                                                : ride && ride % 3 == 2 ? .78f
+                                                                        : 1.f);
         heading += steer * turn * (drifting ? .065f : .041f);
         if (fabsf(steer) < .2f) {
             float straight = roundf(heading / (PI * .5f)) * PI * .5f;
@@ -225,7 +241,8 @@ static void step(void) {
             ping(0);
         }
         for (int i = 0; i < 28; i++)
-            if (!hit && !nitro && Vector2Distance(driver, traffic(i)) < 2.8f) {
+            if (!hit && !nitro &&
+                Vector2Distance(driver, traffic(i)) < (ridingBike() ? 1.68f : 2.8f)) {
                 hit = 51;
                 motor *= .46f;
                 ping(0);
@@ -250,7 +267,8 @@ static void step(void) {
         if (mode == END)
             return;
     }
-    if (raid < 0 && !wanted && !walking && Vector2Distance(driver, target) < 10) {
+    if (districtStart != 3 && raid < 0 && !wanted && !walking &&
+        Vector2Distance(driver, target) < 10) {
         ping(11);
         flash = 18;
         popup = 82;
@@ -486,10 +504,12 @@ static void pickupBeam(float t) {
     }
 }
 #include "neon/cockpit.h"
+#include "neon/motorbike.h"
+#include "neon/intercept_art.h"
 static int mapY;
 static Vector2 marker(Vector2 p) { return V(86 + p.x * .305f, mapY + p.y * .305f); }
 static void mapPanel(void) {
-    mapY = cockpitMode() ? 292 : 358;
+    mapY = cockpitMode() ? (ridingBike() ? 211 : 292) : 358;
     pill(14, mapY - 73, 144, 146, Fade(INK, .91f));
     DrawRectangle(22, mapY - 64, 128, 128, C(156077));
     for (int i = -3; i <= 3; i++) {
@@ -503,7 +523,7 @@ static void mapPanel(void) {
     for (int i = 0; i < 6; i++)
         if (!(scenic & (1 << i)))
             DrawCircleV(marker(tokens[i]), 2.12f, WHITE);
-    if (!job && !cash)
+    if (!job && !cash && districtStart != 3)
         for (int i = 0; i < 3; i++)
             DrawCircleV(marker(vaults[i]), 3.5f, ROSE);
     if (walking) {
@@ -514,9 +534,9 @@ static void mapPanel(void) {
     if (wanted >= 2 && raid >= 0)
         DrawCircleLinesV(marker(spot), 4, illuminated ? SUN : WHITE);
     Vector2 dot = marker(driver);
-    Vector2 aim =
-        marker(!cash && !job && (walking || raid >= 0) ? vaults[raid >= 0 ? raid : closestVault()]
-                                                       : target);
+    Vector2 aim = marker(districtStart != 3 && !cash && !job && (walking || raid >= 0)
+                             ? vaults[raid >= 0 ? raid : closestVault()]
+                             : target);
     Vector2 turn = marker(crossing(driver));
     Vector2 corner = fabsf(sinf(heading)) > .7f ? V(aim.x, turn.y) : V(turn.x, aim.y);
     line(dot, turn, 2, SUN);
@@ -542,8 +562,8 @@ static void drawCity(bool mirror) {
         sh = LoadShader("metropolis.vs", "metropolis.fs");
     float t = mode == TITLE ? age / 60.f : elapsed;
     Vector2 forward = facing(chase);
-    Vector2 camPos = Vector2Subtract(driver, Vector2Scale(forward, 7.58f));
-    Vector2 gaze = Vector2Add(driver, Vector2Scale(forward, 8));
+    Vector2 camPos = Vector2Subtract(driver, Vector2Scale(forward, ridingBike() ? 4.45f : 7.58f));
+    Vector2 gaze = Vector2Add(driver, Vector2Scale(forward, ridingBike() ? 4 : 8));
     // Keep the chase camera out of facades when backing into a tight turn.
     for (int i = 1; i <= 8; i++) {
         Vector2 test = Vector2Lerp(driver, camPos, i / 8.f);
@@ -553,11 +573,16 @@ static void drawCity(bool mirror) {
         }
     }
     float drift = fabsf(arc(heading - course));
-    Camera3D cam = {P(camPos.x, 2.78f + drift, camPos.y), P(gaze.x, .62f, gaze.y),
-                    P(steer * .054f, 1, 0), 58 + boostPower * 8, CAMERA_PERSPECTIVE};
+    Camera3D cam = {P(camPos.x, (ridingBike() ? 1.82f : 2.78f) + drift, camPos.y),
+                    P(gaze.x, ridingBike() ? 1.04f : .62f, gaze.y), P(steer * .054f, 1, 0),
+                    58 + boostPower * 8, CAMERA_PERSPECTIVE};
     if (mode == TITLE) {
         cam.position = P(driver.x - 2.77f + .38f * sinf(t * .43f), 2.04f, driver.y + 5.79f);
         cam.target = P(driver.x - .57f, -.24f, driver.y - 3.86f);
+    }
+    if (mode == TITLE && (districtStart == 3 || chooseBike)) {
+        cam.position = P(driver.x - 2.21f, 1.14f, driver.y + 2.13f);
+        cam.target = P(driver.x - .77f, .86f, driver.y - 1.24f);
     }
     Vector2 lights = walking ? parked : driver;
     float yaw = walking ? parkedYaw : heading;
@@ -580,7 +605,7 @@ static void drawCity(bool mirror) {
     if (walking)
         streetCamera(&cam);
     else if (cockpitMode())
-        cabinCamera(&cam);
+        ridingBike() ? bikeCamera(&cam) : cabinCamera(&cam);
     if (mirror) {
         cam.position.y = -cam.position.y;
         cam.target.y = -cam.target.y;
@@ -617,10 +642,13 @@ static void drawCity(bool mirror) {
         for (int j = -3; j < 3; j++)
             block(i, j, t);
     boardwalk(t);
+    drawCrowds(cam, mirror);
+    if (mode != TITLE && districtStart == 3)
+        drawIntercept(t);
     if (mode != TITLE) {
         if (!job)
             drawVaults(t, cam, mirror);
-        if (job || cash || raid < 0)
+        if (job || cash || (raid < 0 && districtStart != 3))
             pickupBeam(t);
         for (int i = 0; i < 6; i++) {
             Vector2 v = tokens[i];
@@ -656,7 +684,14 @@ static void drawCity(bool mirror) {
             lamp(local(.08f * j, 1.54f, .1f), local(.54f * j, 1.54f, .1f), .11f,
                  (tick % 16 < 8) == (j == 1) ? C(178fff) : C(ff123f));
     }
-    if (walking)
+    if (mode == TITLE && (districtStart == 3 || chooseBike))
+        motorbike(driver.x, driver.y, -.72f, false);
+    else if (ride == BIKE) {
+        if (walking)
+            motorbike(parked.x, parked.y, parkedYaw, false);
+        else if (!cockpitMode())
+            motorbike(driver.x, driver.y, heading, true);
+    } else if (walking)
         coupe(parked.x, parked.y, ride ? carPalette[(ride - 1) % 5] : C(483687), true,
               ride ? (ride - 1) % 3 : 0, parkedYaw);
     else if (!cockpitMode()) {
@@ -677,13 +712,19 @@ static void drawCity(bool mirror) {
     beginLayout();
     downpour(t, driver.x);
     if (cockpitMode())
-        insideCar();
+        ridingBike() ? bikeHands() : insideCar();
     driveSound(fabsf(motor) / 42, Clamp(drift * 3.8f, 0, 1), heat);
+    if (ridingBike())
+        revTarget *= 1.72f;
     if (walking)
         driveLevel = 0;
     if (hideHud() || mode == END)
         return;
     mapPanel();
+    if (rotors || falling) {
+        interceptHud(cam);
+        return;
+    }
     if (!job && (walking || raid >= 0 || wanted)) {
         streetHud(cam);
         return;

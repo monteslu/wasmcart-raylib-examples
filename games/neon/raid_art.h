@@ -74,7 +74,8 @@ static void sidearm(Camera3D cam, float t) {
 }
 static void drawVaults(float t, Camera3D cam, bool mirror) {
     if (!cash)
-        for (int k = 0; k < 3; k++) {
+        for (int k = districtStart == 3 ? 3 : 0; k < (districtStart == 3 ? (raid == 3 ? 4 : 3) : 3);
+             k++) {
             Vector2 v = vaults[k];
             if (Vector2Distance(v, driver) > 76)
                 continue;
@@ -132,11 +133,14 @@ static void drawVaults(float t, Camera3D cam, bool mirror) {
 }
 static void streetHud(Camera3D cam) {
     int k = raid < 0 ? closestVault() : raid;
-    const char *goal = cash ? (wanted ? (illuminated ? "EVADE SEARCHLIGHT" : "LOSE THE POLICE")
-                                      : "BANK AT PORT CORAL")
-                       : raid >= 0 ? (remaining() ? "DISABLE SECURITY" : "GRAB THE CASE")
-                       : wanted    ? "BREAK LINE OF SIGHT"
-                                   : vaultNames[k];
+    const char *goal =
+        cash        ? (wanted ? (illuminated ? "EVADE SEARCHLIGHT" : "LOSE THE POLICE")
+                              : "BANK AT PORT CORAL")
+        : raid >= 0 ? (remaining() ? "DISABLE SECURITY"
+                       : raid == 3 ? (walking ? "TAKE BLACK BOX" : "BRAKE + L1 / E   DISMOUNT")
+                                   : "GRAB THE CASE")
+        : wanted    ? "BREAK LINE OF SIGHT"
+                    : vaultNames[k];
     pill(16, 14, 255, 54, Fade(INK, .91f));
     text(goal, 143, 21, 15, WHITE);
     text(cash ? TextFormat("$%d    /    %d M", cash, (int)Vector2Distance(driver, target))
@@ -154,9 +158,10 @@ static void streetHud(Camera3D cam) {
     if (!walking && !cockpitMode()) {
         pill(298, 397, 204, 34, INK);
         text(TextFormat("%03d KM/H    %s", (int)(fabsf(motor) * 3.6f),
-                        !ride || ride % 3 == 1 ? "GT"
-                        : ride % 3 == 2        ? "VAN"
-                                               : "V8"),
+                        ride == BIKE             ? "MOTO"
+                        : !ride || ride % 3 == 1 ? "GT"
+                        : ride % 3 == 2          ? "VAN"
+                                                 : "V8"),
              400, 403, 16, WHITE);
         pill(307, 422, 186 * (nitro ? nitro / 60.f : skid), 5, nitro ? SEA : SUN);
     }
@@ -176,11 +181,17 @@ static void streetHud(Camera3D cam) {
         int r = nearbyRide();
         if (r >= 0 || raid < 0) {
             pill(225, 397, 341, 36, INK);
-            text(r > 0    ? "L1 / E   TAKE VEHICLE"
+            text(r == 0 && ride == BIKE
+                     ? raid < 0 ? "F  RAID      L1 / E  MOUNT BIKE" : "L1 / E   MOUNT BIKE"
+                 : r > 0  ? "L1 / E   TAKE VEHICLE"
                  : r == 0 ? raid < 0 ? "F  RAID      L1 / E  ENTER CAR" : "L1 / E   ENTER CAR"
                           : "FIRE AT A VAULT TO START",
                  395, 407, 14, SEA);
         }
+    }
+    if (nitroReady && !walking) {
+        pill(592, 76, 192, 30, INK);
+        text("R / F   NITRO READY", 688, 82, 14, SUN);
     }
     if (danger > .01f) {
         pill(16, 74, 255, 26, INK);
