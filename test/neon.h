@@ -1,3 +1,4 @@
+#include "collisions.h"
 #include "glass.h"
 #include "press.h"
 #include "gallery.h"
@@ -34,6 +35,7 @@ static void checkGame(void) {
     galleryRun();
     pressRun();
     checkTraffic();
+    checkCrashes();
     mode = PLAY;
     reset();
     assert(onWire() && walking && nearbyRide() == 0);

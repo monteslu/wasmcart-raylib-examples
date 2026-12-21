@@ -62,6 +62,8 @@ static bool parkingSpace(Vector2 *spot) {
             clear = !blocked(Vector2Add(p, Vector2Scale(facing(k * PI / 4), 2.55f)));
         for (int k = 0; k < 28 && clear; k++)
             clear = Vector2Distance(p, traffic(k)) > 5;
+        for (int k = 0; k < 2 && clear; k++)
+            clear = Vector2Distance(p, bikes[k].pos) > 4;
         if (clear) {
             *spot = p;
             return true;
@@ -83,6 +85,7 @@ static void dispatchCar(void) {
             credit(-prices[choice]);
         }
         homeRide = ride = (int[]){0, BIKE, CUSTOM}[choice];
+        wear[ride] = 0;
         homeCar = parked = spot;
         homeYaw = parkedYaw = roundf(heading / (PI * .5f)) * PI * .5f;
         message = "Delivered nearby   /   L1 or E to enter";

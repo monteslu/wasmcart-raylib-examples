@@ -98,6 +98,8 @@ static const Vector2 galleryDoor = {182.6f, 83};
 #include "neon/city.h"
 #include "neon/press.h"
 #include "neon/gallery.h"
+static bool roadClear(Vector2 p);
+#include "neon/collision.h"
 static void reset(void) {
     insideGallery = false;
     press = (PressCamera){0};
@@ -112,6 +114,7 @@ static void reset(void) {
     hit = job = flash = popup = nitro = score = ticket = scenic = 0;
     heat = danger = deadline = 0;
     resetTraffic();
+    resetCollisions();
     newStreet();
     newFlight();
     resetCrowds();
@@ -172,6 +175,14 @@ static void pursuit(void) {
         // A wall also breaks arrest contact.
         if (wanted && d < 8 && !sight(p, driver))
             d = 8;
+        if (patrolStun[i]) {
+            patrolStun[i]--;
+            Vector2 pushed = Vector2Add(p, Vector2Scale(policePush[i], 1.f / 60));
+            if (!blocked(pushed))
+                patrol[i] = pushed;
+            policePush[i] = Vector2Scale(policePush[i], .93f);
+            continue;
+        }
         nearest = fminf(nearest, d);
         float speed = (difficulty == EASY     ? 13
                        : difficulty == EXPERT ? 21
@@ -195,21 +206,29 @@ static void pursuit(void) {
         policeYaw[i] = atan2f(aim.x - p.x, p.y - aim.y);
     }
     heat = Clamp(1 - nearest / 64, 0, 1);
-    danger = Clamp(
-        danger + (nearest < 8 ? 1.f : -1.3f) / ((difficulty == EASY ? 4.5f : 3.25f) * 60), 0, 1);
-    if (nearest < 3.3f && !hit && !nitro && motor > 8) {
-        danger += .18f;
-        hit = 55;
-        motor *= .6f;
-        ping(0);
-    }
+    danger = Clamp(danger + (nearest < 8 ? Clamp((21 - fabsf(motor)) / 9, -.35f, 1) : -1.3f) /
+                                ((difficulty == EASY ? 4.5f : 3.25f) * 60),
+                   0, 1);
     if (danger >= 1)
         finish("BUSTED", false);
 }
 static bool roadClear(Vector2 p) {
     if (blocked(p) || inVan(p, 1.36f) || nearGetaway(p, ridingBike() ? 2.6f : 3.7f))
         return false;
-    return !hotCar() || Vector2Distance(p, homeCar) >= 3.7f ||
+    if (districtStart == 4 || roaming)
+        for (int i = 0; i < 2; i++)
+            if (i != mounted && Vector2Distance(p, bikes[i].pos) < (ridingBike() ? 1.4f : 2.3f) &&
+                Vector2Distance(p, bikes[i].pos) < Vector2Distance(driver, bikes[i].pos))
+                return false;
+    int ix = floorf(p.x / 64), iz = floorf(p.y / 64);
+    if (plaza(ix, iz))
+        for (int k = -1; k <= 1; k += 2) {
+            Vector2 plant = V(64 * ix + 32 + 16 * k, 64 * iz + 32 + (ix % 2 ? 16 : -16) * k);
+            if (Vector2Distance(p, plant) < 5.35f &&
+                Vector2Distance(p, plant) < Vector2Distance(driver, plant))
+                return false;
+        }
+    return !spareHome() || Vector2Distance(p, homeCar) >= 3.7f ||
            Vector2Distance(p, homeCar) > Vector2Distance(driver, homeCar);
 }
 static void step(void) {
@@ -221,11 +240,12 @@ static void step(void) {
         return;
     elapsed += 1.f / 60;
     trafficStep();
+    junctions();
     if (saleTicks)
         saleTicks--;
     if (hit)
         hit--;
-    int oldHit = hit;
+    crashMotion();
     if (ticket)
         ticket--;
     if (popup)
@@ -272,6 +292,13 @@ static void step(void) {
     bool wasWalking = walking;
     unsigned beforeTheft = taken;
     changeRide();
+    if (!wasWalking && walking && mounted >= 0) {
+        bikes[mounted] = (StreetBike){parked, parkedYaw};
+        mounted = -1;
+        ride = homeRide;
+        parked = homeCar;
+        parkedYaw = homeYaw;
+    }
     if (!wasWalking && walking && hotCar()) {
         getaway[ride - 1] = (Getaway){parked, parkedYaw, dents, true};
         ride = homeRide;
@@ -329,7 +356,13 @@ static void step(void) {
                        : nitro                  ? 39
                        : gas                    ? (ridingBike() ? 26 : 19)
                                                 : 11;
-        motor += Clamp(wanted - motor, -change / 60, change / 60);
+        int damage = wear[vehicleId()];
+        if (damage > 45)
+            wanted *= 1 - .009f * (damage - 45);
+        if (damage == 100)
+            motor = nitro = 0;
+        else
+            motor += Clamp(wanted - motor, -change / 60, change / 60);
         float turn = Clamp(motor / 6, -1, 1) * (ridingBike()            ? 1.17f
                                                 : ride && ride % 3 == 2 ? .78f
                                                                         : 1.f);
@@ -341,34 +374,8 @@ static void step(void) {
         }
         course += arc(heading - course) * (drifting ? .144f : ride && ride % 3 == 0 ? .28f : .4f);
         chase += arc(heading - chase) * .178f;
-        Vector2 delta = Vector2Scale(facing(course), motor / 60);
-        bool wall = false;
-        Vector2 next = V(driver.x + delta.x, driver.y);
-        if (roadClear(next))
-            driver = next;
-        else
-            wall = true;
-        next = V(driver.x, driver.y + delta.y);
-        if (roadClear(next))
-            driver = next;
-        else
-            wall = true;
-        if (wall && !hit && fabsf(motor) > 9) {
-            hit = 22;
-            nitro = 0;
-            motor *= .47f;
-            ping(0);
-        }
-        for (int i = 0; i < 28; i++)
-            if (!hit && !nitro &&
-                Vector2Distance(driver, traffic(i)) < (ridingBike() ? 1.68f : 2.8f)) {
-                hit = 51;
-                motor *= .46f;
-                ping(0);
-            }
+        driveStep();
     }
-    if (hotCar() && !oldHit && hit && dents < 5)
-        dents++;
     for (int i = 0; i < 6; i++)
         if (!(scenic & (1 << i)) && Vector2Distance(driver, tokens[i]) < 7) {
             scenic |= 1 << i;
@@ -627,6 +634,7 @@ static void pickupBeam(float t) {
 }
 #include "neon/cockpit.h"
 #include "neon/motorbike.h"
+#include "neon/wreck.h"
 #include "neon/intercept_art.h"
 static int mapY;
 static Vector2 marker(Vector2 p) { return V(86 + p.x * .305f, mapY + p.y * .305f); }
@@ -678,7 +686,11 @@ static void mapPanel(void) {
             DrawCircleV(marker(vaults[i]), 3.5f, ROSE);
     if (roaming && !job && raid < 0 && !cash)
         DrawCircleV(marker(mica), 4, C(ff72db));
-    if (hotCar())
+    if (districtStart == 4 || roaming)
+        for (int i = 0; i < 2; i++)
+            if (i != mounted)
+                DrawCircleV(marker(bikes[i].pos), 3.35f, C(80bbff));
+    if (spareHome())
         DrawCircleV(marker(homeCar), 4, SEA);
     if (walking && (!onWire() || wire.phase == TIPOFF)) {
         Vector2 p = marker(parked);
@@ -816,6 +828,11 @@ static void drawCity(bool mirror) {
         cam.target = Vector3Add(cam.position, P(sinf(press.yaw), tanf(press.pitch), -cosf(press.yaw)));
         cam.fovy = lens();
     }
+    if (collision.life && !walking && !preview) {
+        float kick = collision.strength * Clamp((collision.life - 26) / 19.f, 0, 1);
+        cam.position.x += kick * .24f * sinf(collision.life * 1.7f);
+        cam.position.y += kick * .28f * cosf(collision.life * .92f);
+    }
     if (mirror) {
         cam.position.y = -cam.position.y;
         cam.target.y = -cam.target.y;
@@ -892,6 +909,7 @@ static void drawCity(bool mirror) {
         Getaway car = getaway[i];
         if (car.present && Vector2Distance(driver, car.pos) < 112) {
             coupe(car.pos.x, car.pos.y, carPalette[i % 5], false, i % 3, car.yaw);
+            drawWreck(car.pos, car.yaw, wear[i + 1], false);
             if ((tick + i * 5) % 72 < 20)
                 for (int side = -1; side <= 1; side += 2)
                     for (int end = -1; end <= 1; end += 2)
@@ -905,9 +923,10 @@ static void drawCity(bool mirror) {
             continue;
         if (Vector2Distance(driver, v) > 112)
             continue;
-        float yaw = (i < 14 ? 0 : PI * .5f) + (i % 2 ? PI : 0);
+        float yaw = laneYaw(i);
 
         coupe(v.x, v.y, carPalette[i % 5], false, i % 3, yaw);
+        drawWreck(v, yaw, wear[i + 1], false);
         if (drivers[i].yieldTicks)
             for (int s = -1; s <= 1; s += 2)
                 lamp(local(.22f*s, .72f, 2.26f), local(.89f*s,.72f,2.26f),.078f,C(ff4735));
@@ -917,17 +936,26 @@ static void drawCity(bool mirror) {
         if (Vector2Distance(driver, p) > 143)
             continue;
         coupe(p.x, p.y, C(23315b), false, 0, policeYaw[i]);
+        drawWreck(p, policeYaw[i], policeDamage[i], false);
         lamp(local(-.58f, 1.39f, .1f), local(.58f, 1.39f, .1f), .099f, WHITE);
         for (int j = -1; j <= 1; j += 2)
             lamp(local(.08f * j, 1.54f, .1f), local(.54f * j, 1.54f, .1f), .11f,
                  (tick % 16 < 8) == (j == 1) ? C(178fff) : C(ff123f));
     }
-    if (hotCar() && Vector2Distance(homeCar, driver) < 112) {
+    if ((districtStart == 4 || roaming) && mode != TITLE)
+        for (int i = 0; i < 2; i++) {
+            if (i == mounted || Vector2Distance(driver, bikes[i].pos) > 100)
+                continue;
+            motorbike(bikes[i].pos.x, bikes[i].pos.y, bikes[i].yaw, false);
+            drawWreck(bikes[i].pos, bikes[i].yaw, wear[31 + i], true);
+        }
+    if (spareHome() && Vector2Distance(homeCar, driver) < 112) {
         if (homeRide == BIKE)
             motorbike(homeCar.x, homeCar.y, homeYaw, false);
         else
             coupe(homeCar.x, homeCar.y, homeRide ? carPalette[(homeRide - 1) % 5] : C(483687),
                   false, homeRide ? 2 : 0, homeYaw);
+        drawWreck(homeCar, homeYaw, wear[homeRide], homeRide == BIKE);
     }
     if (mode == TITLE && (districtStart == 3 || chooseBike))
         motorbike(driver.x, driver.y, -.72f, false);
@@ -948,6 +976,11 @@ static void drawCity(bool mirror) {
         if (motor > 5 || mode == TITLE)
             plumes(t);
     }
+    if (mode != TITLE && (walking || !cockpitMode()))
+        drawWreck(walking ? parked : driver, walking ? parkedYaw : heading, wear[vehicleId()],
+                  ride == BIKE);
+    if (collision.life)
+        drawImpact(collision.pos, collision.yaw, collision.life, collision.strength);
     if (mode != TITLE)
         drawAircraft();
     if (!mirror && ridingBike() && cockpitMode()) bikeCockpit(cam);
@@ -959,6 +992,8 @@ static void drawCity(bool mirror) {
     downpour(t, driver.x);
     if (cockpitMode())
         ridingBike() ? bikeHands() : insideCar();
+    if (cockpitMode())
+        windshieldDamage(wear[vehicleId()], ridingBike());
     driveSound(fabsf(motor) / 42, Clamp(drift * 3.8f, 0, 1), heat);
     if (ridingBike())
         revTarget *= 1.72f;
@@ -971,6 +1006,15 @@ static void drawCity(bool mirror) {
         return;
     }
     mapPanel();
+    if (!walking && wear[vehicleId()]) {
+        int damage = wear[vehicleId()];
+        Color ink = damage >= 70 ? ROSE : SUN;
+        pill(588, 397, 192, 36, Fade(INK, .93f));
+        text(damage == 100 ? "WRECKED   L1 / E   EXIT" : TextFormat("BODY    %d%%", 100 - damage),
+             684, 403, 14, ink);
+        if (damage < 100)
+            pill(602, 423, 164 * (100 - damage) / 100.f, 4, ink);
+    }
     if (nearGallery()) {
         pill(235, 383, 330, 44, Fade(INK, .95f));
         cartHint(400, 405, 23, WC_KEY, "R/F", "Enter Orchid Gallery");

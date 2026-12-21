@@ -3,7 +3,9 @@
 // a junction without moving it sideways or snapping it back to its schedule.
 typedef struct {
     float delay, speed;
-    int yieldTicks;
+    int yieldTicks, stun;
+    Vector2 offset, kick;
+    float spin, yaw;
 } Motorist;
 static Motorist drivers[28];
 static float cameraLift;
@@ -18,8 +20,10 @@ static Vector2 traffic(int i) {
     float side = i % 2 ? -1 : 1;
     float road = (i % 7) * 64 - 192 + side * 3.4f;
     float f = fmodf(seed(i + 94) * 396 + (elapsed - drivers[i].delay) * cruise(i), 396) - 198;
-    return i < 14 ? V(road, -side * f) : V(side * f, road);
+    Vector2 p = i < 14 ? V(road, -side * f) : V(side * f, road);
+    return Vector2Add(p, drivers[i].offset);
 }
+static float laneYaw(int i) { return (i < 14 ? 0 : PI * .5f) + (i % 2 ? PI : 0) + drivers[i].yaw; }
 static void resetTraffic(void) {
     cameraLift = 0;
     for (int i = 0; i < 28; i++)
@@ -46,6 +50,25 @@ static void trafficStep(void) {
         if (civilian) {
             Motorist *m = &drivers[i];
             float freeSpeed = cruise(i);
+            if (m->stun) {
+                m->stun--;
+                m->delay += 1.f / 60;
+                Vector2 step = Vector2Scale(m->kick, 1.f / 60);
+                if (!blocked(Vector2Add(p, step)))
+                    m->offset = Vector2Add(m->offset, step);
+                else
+                    m->kick = Vector2Scale(m->kick, -.23f);
+                m->kick = Vector2Scale(m->kick, .944f);
+                m->yaw = arc(m->yaw + m->spin);
+                m->spin *= .946f;
+                continue;
+            }
+            m->yaw *= .948f;
+            m->offset = Vector2MoveTowards(m->offset, V(0, 0), .082f);
+            if (wear[i + 1] >= 100) {
+                m->delay += 1.f / 60;
+                continue;
+            }
             if (!walking && d < 1600 && shouldYield(gap, laneVector(i), freeSpeed, velocity))
                 m->yieldTicks = 14;
             else if (m->yieldTicks)

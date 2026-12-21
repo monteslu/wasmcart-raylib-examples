@@ -18,6 +18,24 @@ static bool nearGetaway(Vector2 p, float radius) {
     return false;
 }
 
+// Street bikes are separate from a garage delivery. Leave one anywhere,
+// walk back to the original coupe, then come back for the bike.
+typedef struct {
+    Vector2 pos;
+    float yaw;
+} StreetBike;
+static StreetBike bikes[2];
+static int mounted = -1;
+static int wear[33];
+static int vehicleId(void) { return mounted < 0 ? ride : 31 + mounted; }
+static bool spareHome(void) { return mounted >= 0 || hotCar(); }
+static void resetBikes(void) {
+    mounted = -1;
+    bikes[0] = (StreetBike){V(136, 31), .58f};
+    bikes[1] = (StreetBike){V(182.5f, 61.f), 1.57f};
+    for (int i = 0; i < 33; i++)
+        wear[i] = 0;
+}
 static int nearbyRide(void) {
     float closest = Vector2Distance(parked, driver);
     int pick = closest <= 5.6f ? 0 : -1;
@@ -30,6 +48,14 @@ static int nearbyRide(void) {
             pick = i + 1;
         }
     }
+    if (districtStart == 4 || roaming)
+        for (int k = 0; k < 2; k++) {
+            float d = Vector2Distance(driver, bikes[k].pos);
+            if (d < closest && d < 3.7f && k != mounted) {
+                pick = 31 + k;
+                closest = d;
+            }
+        }
     if (pick >= 0)
         return pick;
     for (int i = 0; i < 28; i++)
@@ -49,7 +75,13 @@ static void changeRide(void) {
             doorHint = 90;
             return;
         }
-        if (choice) {
+        if (choice >= 31) {
+            mounted = choice - 31;
+            parked = bikes[mounted].pos;
+            parkedYaw = bikes[mounted].yaw;
+            ride = BIKE;
+            dents = 0;
+        } else if (choice) {
             ride = choice;
             int i = ride - 1;
             if (getaway[i].present) {
@@ -61,7 +93,7 @@ static void changeRide(void) {
                 parked = traffic(i);
                 parkedYaw = (i < 14 ? 0 : PI * .5f) + (i % 2 ? PI : 0);
                 taken |= 1u << i;
-                dents = 0;
+                dents = (wear[ride] + 19) / 20;
             }
         }
         driver = parked;
@@ -78,7 +110,7 @@ static void changeRide(void) {
             float exitYaw = heading + PI * (i == 0 ? -.5f : i == 1 ? .5f : i == 2 ? 1 : 0);
             Vector2 p = Vector2Add(driver, Vector2Scale(facing(exitYaw), 3.35f));
             if (blocked(p) || nearGetaway(p, 2.25f) ||
-                (hotCar() && Vector2Distance(p, homeCar) < 2.25f))
+                (spareHome() && Vector2Distance(p, homeCar) < 2.25f))
                 continue;
             driver = p;
             walking = true;

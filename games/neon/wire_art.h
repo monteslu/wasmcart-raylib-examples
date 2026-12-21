@@ -172,7 +172,7 @@ static void wireScene(Camera3D cam, float t, bool mirror) {
         DrawCube(P(x, .38 + j * .081, z + .301), .78, .039, .036, silver);
     // The newspaper van, fence's bike and exit marker.
     newsTruck(t);
-    motorbike(136, 31, .58, false);
+
     if (w->phase == EXTRACTION)
         pickupBeam(t);
     if (w->lure) {
@@ -302,9 +302,11 @@ static void wireHud(Camera3D cam) {
         cartHint(703,412,21,WC_WEST,"","Photo job");
         pill(237, 394, 385, 37, Fade(INK, .91f));
         int car = nearbyRide();
-        text(car > 0 && getaway[car - 1].present ? "L1 / E   Retrieve getaway car"
-             : car ? "L1 / E   Steal a vehicle for the buyer"
-                          : "L1 / E   Take the car and explore Port Coral", 430, 403, 14, WHITE);
+        text(car >= 31 || (!car && ride == BIKE)   ? "L1 / E   Mount motorcycle"
+             : car > 0 && getaway[car - 1].present ? "L1 / E   Retrieve getaway car"
+             : car                                 ? "L1 / E   Steal a vehicle for the buyer"
+                                                   : "L1 / E   Take car   /   Back up for bike",
+             430, 403, 14, WHITE);
     }
     if (note || action || alt) {
         pill(184, 359, 532, 77, Fade(INK, .91));

@@ -4,6 +4,7 @@ static Color finishCoat(Color c, unsigned char surface) {
     c.a = surface;
     return c;
 }
+static int lastBodyClass;
 static Color carChrome, carCarbon, bodyPaint, autoGlass;
 static Vector3 wheelHub;
 static float wheelCos, wheelSin;
@@ -342,6 +343,7 @@ static void coupe(float x, float z, Color base, bool player, int model, float an
     static float spin;
     static int lastTick;
     bool close = player || Vector2Distance(driver, V(x, z)) < 24;
+    lastBodyClass = model;
     carX = x;
     carZ = z;
     carCos = cosf(angle);

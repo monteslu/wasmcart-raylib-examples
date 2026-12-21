@@ -6,7 +6,10 @@ typedef struct {
     float path, offset, pace, velocity, scale, phase, yaw;
     int id, sign, flee, flinch, role;
     float gesture;
-    bool coast;
+    bool coast, passage, returning;
+    int fall, air, rise, grace, wait;
+    float twist, turnFrom, turnTo;
+    Vector2 home, push;
 } Citizen;
 static Citizen citizens[640];
 static int residentCount;
@@ -58,6 +61,145 @@ static void resetCrowds(void) {
             p->yaw = atan2f(p->sign * p->tangent.x, -p->sign * p->tangent.y);
         }
     }
+    // Shoppers walking between the market and the waterfront. Stagger their
+    // starts, turnaround times and directions instead of marching in pairs.
+    const Vector2 trips[] = {{190.35f, 114}, {199.4f, 81}, {185.3f, 148}, {196, -103}, {182, -16}};
+    for (int j = 0; j < 5; j++) {
+        Citizen *p = &citizens[residentCount++];
+        int id = 2401 + j * 131;
+        *p = (Citizen){.id = id,
+                       .pos = trips[j],
+                       .center = trips[j],
+                       .tangent = V(1, 0),
+                       .normal = V(0, 1),
+                       .sign = j % 2 ? -1 : 1,
+                       .passage = true,
+                       .pace = 1.48f + .13f * sinf(j * 7),
+                       .scale = .95f + .1f * seed(id),
+                       .phase = seed(id + 7) * 2 * PI};
+        p->yaw = p->sign * PI * .5f;
+        p->velocity = p->pace;
+    }
+}
+static bool hitPedestrians(Vector2 from, Vector2 to, float speed, bool bike) {
+    Vector2 travel = Vector2Subtract(to, from);
+    float distance = Vector2Length(travel);
+    speed = fabsf(speed);
+    if (speed < 3 || distance < .0001f)
+        return false;
+    Vector2 axis = Vector2Scale(travel, 1 / distance);
+    Vector2 side = V(-axis.y, axis.x);
+    // Sweep the rounded bumper across the entire tick, including in reverse.
+    float width = bike ? .68f : 1.27f, nose = bike ? .77f : 1.22f;
+    bool landed = false;
+    for (int i = 0; i < residentCount; i++) {
+        Citizen *p = &citizens[i];
+        if (p->fall || p->returning || p->grace || p->role)
+            continue;
+        Vector2 delta = Vector2Subtract(p->pos, from);
+        if (Vector2LengthSqr(delta) > (distance + 3) * (distance + 3))
+            continue;
+        float along = Vector2DotProduct(delta, axis);
+        float across = Vector2DotProduct(delta, side);
+        float gap = along - Clamp(along, 0, distance + nose);
+        if (along < -.1f || gap * gap + across * across > width * width)
+            continue;
+        float force = Clamp((speed - 3) / 34, 0, 1) * (bike ? .82f : 1);
+        float scatter = across / width;
+        p->twist = (scatter < 0 ? -1 : 1) * (.4f + .54f * seed(p->id + 199));
+        p->push = Vector2Add(Vector2Scale(axis, 3 + force * 16),
+                             Vector2Scale(side, (2.2f + 7 * force) * (.63f * p->twist + scatter)));
+        p->fall = 1;
+        p->air = 16 + (int)(force * 41);
+        p->rise = p->air + 24 + (int)(force * 21) + p->id % 13;
+        p->flee = 160;
+        p->flinch = p->wait = 0;
+        p->velocity = 0;
+        p->turnFrom = p->yaw;
+        p->turnTo = atan2f(-p->push.x, p->push.y);
+        p->home = p->pos;
+        landed = true;
+    }
+    return landed;
+}
+static float settle(float t) {
+    t = Clamp(t, 0, 1);
+    return t * t * (3 - 2 * t);
+}
+static void fallStep(Citizen *p) {
+    int age = p->fall++;
+    float t = Clamp((float)age / p->air, 0, 1);
+    p->yaw = p->turnFrom + arc(p->turnTo - p->turnFrom) * settle(t * 2) + p->twist * settle(t);
+    // A glancing blow along a building skids parallel to the wall. Keep the
+    // route coordinates intact until the walker gets back onto their path.
+    Vector2 next = Vector2Add(p->pos, Vector2Scale(p->push, 1.f / 60));
+    if (!blocked(V(next.x, p->pos.y)) || (next.x >= 201 && next.x < 202.8f))
+        p->pos.x = next.x;
+    else
+        p->push.x *= -.23f;
+    if (!blocked(V(fminf(p->pos.x, 201.3f), next.y)))
+        p->pos.y = next.y;
+    else
+        p->push.y *= -.23f;
+    p->push = Vector2Scale(p->push, age < p->air ? .992f : age == p->air ? .58f : .874f);
+    if (age >= p->rise + 46) {
+        p->fall = 0;
+        p->grace = 70;
+        p->returning = true;
+        if (p->passage)
+            p->home.x = Clamp(p->pos.x, 182, 202);
+        else if (p->coast)
+            p->path = p->home.y = Clamp(p->pos.y, -186, 186);
+        else {
+            // Rejoin at the closest point on the block, even around a corner.
+            Vector2 d = Vector2Subtract(p->pos, p->center);
+            int edge = fabsf(d.x) > fabsf(d.y) ? (d.x > 0 ? 1 : 3) : (d.y > 0 ? 2 : 0);
+            float s = ((float[]){d.x, d.y, -d.x, -d.y})[edge];
+            p->path = edge * (40 + PI * 1.12f) + 20 + Clamp(s, -20, 20);
+            Citizen goal = *p;
+            pavementFrame(&goal);
+            p->home = goal.pos;
+        }
+    }
+}
+static void returnStep(Citizen *p) {
+    Vector2 diff = Vector2Subtract(p->home, p->pos);
+    p->velocity = Lerp(p->velocity, 3.9f, .12f);
+    float step = p->velocity / 60;
+    p->phase += step * 3.3f;
+    if (Vector2LengthSqr(diff) <= step * step) {
+        p->pos = p->home;
+        p->returning = false;
+        return;
+    }
+    p->yaw += arc(atan2f(diff.x, -diff.y) - p->yaw) * .21f;
+    p->pos = Vector2MoveTowards(p->pos, p->home, step);
+}
+static void tripStep(Citizen *p) {
+    if (p->wait)
+        p->wait--;
+    float pace = p->pace;
+    if (p->wait)
+        pace = 0;
+    else if (p->flee)
+        pace = 3.7f;
+    if (!p->flee) {
+        // Wait on the curb if a traffic lane is occupied.
+        for (int j = 0; j < 28; j++) {
+            Vector2 gap = Vector2Subtract(traffic(j), p->pos);
+            if (gap.x * p->sign > 1.7f && gap.x * p->sign < 3.2f && fabsf(gap.y) < 9)
+                pace = 0;
+        }
+    }
+    p->velocity = Lerp(p->velocity, pace, .18f);
+    p->pos.x += p->sign * p->velocity / 60;
+    if ((p->pos.x >= 202 && p->sign > 0) || (p->pos.x <= 182 && p->sign < 0)) {
+        p->sign = -p->sign;
+        p->wait = 82 + p->id % 96;
+        p->velocity = 0;
+    }
+    p->yaw += arc(p->sign * PI * .5f - p->yaw) * .21f;
+    p->phase += p->velocity * .075f;
 }
 static void stepCrowds(void) {
     Vector2 vehicles[33];
@@ -73,6 +215,16 @@ static void stepCrowds(void) {
     }
     for (int i = 0; i < residentCount; i++) {
         Citizen *p = citizens + i;
+        if (p->grace)
+            p->grace--;
+        if (p->fall) {
+            fallStep(p);
+            continue;
+        }
+        if (p->returning) {
+            returnStep(p);
+            continue;
+        }
         float dist = Vector2DistanceSqr(driver, p->pos);
         if (dist > 8100)
             continue;
@@ -82,6 +234,12 @@ static void stepCrowds(void) {
             p->flinch--;
         Vector2 away = Vector2Subtract(p->pos, driver);
         bool alarm = ((walking && cooldown == 10) || bikeFire == 12) && dist < 32 * 32;
+        if (p->passage) {
+            if (alarm || (dist < 25 && !walking && fabsf(motor) > 5))
+                p->flee = 42;
+            tripStep(p);
+            continue;
+        }
         if (wanted && dist < 26 * 26)
             alarm = true;
         float nearest = 110;
@@ -136,10 +294,12 @@ static void stepCrowds(void) {
 typedef struct {
     Vector3 base, x, z;
     float scale;
+    Vector3 up;
 } StreetFrame;
 static Vector3 joint(StreetFrame f, float side, float height, float reach) {
-    return P(f.base.x + side * f.x.x + reach * f.z.x, f.base.y + height * f.scale,
-             f.base.z + side * f.x.z + reach * f.z.z);
+    return P(f.base.x + side * f.x.x + height * f.scale * f.up.x + reach * f.z.x,
+             f.base.y + height * f.scale * f.up.y + reach * f.z.y,
+             f.base.z + side * f.x.z + height * f.scale * f.up.z + reach * f.z.z);
 }
 static bool tailored;
 static Color textile(Color c) {
@@ -178,9 +338,41 @@ static void crowdPerson(const Citizen *p, float d, bool mirror) {
     }
     float turn = p->yaw + (mica ? .31f + .044f * sinf(.53f * stride) : witness ? -.36f : 0);
     Vector2 forward = facing(turn);
-    StreetFrame f = {P(p->pos.x, p->coast ? .02f : .137f, p->pos.y),
-                     P(-forward.y * unit, 0, forward.x * unit),
-                     P(forward.x * unit, 0, forward.y * unit), unit};
+    float floorY = p->coast ? .02f : .137f;
+    if (p->fall || p->returning || p->passage) {
+        int ix = floorf(p->pos.x / 64), iz = floorf(p->pos.y / 64);
+        bool sidewalk = ix >= -3 && ix < 3 && iz >= -3 && iz < 3 && !plaza(ix, iz) &&
+                        fabsf(p->pos.x - 64 * ix - 32) < 23 && fabsf(p->pos.y - 64 * iz - 32) < 23;
+        floorY = sidewalk ? .137f : .02f;
+    }
+    StreetFrame f = {P(p->pos.x, floorY, p->pos.y), P(-forward.y * unit, 0, forward.x * unit),
+                     P(forward.x * unit, 0, forward.y * unit), unit, P(0, 1, 0)};
+    StreetFrame ground = f;
+    float lift = 0, spread = 0, kick = 0, brace = 0, fold = 0;
+    if (p->fall) {
+        // Pivot about the pelvis. The road stays fixed below the shadow while
+        // all garment panels, sleeves and facial features follow the rig.
+        int age = p->fall - 1;
+        float t = Clamp((float)age / p->air, 0, 1);
+        float hard = (p->air - 16) / 41.f;
+        float getUp = settle((age - p->rise) / 46.f);
+        float sit = settle((age - p->rise) / 28.f);
+        float recoil = Clamp((age - p->air) / 12.f, 0, 1);
+        float slap = sinf(PI * recoil);
+        float pitch = (p->air >= 38 ? 1.5f : -.5f) * PI * settle(t) + sit * PI * .5f;
+        pitch += .22f * slap + .39f * sinf(PI * getUp);
+        float s = sinf(pitch), c = cosf(pitch);
+        lift = (.3f + hard * 2.18f) * 4 * t * (1 - t) + (.047f + .17f * hard) * slap;
+        kick = sinf(PI * t);
+        fold = sinf(PI * getUp);
+        spread = settle(t * 4) * (1 - getUp);
+        brace = settle(t * 3) * (1 - sit);
+        f.up = P(s * forward.x, c, s * forward.y);
+        f.z = P(c * forward.x * unit, -s * unit, c * forward.y * unit);
+        float center = Lerp(hip, .222f, settle(t)) + (hip - .222f) * getUp;
+        f.base = Vector3Subtract(P(p->pos.x, floorY + center * unit + lift, p->pos.y),
+                                 Vector3Scale(f.up, hip * unit));
+    }
     Color jackets[] = {C(36b196), C(782c65), C(ffad3a), C(4975ae), C(d14757),
                        C(ebe4ca), C(252739), C(779761), C(8574d9), C(ed6b38)};
     Color complexions[] = {C(ffbc89), C(aa6652), C(d39365), C(894934), C(f2ab92)};
@@ -250,7 +442,14 @@ static void crowdPerson(const Citizen *p, float d, bool mirror) {
             flight = 0;
         }
         float ankle = .086f + flight * (.135f + .23f * action);
-        Vector3 foot = joint(f, j * .097f, ankle, offset);
+        if (p->fall) {
+            float pedal = sinf(p->fall * .31f + phase);
+            ankle += spread * (.035f + (.18f + .13f * pedal) * kick) + fold * .38f;
+            offset = Lerp(offset, .02f + kick * (.18f + .29f * pedal), spread) + .19f * fold;
+            flight = Lerp(flight, .24f + kick * (.53f + .22f * pedal), spread) + fold * .65f;
+        }
+        float footSide = j * (.097f + .081f * spread + .13f * kick);
+        Vector3 foot = joint(f, footSide, ankle, offset);
         Vector3 thigh = joint(f, j * .091f, hip, 0);
         if (closeup) {
             float shift = mica ? .032 : 0;
@@ -264,7 +463,7 @@ static void crowdPerson(const Citizen *p, float d, bool mirror) {
             weave(calf, foot, .06 * unit, .036 * unit, denim);
             Color shoe = mica ? C(141320) : hair;
             weave(foot, Vector3Lerp(foot, knee, .32), .049 * unit, .052 * unit, shoe);
-            weave(foot, joint(f, j * .097, ankle - .036, offset + .143), .054 * unit, .041 * unit,
+            weave(foot, joint(f, footSide, ankle - .036, offset + .143), .054 * unit, .041 * unit,
                   shoe);
         } else if (detail) {
             float bend = .083f + .157f * flight + .089f * action;
@@ -272,7 +471,7 @@ static void crowdPerson(const Citizen *p, float d, bool mirror) {
                 joint(f, j * .101f, .5f * (hip + ankle) + .074f * flight, offset * .48f + bend);
             limb(thigh, knee, .096f, .074f, denim);
             limb(knee, foot, .072f, .047f, denim);
-            limb(foot, joint(f, j * .097f, ankle - .023f, .163f + offset), .069f, .056f,
+            limb(foot, joint(f, footSide, ankle - .023f, .163f + offset), .069f, .056f,
                  style == 1 ? hair : trim);
         } else
             limb(thigh, foot, .094f, .054f, denim);
@@ -284,6 +483,17 @@ static void crowdPerson(const Citizen *p, float d, bool mirror) {
         if (p->role && p->velocity < .1f) {
             elbow = joint(f, j * .242, hip + .171, lean - .025);
             hand = joint(f, j * .218, hip + .012, lean + .102 + .035 * sinf(stride));
+        }
+        if (p->fall) {
+            float flap = kick * sinf(phase + .22f * p->fall);
+            Vector3 flare = joint(f, j * (breadth + .21f), hip + .284f + .18f * kick + .084f * flap,
+                                  .042f + .14f * kick);
+            Vector3 palm = joint(f, j * (breadth + .404f), hip + .14f + .49f * kick + .143f * flap,
+                                 .063f + .29f * kick);
+            elbow = Vector3Lerp(elbow, flare, brace);
+            hand = Vector3Lerp(hand, palm, brace);
+            hand = Vector3Lerp(hand, joint(ground, j * .312f, .114f, .122f), fold);
+            elbow = Vector3Lerp(elbow, joint(ground, j * .343f, .36f, -.044f), fold);
         }
         if (witness) {
             // Jun keeps a hand on the document bag while talking.
@@ -329,8 +539,8 @@ static void crowdPerson(const Citizen *p, float d, bool mirror) {
         float swivel = mica      ? -.27 + .083 * sinf(.67 * stride)
                        : witness ? .321 + .09 * sinf(stride * .65)
                                  : .065 * sinf(stride * .5);
-        head.x = Vector3Scale(Vector3RotateByAxisAngle(f.x, P(0, 1, 0), -swivel), .69f);
-        head.z = Vector3Scale(Vector3RotateByAxisAngle(f.z, P(0, 1, 0), -swivel), .78f);
+        head.x = Vector3Scale(Vector3RotateByAxisAngle(f.x, f.up, -swivel), .69f);
+        head.z = Vector3Scale(Vector3RotateByAxisAngle(f.z, f.up, -swivel), .78f);
         head.scale *= .804f;
         contactHead(head, p, 0, 0, skin, hair, coat);
     } else {
@@ -372,9 +582,31 @@ static void crowdPerson(const Citizen *p, float d, bool mirror) {
             }
         }
     }
-    if (detail) {
-        Vector3 floor = joint(f, 0, .005f, 0);
-        limb(floor, Vector3Add(floor, P(0, .004f, 0)), .29f, .29f, C(151628));
+    if (detail || (p->fall && !mirror)) {
+        int rings = spread > .05f ? 2 : 0;
+        for (int k = -rings; k <= rings; k++) {
+            Vector3 base = joint(ground, 0, .005f, .31f * k * spread);
+            float radius = (.29f - .046f * abs(k)) / (1 + .22f * lift);
+            limb(base, Vector3Add(base, P(0, .004f, 0)), radius, radius, C(151628));
+        }
+        if (p->fall) {
+            // Fans of rainwater at first contact and again on landing.
+            float t = p->fall - 1;
+            if (t >= p->air)
+                t -= p->air;
+            for (int k = 0; k < 15 && t < 18; k++) {
+                float a = k * 2.4f + p->twist;
+                float u = t / (10 + 8 * seed(id + k));
+                if (u >= 1)
+                    continue;
+                float r = .16f + u * (.43f + seed(k + id + 38) * .85f);
+                Vector3 drop = joint(ground, cosf(a) * r, u * (1 - u) * (.32f + seed(id + k * 12)),
+                                     sinf(a) * r);
+                Vector3 streak = P(.085f * cosf(a), .072f * (1 - 2 * u), .085f * sinf(a));
+                limb(drop, Vector3Add(drop, streak), .019f * (1 - u), .004f,
+                     k % 3 ? C(7ebacc) : MILK);
+            }
+        }
     }
     if (umbrella) {
         Vector3 peak = joint(f, .12f, hip + 1.27f, .091f);
@@ -405,7 +637,8 @@ static void drawCrowds(Camera3D cam, bool mirror) {
         float depth = Vector2DotProduct(aim, rel);
         if (depth < -.5f || fabsf(rel.x * aim.y - rel.y * aim.x) > 1.36f * depth + 1.2f)
             continue;
-        if (!p->coast && Vector2DotProduct(Vector2Subtract(eye, p->center), p->normal) < 18.9f)
+        if (!p->coast && !p->passage && !p->fall && !p->returning &&
+            Vector2DotProduct(Vector2Subtract(eye, p->center), p->normal) < 18.9f)
             continue;
         crowdPerson(p, sqrtf(d2), mirror);
     }

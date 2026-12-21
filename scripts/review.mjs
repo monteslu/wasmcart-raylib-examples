@@ -9,12 +9,13 @@ for (const name of process.argv.slice(2)) {
   const job = art ? (name === "wildwood" ? "canopy" : "wire") : process.env.CW_JOB;
   const gardens = name === "moth" && job === "gardens" && process.env.CW_GAME_DEEP;
   const canopy = name === "wildwood" && ["canopy", "bloom"].includes(job);
+  const impact = name === "neon" && ["rider", "smash", "pier"].includes(job);
   const cityJob = name === "neon" &&
     ["wire", "fence", "tour", "yard", "city", "press", "gallery", "glass"].includes(job);
   const crane = name === "ironworks" && job === "crane";
   const route = gardens || canopy || crane || cityJob ? job : "";
   const skyjack = name === "neon" && process.env.CW_SKYJACK === "1";
-  const dir = resolve("out/gate", art ? name : route || (skyjack ? "skyjack" : name));
+  const dir = resolve("out/gate", art ? name : impact ? job : route || (skyjack ? "skyjack" : name));
   mkdirSync(dir, { recursive: true });
   async function call(tool, args) {
     const res = await fetch(url + "/tool/" + tool, {
@@ -45,11 +46,11 @@ for (const name of process.argv.slice(2)) {
         await call("frame", { op: "step", frames: 2 });
         await call("input", { op: "press", button: "left", frames: 1 });
       }
-    } else if (name === "neon" && !route) {
+    } else if (name === "neon" && !route && job !== "rider") {
       await call("frame", { op: "step", frames: 5 });
       await call("input", { op: "press", button: bike ? "left" : "right", frames: 1 });
     }
-    await call("frame", { op: "step", frames: name === "neon" ? (route && route !== "glass" ? 8 : 2) : 12 });
+    await call("frame", { op: "step", frames: name === "neon" ? ((route && route !== "glass") || job === "rider" ? 8 : 2) : 12 });
     // These are the same held inputs as the simulation, indexed by game tick.
     // Start launches without swallowing a South press on the first tick.
     const mantis = name === "circuit" && process.env.CW_GAME_DEEP && !art;
@@ -75,7 +76,11 @@ for (const name of process.argv.slice(2)) {
       starbreaker: 247,
       ironworks: 372,
     };
+    const hold = (ticks, button = 0) => Array(ticks).fill(button);
     const masks =
+      impact && job === "rider" ? [...hold(31, 512), ...hold(5), 16, ...hold(122, 1), ...hold(90)]
+      : impact && job === "pier" ? [16, ...hold(100, 1), ...hold(42, 512), ...hold(80)]
+      :
       (!original || mission) &&
       (process.env.CW_GAME_DEEP ||
         process.env.CW_GAME_VIDEO ||
@@ -83,7 +88,7 @@ for (const name of process.argv.slice(2)) {
         ? readFileSync(
             resolve(
               ".work",
-              name + (route ? "-" + route : bike ? "-bike" : "") + "-input.txt",
+              name + (impact && job === "smash" ? "-courier" : route ? "-" + route : bike ? "-bike" : "") + "-input.txt",
             ),
             "utf8",
           )
@@ -413,7 +418,10 @@ for (const name of process.argv.slice(2)) {
         ],
         hydro: [30, 62, 85, 107, 145, 260, 407, 467, 620, 802, 840, 1370, 1718, 1780],
         neon:
-          route === "glass" ? [8,32,52,75,93,105,115,120,121,124,128,134,160,190,210,330,469,790,1150]
+          job === "rider" ? [30,41,68,90,116,145,185]
+            : job === "smash" ? [320,325,332,350,830,836,1300]
+            : job === "pier" ? [40,65,76,84,97,118,140]
+            : route === "glass" ? [8,32,52,75,93,105,115,120,121,124,128,134,160,190,210,330,469,790,1150]
             : route === "gallery" ? [160,222,278,322,369,395,445,510,540,563,590,605,622,676,721,838,918,945,989,1110,1190,1240]
             : route === "press"
             ? [8, 34, 70, 96, 109, 140, 248, 415, 445, 567, 795, 1032, 1060]
@@ -467,7 +475,7 @@ for (const name of process.argv.slice(2)) {
         console.log(name, last);
         first = last;
       }
-      if (route === "yard" || route === "press") continue; // Side jobs leave the city open.
+      if (impact || route === "yard" || route === "press") continue; // Side jobs leave the city open.
       await call("input", { op: "press", button: "south", frames: 3 });
       await shot("retry");
       if (mantis || tide || silk || singles) {

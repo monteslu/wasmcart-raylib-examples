@@ -58,6 +58,10 @@ CW_JOB=bloom CW_GAME_DEEP=1 node scripts/review.mjs wildwood
 CW_JOB=crane CW_GAME_DEEP=1 node scripts/review.mjs ironworks
 # The Wire has two routes through the same plaza
 CW_JOB=wire CW_GAME_DEEP=1 node scripts/review.mjs neon
+# Street bike, patrol collision and pedestrian knockback
+CW_JOB=rider CW_GAME_DEEP=1 node scripts/review.mjs neon
+CW_JOB=smash CW_GAME_DEEP=1 node scripts/review.mjs neon
+CW_JOB=pier CW_GAME_DEEP=1 node scripts/review.mjs neon
 CW_JOB=fence CW_GAME_DEEP=1 node scripts/review.mjs neon
 # Leave the booth by car and return to Mica, or sell a stolen vehicle
 CW_JOB=tour CW_GAME_DEEP=1 node scripts/review.mjs neon

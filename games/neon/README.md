@@ -4,6 +4,18 @@
 
 Explore an island after a rainstorm. The Sunset Strip faces the sea. Follow it north past the wheel and the lighthouse, drift through the downtown nightlife, or collect the six hidden caches in the plazas.
 
+## Ride a street bike
+
+Start **The Wire** and hold Down for half a second. When **Mount motorcycle** appears, press **L1 / E**. Steer left as you accelerate to follow the waterfront. Straight ahead is the seawall. Blue dots mark the two street bikes. Come to a stop and press **L1 / E** to park. Your coupe stays where you left it.
+
+| Seawall impact | Patrol collision |
+| --- | --- |
+| ![Motorcycle hitting the seawall](../../art/neon/screenshot-20.png) | ![A patrol car spins off the coupe](../../art/neon/screenshot-21.png) |
+
+Watch the **BODY** meter after a crash. Hard hits can spin the other car, break glass and slow you down. Nitro still works, but it offers no protection. At zero the engine cuts out. Get out and switch vehicles, or order a fresh personal ride from the garage when the heat clears. Damage stays with each vehicle for the rest of the run.
+
+[Watch the street bike, patrol collision and pedestrian knockback in Romdev](https://github.com/monteslu/wasmcart-raylib-examples/releases/download/v2.1.0/neon-impact.mp4)
+
 ## A night in Port Coral
 
 Look for Mica in the burgundy jacket at the record stand. Walk up to hear her offer. Or press **L1 / E** at the starting point to get into your coupe. Until you agree to a job, you can leave the plaza, search for caches, raid a vault or take a passing vehicle. To pick up the story again, lose the police and walk back to the pink dot before committing to a heist or delivery.
@@ -166,7 +178,7 @@ Turn a corner to break line of sight or put at least 38 meters between you and e
 
 The coupe is balanced, the van turns slowly and the V8 has more speed and a looser rear end. Taking a vehicle in traffic attracts police.
 
-Hold the handbrake through a turn at speed, then release when the yellow meter is over half full. You get a burst of nitro, protection from collisions and 120 points on a job. The longer the slide, the longer the boost. Slow down before a tight corner to avoid sliding into a shop.
+Hold the handbrake through a turn at speed, then release when the yellow meter is over half full. You get a burst of nitro and 120 points on a job. The longer the slide, the longer the boost. Slow down before a tight corner to avoid sliding into a shop.
 
 The map faces north. The white arrow shows your heading. Teal squares are open plazas. Cut across them to lose a patrol or grab a glowing cache for 300 points. Each cache you take during a job also adds three seconds.
 

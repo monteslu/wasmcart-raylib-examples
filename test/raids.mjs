@@ -33,7 +33,7 @@ for (const [name, trace, unlock] of [
   const host = new CartHost();
   await host.load("dist/" + name + ".wasc", {});
   prepareReplay(host);
-  const expected = { neon: 19, starbreaker: 10, wildwood: 8, crystal: 5, ironworks: 7, hydro: 5 };
+  const expected = { neon: 21, starbreaker: 10, wildwood: 8, crystal: 5, ironworks: 7, hydro: 5 };
   assert.equal(host.getManifest().art.screenshots.length, expected[name]);
   const inputs = readFileSync(".work/" + trace + "-input.txt", "utf8")
     .trim()

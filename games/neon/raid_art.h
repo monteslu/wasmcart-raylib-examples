@@ -407,7 +407,7 @@ static void streetHud(Camera3D cam) {
         int r = nearbyRide();
         if (r >= 0 || raid < 0) {
             pill(225, 397, 341, 36, INK);
-            text(r == 0 && ride == BIKE
+            text(r >= 31 || (r == 0 && ride == BIKE)
                      ? raid < 0 ? "F  RAID      L1 / E  MOUNT BIKE" : "L1 / E   MOUNT BIKE"
                  : r > 0 && getaway[r - 1].present
                      ? TextFormat("L1 / E    GETAWAY    $%d", resale(r - 1, getaway[r - 1].damage))
