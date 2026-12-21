@@ -377,6 +377,15 @@ static void portrait(float t) {
 
 static Vector3 xyz(Vector2 p, float h) { return P(p.x, h, p.y); }
 static void undergrowth(Camera3D cam, float t) {
+    // Distant ridges wrap around the camera as the player orbits.
+    Vector3 away = Vector3Normalize(Vector3Subtract(cam.target, cam.position));
+    Vector3 center = Vector3Add(cam.position, Vector3Scale(away, 140));
+    Vector3 wing = Vector3Scale(Vector3Normalize(Vector3CrossProduct(away, cam.up)), 170);
+    Vector3 up = Vector3Scale(Vector3Normalize(Vector3CrossProduct(wing, away)), 98);
+    Vector3 a = Vector3Subtract(center, wing), b = Vector3Add(center, wing);
+    Color sky = {0, 0, 0, 1};
+    DrawTriangle3D(Vector3Subtract(a, up), Vector3Subtract(b, up), Vector3Add(b, up), sky);
+    DrawTriangle3D(Vector3Subtract(a, up), Vector3Add(b, up), Vector3Add(a, up), sky);
     DrawPlane(P(0, -.021f, 0), V(240, 240), (Color){0, 0, 0, 51});
     Color trunks = Fade(C(78524c), .90f);
     Vector2 forward = V(sinf(orbit), -cosf(orbit));
@@ -404,8 +413,20 @@ static void undergrowth(Camera3D cam, float t) {
             float phi = 2.4f * b + k;
             Vector3 end = Vector3Add(
                 top, P(cosf(phi) * 2.34f, -1.3f + rand01(k + 79 * b) * 2.7f, sinf(phi) * 2.9f));
+            if (end.x < -6 && end.x > -20 && end.z < -4 && end.z > -32)
+                end.x += end.x > -13 ? 3.6f : -3.6f;
             rod(Vector3Lerp(base, top, .58f), end, r * .42f, .13f, 6, trunks);
-            tuft(end, 1.73f + rand01(k + 17 * b) * 1.46f, leaf, k + b * 711, d < 28 ? 23 : 5);
+            float crown = 1.73f + rand01(k + 17 * b) * 1.46f;
+            tuft(end, crown, leaf, k + b * 711, d < 28 ? 23 : 5);
+            if (d < 30)
+                for (int leaflet = 0; leaflet < 6; leaflet++) {
+                    int id = k + b * 97 + leaflet * 31;
+                    float a = leaflet * 2.4f + phi;
+                    Vector3 tip = Vector3Add(end, Vector3Scale(
+                        P(.7f * cosf(a), rand01(id) * 1.21f - .51f, .7f * sinf(a)), crown));
+                    stone(tip, crown * (.23f + .36f * rand01(id + 11)),
+                          Fade(ColorLerp(leaf, C(fff08a), .28f*rand01(id + 71)), .77f));
+                }
         }
         if (d > 30)
             continue;
@@ -450,15 +471,6 @@ static void undergrowth(Camera3D cam, float t) {
             if (h > .29f && rand01(k + 85) > .53f)
                 stone(xyz(v, h), .086f, wind(k % 2 ? MILK : C(ff8082)));
         }
-    for (int i = 0; i < 62; i++) {
-        float a = i * 2.39996f, r = 67 + rand01(i + 319) * 17;
-        Vector3 p = P(r * cosf(a), -5, r * sinf(a));
-        Vector2 v = V(p.x - den.x, p.z - den.y);
-        if (Vector2DotProduct(forward, v) < -9)
-            continue;
-        rod(p, Vector3Add(p, P(3 * sinf(i), 11 + rand01(i + 177) * 24, 6 * cosf(i))),
-            12 + rand01(i + 11) * 9, 2, 8, C(405474));
-    }
     for (int i = 0; i < 146; i++) {
         float x = 32 * rand01(i * 301), z = 32 * rand01(i * 79 + 72);
         x -= 32 * floorf((x - den.x + 16) / 32);
@@ -631,6 +643,7 @@ static void wolfShape(Thorn w, float t, bool caster) {
     posing = false;
 }
 #include "wildwood/elder.h"
+#include "wildwood/roost.h"
 static Vector2 mapPoint(Vector2 p) {
     return Vector2Add(V(711, 87), Vector2Scale(Vector2Rotate(p, -orbit), 1.41f));
 }
@@ -649,10 +662,11 @@ static void render(void) {
     float t = mode == TITLE ? GetTime() : tick / 60.f;
     float reunion = Clamp(arrival / 78.f, 0, 1);
     float duel = battle && binding ? Clamp((18 - Vector2Distance(den, alder)) / 9.f, 0, 1) : 0;
-    Vector2 back = Vector2Rotate(V(0, 6.41f + reunion * 1.41f + duel * 3), orbit);
+    Vector2 back = Vector2Rotate(V(0, 6.41f + .21f * perchView + reunion * 1.41f + duel * 3), orbit);
     Vector3 view = P(den.x + back.x, 4.26f + .41f * height, den.y + back.y);
     view.y += reunion * 1.26f + duel * 3;
-    Camera3D cam = {view, P(den.x - .29f * back.x, .77f + .34f * height, den.y - .29f * back.y),
+    view.y += perchView * .76f;
+    Camera3D cam = {view, P(den.x - .29f * back.x, .77f + .34f * height + .65f * perchView, den.y - .29f * back.y),
                     P(0, 1, 0), 61, CAMERA_PERSPECTIVE};
     Vector3 pup = xyz(den, height);
     if (mode == TITLE) {
@@ -695,6 +709,7 @@ static void render(void) {
         portrait(t);
     } else {
         undergrowth(cam, t);
+        highTrail(t, cam);
         moonGate(V(0, -16), t);
         moonGate(V(34, 17), t + 2);
         home(t);
@@ -808,6 +823,19 @@ static void render(void) {
             pill(297, 341, 206, 31, Fade(INK, .85f));
             wcHint(330, 357, 23, WC_SOUTH, "", "Leap for wisp");
         }
+    }
+    if (highest < ROOST) {
+        Vector2 target = canopy[nextPerch].p;
+        star(mapPoint(target).x, mapPoint(target).y, 6, C(ff833a));
+        if (Vector2Distance(den, target) < 8 && !battle) {
+            pill(279, 17, 242, 37, Fade(INK, .85f));
+            text(!freed[0] ? "PIP CAN CLIMB HERE" : leader != 0 ? "LET PIP LEAD"
+                 : TextFormat("DOUBLE JUMP   %d/4", nextPerch + 1), 400, 28, 15, SUN);
+        }
+    }
+    if (feather) {
+        pill(17, 92, 156, 31, Fade(INK, .86f));
+        text("SECOND LIFE", 95, 100, 14, SUN);
     }
     star(711, 87, 9, saved == 4 ? SUN : MILK);
     DrawCircleV(mapPoint(den), 4.86f, WHITE);

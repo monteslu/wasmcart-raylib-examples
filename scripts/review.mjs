@@ -6,9 +6,12 @@ const url = process.env.ROMDEV_URL || "http://127.0.0.1:7331";
 console.log(await (await fetch(url + "/healthz")).json());
 for (const name of process.argv.slice(2)) {
   const art = process.env.CW_GAME_ART;
-  const job = art ? "wire" : process.env.CW_JOB;
+  const job = art ? (name === "wildwood" ? "canopy" : "wire") : process.env.CW_JOB;
   const gardens = name === "moth" && job === "gardens" && process.env.CW_GAME_DEEP;
-  const route = gardens ? "gardens" : name === "neon" && ["wire", "fence", "tour", "yard", "city", "press", "gallery"].includes(job) ? job : "";
+  const canopy = name === "wildwood" && job === "canopy";
+  const cityJob = name === "neon" &&
+    ["wire", "fence", "tour", "yard", "city", "press", "gallery"].includes(job);
+  const route = gardens || canopy || cityJob ? job : "";
   const skyjack = name === "neon" && process.env.CW_SKYJACK === "1";
   const dir = resolve("out/gate", art ? name : route || (skyjack ? "skyjack" : name));
   mkdirSync(dir, { recursive: true });
@@ -61,7 +64,7 @@ for (const name of process.argv.slice(2)) {
       sunskip: 345,
       hydro: 85,
       neon: route ? 46 : 511,
-      wildwood: 1960,
+      wildwood: 820,
       crystal: 1408,
       starbreaker: 247,
       ironworks: 372,
@@ -427,7 +430,7 @@ for (const name of process.argv.slice(2)) {
                     12, 32, 49, 58, 65, 96, 151, 173, 256, 457, 528, 625, 788, 991,
                     1200, 1470,
                   ],
-        wildwood: [
+        wildwood: route === "canopy" ? [391, 596, 611, 659, 712, 765, 783, 806, 820, 836, 845, 874, 920, 1200, 1630, 2140] : [
           10, 118, 209, 324, 354, 391, 620, 735, 828, 984, 1150, 1390, 1420, 1610, 1720, 1780,
           1850, 1897, 1960, 2055, 2100, 2150, 2220,
         ],

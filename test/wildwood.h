@@ -81,6 +81,45 @@ static void checkGame(void) {
     mark = den;
     step();
     assert(hp == 3);
+    // The fox passes underneath. Pip can climb from a standing start.
+    reset();
+    den = canopy[0].p;
+    taps = 1;
+    pad = 0;
+    for (int i = 0; i < 48; i++) {
+        step();
+        taps = 0;
+    }
+    assert(perch == -1 && !height && highest == -1);
+    freed[0] = true;
+    saved = 1;
+    captain = order[0] = 0;
+    pad = 16;
+    for (int i = 0; i < 70; i++) {
+        taps = i == 0 || i == 17 ? 1 : 0;
+        step();
+    }
+    assert(perch == 0 && height == canopy[0].y && !hopped && highest == 0);
+    pad = 16 | 2048;
+    for (int i = 0; i < 50; i++)
+        step();
+    assert(perch == -1 && !height && nextPerch == 0);
+    // Put Wisp in the lead on the last perch and glide beyond the nest.
+    den = canopy[ROOST].p;
+    height = canopy[ROOST].y;
+    perch = ROOST;
+    vy = 0;
+    freed[2] = true;
+    order[1] = 2;
+    saved = 2;
+    captain = 1;
+    pad = 16 | 1 | 2048;
+    taps = 1;
+    for (int j = 0; j < 72; j++) {
+        step();
+        taps = 0;
+    }
+    assert(perch < 0 && gliding && height > 10 && !onBranch(ROOST, den));
     // A handoff preserves the jump. Once Pip has jumped twice, swapping
     // back in midair cannot buy another jump. Wisp can slow the descent.
     reset();
@@ -131,12 +170,16 @@ static void checkGame(void) {
     step();
     assert(leader == 3 && !wolves[1].hp && hp == health);
     pad = 0;
+    FILE *high = fopen(".work/wildwood-canopy-input.txt", "w");
+    assert(high);
     FILE *trace = fopen(".work/wildwood-input.txt", "w");
     assert(trace);
     // All four difficulties remain winnable with the fox in front or with handoffs.
-    for (int run = 0; run < 8; run++) {
+    for (int run = 0; run < 9; run++) {
+        bool climb = run == 8;
+        int branch = -2, launch = 0;
         bool handoffs = run >= 4;
-        difficulty = run % 4;
+        difficulty = climb ? ARCADE : run % 4;
         int seen = 0;
         reset();
         mode = PLAY;
@@ -148,8 +191,11 @@ static void checkGame(void) {
             if (k >= 0 && (difficulty % 2) == 0)
                 k = 3 - k;
             Vector2 dest = k < 0 ? shrine : rescue[k];
+            bool ascending = climb && way == 2 && branch <= ROOST;
+            if (ascending)
+                dest = branch == -2 ? V(-12, -12) : branch == -1 ? V(-15, -5) : canopy[branch].p;
             Vector2 diff = Vector2Subtract(dest, den);
-            if (way < 5 && Vector2Length(diff) < 1.24f && (k < 0 || freed[k]))
+            if (!ascending && way < 5 && Vector2Length(diff) < 1.24f && (k < 0 || freed[k]))
                 way++;
             pad = 2;
             if (handoffs && saved && !battle && !arrival) {
@@ -176,7 +222,24 @@ static void checkGame(void) {
                         taps |= 4;
                 }
             }
-            if (handoffs && difficulty == ARCADE)
+            if (ascending) {
+                taps = 0;
+                if (branch < 0 && Vector2Length(diff) < .58f) {
+                    branch++;
+                    launch = tick + 2;
+                } else if (branch >= 0) {
+                    if (tick == launch || tick == launch + 17)
+                        taps = 1;
+                    if (perch == branch) {
+                        printf("Perch %d at frame %d, height %.2f\n", perch, tick, height);
+                        branch++;
+                        launch = tick + 4;
+                    }
+                }
+            }
+            if (climb)
+                fprintf(high, "%d\n", pad | taps);
+            else if (handoffs && difficulty == ARCADE)
                 fprintf(trace, "%d\n", pad | taps);
             step();
             if (leader >= 0)
@@ -184,10 +247,20 @@ static void checkGame(void) {
             if (cast)
                 used |= 1 << spell;
         }
+        if (climb) {
+            printf("Canopy route %.2f %.2f stage %d way %d highest %d score %d tick %d\n", den.x, den.y, branch, way, highest, score, tick);
+            assert(highest == ROOST && feather);
+        }
         assert(seen == (handoffs ? 15 : 0));
         assert(used && battle && !binding);
         assert(freeGround(rescue[0]));
         assert(mode == END && earned == !handoffs && arrival && saved == 4 && defeated && hp);
     }
+    hp = 1;
+    invul = ward = dash = 0;
+    assert(!hurt() && !feather && hp == 4 && invul);
+    reset();
+    assert(highest == -1 && !feather && !featherFlash);
+    fclose(high);
     fclose(trace);
 }

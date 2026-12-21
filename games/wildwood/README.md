@@ -47,6 +47,16 @@ Hold **L1 or F** to take control of your selected friend. The fox falls back int
 |---|---|---|
 | ![Dive slam](../../art/wildwood/screenshot-2.png) | ![Glide](../../art/wildwood/screenshot-3.png) | ![Charge](../../art/wildwood/screenshot-4.png) |
 
+## The firebird’s nest
+
+Follow the orange star northwest of the clearing after rescuing Pip. Start on the south side of the lowest branch and face north. Select Pip with North or V, hold L1 or F, then jump toward the lights. Tap Jump again at the top of the leap. Aim for the moss and use the small shadow under Pip to line up the landing.
+
+| Up through the branches | At the summit |
+|---|---|
+| ![Pip on the canopy path](../../art/wildwood/screenshot-6.png) | ![Pip meets the firebird](../../art/wildwood/screenshot-7.png) |
+
+The four branches zigzag north. Each of the first three pays 200 points once. Landing in the nest earns 1,500 and a firebird feather. It restores four hearts on the next fatal hit and protects you for 2½ seconds. If Wisp is free, switch to her at the summit and hold Jump to glide down. You can also drop safely to the trail.
+
 ## Survive the thorns
 
 Look for blue marks on the cross trails. Leap through the hovering moon wisps for 500 points and up to two hearts each.

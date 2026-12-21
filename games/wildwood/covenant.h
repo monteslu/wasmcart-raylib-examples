@@ -145,6 +145,15 @@ static bool hurt(void) {
     hp--;
     invul = 88;
     ping(0);
+    if (!hp && feather) {
+        feather = false;
+        hp = 4;
+        featherFlash = 85;
+        invul = 150;
+        tell("FIREBIRD   +4 HEARTS");
+        ping(11);
+        return false;
+    }
     if (!hp) {
         finish("CAUGHT IN THORNS", false);
         return true;

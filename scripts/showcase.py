@@ -8,7 +8,7 @@ import argparse
 clips = [
     ('city', 2, 2), ('yard', 4.4, 2), ('gallery', 6, 2), ('gallery', 9, 2), ('press', 7, 2),
     ('court', 1.6, 4),
-    ('wildwood', 7.35, 2), ('wildwood', 28.9, 2),
+    ('canopy', 13.45, 2), ('canopy', 36.6, 2),
     ('circuit', 18, 4),
     ('brine', 21, 2), ('brine', 31, 2),
     ('hydro', 7.7, 2), ('hydro', 28.5, 2),

@@ -32,6 +32,29 @@ void main(){
     float sun=smoothstep(.4,.68,leaves(proj));
     float autumn=season<0.?0.:smoothstep(-12.,31.,p.x);
     float dusk=smoothstep(1.5,4.,season);
+    if(tint.a<.01) {
+        vec2 ray=normalize(v.xz);
+        vec2 cirrus=v.xz/(.31+max(v.y,0.))*vec2(2.2,6.1)+.019*t;
+        float clouds=noise(cirrus)+.36*noise(cirrus*2.1)+.14*noise(cirrus*5.);
+        vec3 sky=mix(vec3(.96,.82,.57),vec3(.14,.49,.72),smoothstep(-.03,.42,v.y));
+        sky=mix(sky,vec3(.27,.11,.49),dusk*.66);
+        sky=mix(sky,vec3(1.,.86,.75),smoothstep(.71,1.21,clouds)*.72);
+        float halo=length(v-normalize(vec3(.32,.17,-1.)));
+        sky+=vec3(1.,.78,.26)*(.54*exp(-6.*halo)+1.-smoothstep(.046,.048,halo));
+        for(int layer=0;layer<4;layer++) {
+            float j=float(layer);
+            vec2 q=ray*(6.+1.7*j)+j*71.+eye.xz*(.002+.001*j);
+            float ridge=.34*noise(q)+.109*noise(q*2.71)+.038*noise(q*7.2)+.013*noise(q*21.);
+            ridge-=.09+.072*j;
+            vec3 rock=mix(vec3(.59,.62,.71),vec3(.09,.33,.39),j*.32);
+            float snow=smoothstep(.16,.23,v.y+noise(q*17.+v.y*9.)*.064);
+            rock=mix(rock,vec3(1.,.86,.83),snow*.81);
+            rock+=.14*noise(q*6.+v.y*2.)+.13*exp(-abs(v.y+.05)*6.);
+            sky=mix(sky,rock*(1.-.22*dusk),1.-smoothstep(ridge-.002,ridge,v.y));
+        }
+        finalColor=vec4(sky,1.);
+        return;
+    }
     float rim=pow(max(0.,1.-abs(dot(n,v))),3.);
     vec3 c=tint.rgb;
     float pool=0.;
@@ -83,10 +106,20 @@ void main(){
         vec2 offset=(p.xz-pup.xz)*vec2(1.6,1.);
         c*=1.-.82*exp(-dot(offset,offset)/(1.+.38*pup.y));
         c*=1.-.80*exp(-7.*dot(offset,offset))/(1.+pup.y);
+    } else if(abs(tint.a-.97)<.003) {
+        vec2 q=p.xz;
+        float clump=noise(q*2.4+leaves(q)*4.4);
+        float lichen=noise(q*9.+clump*3.)*.65+.35*noise(q*34.);
+        c=mix(c*vec3(.36,.54,.55),c*1.2,smoothstep(.12,.93,clump));
+        c+=vec3(.27,.37,.08)*smoothstep(.3,.71,lichen);
+        c=mix(c,vec3(.99,.76,.31),smoothstep(.75,.92,lichen+.13*clump));
+        c*=1.-.43*exp(-2.*dot(q-pup.xz,q-pup.xz));
     } else if(tint.a>.74&&tint.a<.8){
         vec2 q=vec2(p.x+.47*p.y,p.z+.71*p.y);
         float cut=noise(q*7.3)+.44*noise(q*2.3);
-        if(cut<.47)discard;
+        float groups=noise(q*1.85+noise(q*3.4));
+        if(cut+.61*groups<.63+.25*rim)discard;
+        c*=.72+.53*groups;
         c*=.52+.44*smoothstep(.35,1.18,cut);
     } else if(tint.a>.59&&tint.a<.67){
         vec3 q=p-pup;

@@ -34,6 +34,7 @@ static void tell(const char *s) {
     toast = s;
     notice = 106;
 }
+#include "canopy.h"
 #include "covenant.h"
 // The leader owns the shared movement state. A handoff never teleports
 // the player to a follower's position or resets the current jump.
@@ -41,6 +42,10 @@ static int leader, handoff, slam;
 static bool hopped, diving, gliding;
 static Vector2 landing;
 static void reset(void) {
+    perch = highest = -1;
+    nextPerch = 0;
+    feather = false;
+    perchView = featherFlash = 0;
     leader = -1;
     handoff = slam = 0;
     hopped = diving = gliding = false;
@@ -86,6 +91,8 @@ static void reset(void) {
                 continue;
             if (!edge && x > 10 && z > 10 && x < 27 && z < 27 && p.x * p.y < 0)
                 continue;
+            if (p.x > -19.5f && p.x < -8 && p.y < -4 && p.y > -30)
+                continue;
             if (treeCount < TREES)
                 trees[treeCount++] = (Tree){p, .39f + .59f * rand01(k + 4), k};
         }
@@ -105,6 +112,8 @@ static bool freeGround(Vector2 p) {
     return true;
 }
 static void step(void) {
+    if (featherFlash)
+        featherFlash--;
     if (invul)
         invul--;
     if (petals)
@@ -150,20 +159,21 @@ static void step(void) {
         float diff = atan2f(input.x, -input.y) - heading;
         heading += .31f * atan2f(sinf(diff), cosf(diff));
     }
+    bool standing = perch >= 0 || !height;
     if (pressed(A, KEY_SPACE)) {
-        if (height > 0 && leader == 0 && !hopped) {
+        if (!standing && leader == 0 && !hopped) {
             hopped = true;
             vy = .206f;
             handoff = 16;
             ping(10);
-        } else if (height > 0 && leader == 1) {
+        } else if (!standing && leader == 1) {
             diving = true;
             queued = 0;
             vy = -.42f;
         } else
             queued = 9;
     }
-    if (queued && height == 0) {
+    if (queued && standing) {
         vy = .212f;
         queued = 0;
         ping(5);
@@ -173,10 +183,15 @@ static void step(void) {
     gliding = leader == 2 && down(A, KEY_SPACE) && vy < -.021f;
     if (gliding)
         vy = -.021f;
+    float previousHeight = height;
     height += vy;
     vy -= .012f;
-    if (height <= 0 && vy < 0) {
-        height = vy = 0;
+    findLanding(previousHeight);
+    if ((height <= 0 || perch >= 0) && vy < 0) {
+        height = fmaxf(0, height);
+        if (!height)
+            nextPerch = 0;
+        vy = 0;
         hopped = gliding = false;
         if (diving) {
             diving = false;
@@ -197,6 +212,9 @@ static void step(void) {
     next = V(den.x, den.y + motion.y);
     if (freeGround(next))
         den = next;
+    if (perch >= 0 && !onBranch(perch, den))
+        perch = -1;
+    perchView = Lerp(perchView, fmaxf(height - 1.9f, 0), .19f);
     clockRun += Vector2Length(speed) * 1.51f;
     bool bark = !echo && (pressed(B, KEY_X) || down(B, KEY_X));
     if (bark) {

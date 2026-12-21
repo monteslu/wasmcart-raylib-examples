@@ -24,7 +24,7 @@ Select a cover to open the game guide. Each row shows two moments from Arcade re
 |---|---|---|
 | [<img src="art/hydro/cover.png" width="120" alt="Hydro Rush cover">](games/hydro/README.md)<br>**[Hydro Rush](games/hydro/README.md)**<br>Draft Vega for a slingshot pass and land a barrel roll for a free boost. | ![Cockpit view alongside Vega](art/hydro/screenshot-2.png) | ![Rolling into the sunset](art/hydro/screenshot-3.png) |
 | [<img src="art/neon/cover.png" width="120" alt="Neon Pursuit cover">](games/neon/README.md)<br>**[Neon Pursuit](games/neon/README.md)**<br>Counter drones during a vault raid. On The Wire, steal evidence and decide whether to protect a witness or sell the files. | ![Returning a drone strike](art/neon/screenshot-1.png) | ![Jun asks for protection](art/neon/screenshot-7.png) |
-| [<img src="art/wildwood/cover.png" width="120" alt="Wildwood cover">](games/wildwood/README.md)<br>**[Wildwood](games/wildwood/README.md)**<br>Pass the scarf between five animals. Chain a double jump into a glide or dive into a pack of wolves. | ![Pip leads the fox](art/wildwood/screenshot-1.png) | ![Wisp glides over the pack](art/wildwood/screenshot-3.png) |
+| [<img src="art/wildwood/cover.png" width="120" alt="Wildwood cover">](games/wildwood/README.md)<br>**[Wildwood](games/wildwood/README.md)**<br>Pass the scarf between five animals. Climb to the firebird’s nest with Pip or dive into a pack of wolves with Ash. | ![Pip leads the fox](art/wildwood/screenshot-1.png) | ![Pip at the firebird’s nest](art/wildwood/screenshot-7.png) |
 | [<img src="art/crystal/cover.png" width="120" alt="Crystal Depths cover">](games/crystal/README.md)<br>**[Crystal Depths](games/crystal/README.md)**<br>Turn the prisms at Starwell, then draw a beam across the hydra’s gold head. | ![Directing light through Starwell](art/crystal/screenshot-2.png) | ![Vault hydra](art/crystal/screenshot-3.png) |
 | [<img src="art/starbreaker/cover.png" width="120" alt="Starbreaker cover">](games/starbreaker/README.md)<br>**[Starbreaker](games/starbreaker/README.md)**<br>Tow escape pods to reinforce your suit, then grapple the flagship and fight through its decks. | ![Rescuing a pilot](art/starbreaker/screenshot-9.png) | ![Reversing the current on the generator deck](art/starbreaker/screenshot-5.png) |
 | [<img src="art/ironworks/cover.png" width="120" alt="Ironworks cover">](games/ironworks/README.md)<br>**[Ironworks](games/ironworks/README.md)**<br>Pull the towers apart with magnetic shells, then break the dynamo’s spinning arms. | ![Waterworks implosion](art/ironworks/screenshot-2.png) | ![The spinning dynamo](art/ironworks/screenshot-4.png) |
@@ -196,6 +196,8 @@ CW_GAME_PROFILE=1 node scripts/review.mjs $games
 CW_GAME_DEEP=1 node scripts/review.mjs $games
 # Skyjack adds a second gallery to Neon Pursuit
 CW_SKYJACK=1 CW_GAME_DEEP=1 node scripts/review.mjs neon
+# Take Pip up to the firebird before continuing the rescue
+CW_JOB=canopy CW_GAME_DEEP=1 node scripts/review.mjs wildwood
 # The Wire has two routes through the same plaza
 CW_JOB=wire CW_GAME_DEEP=1 node scripts/review.mjs neon
 CW_JOB=fence CW_GAME_DEEP=1 node scripts/review.mjs neon
@@ -206,13 +208,14 @@ CW_JOB=yard CW_GAME_DEEP=1 node scripts/review.mjs neon
 CW_JOB=city CW_GAME_DEEP=1 node scripts/review.mjs neon
 CW_JOB=press CW_GAME_DEEP=1 node scripts/review.mjs neon
 CW_JOB=gallery CW_GAME_DEEP=1 node scripts/review.mjs neon
-# Verify nine Neon routes, save restoration and five more 3D victories
+# Verify nine Neon routes, save restoration and six more 3D victories
 WC_LOGIC_REPLAY=1 node test/raids.mjs
 # Optional 8-second gameplay clips with audio
 CW_GAME_VIDEO=1 node scripts/review.mjs $games
 # Record full runs through the result screen
 CW_GAME_VIDEO=full node scripts/review.mjs $games
 CW_SKYJACK=1 CW_GAME_VIDEO=full node scripts/review.mjs neon
+CW_JOB=canopy CW_GAME_VIDEO=full node scripts/review.mjs wildwood
 CW_JOB=wire CW_GAME_VIDEO=full node scripts/review.mjs neon
 CW_JOB=city CW_GAME_VIDEO=full node scripts/review.mjs neon
 CW_JOB=yard CW_GAME_VIDEO=full node scripts/review.mjs neon
@@ -258,7 +261,7 @@ To regenerate the synthesized tracks and effects, run `python3 scripts/audio.py`
 
 ### Make the one-minute reel
 
-After recording the full runs above, use [showcase.py](scripts/showcase.py) to cut a 1080p60 reel with game audio from all 12 originals. The script reads the Romdev videos in `out/gate/<name>/full.mp4` and writes `dist/showcase.mp4` with FFmpeg. It uses the city, yard, gallery and press recordings for Neon Pursuit.
+After recording the full runs above, use [showcase.py](scripts/showcase.py) to cut a 1080p60 reel with game audio from all 12 originals. The script reads the Romdev videos in `out/gate/<name>/full.mp4` and writes `dist/showcase.mp4` with FFmpeg. It uses the city, yard, gallery and press recordings for Neon Pursuit and the canopy route for Wildwood.
 
 ```sh
 python3 scripts/showcase.py
