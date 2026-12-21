@@ -13,7 +13,7 @@ clips = [
     ('brine', 21, 2), ('brine', 31, 2),
     ('hydro', 7.7, 2), ('hydro', 28.5, 2),
     ('reef', 12.8, 4),
-    ('ironworks', 8, 2), ('ironworks', 26, 2),
+    ('crane', 8.10, 2), ('crane', 30.65, 2),
     ('moth', 22.75, 4),
     ('sunskip', 1.4, 2), ('sunskip', 17.1, 2),
     ('crystal', 13, 2), ('crystal', 23.9, 2),

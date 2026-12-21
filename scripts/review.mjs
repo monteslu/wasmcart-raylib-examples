@@ -11,7 +11,8 @@ for (const name of process.argv.slice(2)) {
   const canopy = name === "wildwood" && job === "canopy";
   const cityJob = name === "neon" &&
     ["wire", "fence", "tour", "yard", "city", "press", "gallery"].includes(job);
-  const route = gardens || canopy || cityJob ? job : "";
+  const crane = name === "ironworks" && job === "crane";
+  const route = gardens || canopy || crane || cityJob ? job : "";
   const skyjack = name === "neon" && process.env.CW_SKYJACK === "1";
   const dir = resolve("out/gate", art ? name : route || (skyjack ? "skyjack" : name));
   mkdirSync(dir, { recursive: true });
@@ -444,7 +445,8 @@ for (const name of process.argv.slice(2)) {
           1365, 1517, 1524, 1566, 1748, 1766, 1770, 1782, 1794, 1801,
           1820, 1848, 1867, 1877, 1950, 1980, 2016, 2050, 2074, 2128,
         ],
-        ironworks: [62, 82, 355, 372, 832, 925, 1330, 1353, 1373, 1855],
+        ironworks: crane ? [14, 31, 49, 67, 84, 98, 107, 423, 453, 490, 514, 525, 903, 927, 945, 980, 1430, 1875]
+          : [62, 82, 355, 372, 832, 925, 1330, 1353, 1373, 1855],
       };
       let first = 0;
       for (const last of [

@@ -23,6 +23,20 @@ typedef struct {
     float size;
 } Cinder;
 static Slab slabs[96];
+static unsigned char fittings[96];
+static float slag(int k);
+// Neighboring machines have separate functions. Keep the fittings with
+// their casing as the stacks fall, without touching the simulation RNG.
+static void fitPanel(int n, int zone) {
+    unsigned used = 0;
+    for (int j = 0; j < n; j++)
+        if (slabs[j].kind == 1 && Vector3Distance(slabs[j].p, slabs[n].p) < 2.4f)
+            used |= 1u << fittings[j];
+    int type = (int)(slag(n * 4 + zone * 73) * 10);
+    for (int j = 0; j < 10 && (used & (1u << type)); j++)
+        type = (type + 3) % 10;
+    fittings[n] = type;
+}
 static Cinder bits[360];
 static Vector3 aim, shell, dir, blast;
 static int blockCount, stage, rounds, reactors, flight, heat, magnet, rest, settle, delay;
@@ -50,7 +64,13 @@ static Vector3 rotor(int i, int frame) {
                                                                    : .013f);
     return P(cosf(a) * 5.88f, sinf(a) * 2.75f + 3.5f, 0);
 }
+static void shock(Vector3 p, float radius, bool blue);
+static void shower(Vector3 p, int count);
+static void smash(int n);
+#include "ironworks/hoist.h"
 static void buildStacks(void) {
+    crane.carrying = false;
+    crane.lift = crane.flying = 0;
     aim = P(0, 3.4f, .45f);
     blockCount = reactors = delay = settle = flight = heat = magnet = rest = 0;
     rounds = (difficulty == EASY ? 11 : difficulty == ARCADE ? 8 : 6) + stage;
@@ -96,6 +116,8 @@ static void buildStacks(void) {
             slabs[blockCount++] = (Slab){P((i - 6) * 1.18f, .52f + j, 0), P(0, 0, 0), kind, i};
         }
     }
+    for (int i = 0; i < blockCount; i++)
+        fitPanel(i, stage);
 }
 static void reset(void) {
     stage = score = 0;
@@ -247,7 +269,9 @@ static void step(void) {
         magnet--;
     aim.x = Clamp(aim.x + axis(0) * .121f, -8.9f, 8.9f);
     aim.y = Clamp(aim.y - axis(1) * .112f, .5f, 6.6f);
-    if (!flight && !squeeze && rounds && reactors && down(A, KEY_SPACE)) {
+    bool occupied = crane.carrying;
+    hoistStep();
+    if (!occupied && !crane.carrying && !flight && !squeeze && rounds && reactors && down(A, KEY_SPACE)) {
         flight = 21;
         recall = 13;
         charged = false;
@@ -340,21 +364,11 @@ static void conduit(Vector3 a, Vector3 b, float r, Color c) {
     }
 }
 #include "ironworks/mill.h"
+#include "ironworks/machinery.h"
 static void factory(float t) {
     DrawCube(P(0, -1.5f, 0), 70, .2f, 42, (Color){0, 0, 0, 45});
     DrawCube(P(0, -.58f, 0), 19, 1.2f, 2.5f, C(302a30));
-    DrawCube(P(0, -.34f, 1.26f), 15.8f, .13f, .06f, emissive(C(ff961f)));
-    // Truss below the staging rail. Individual slots open to different widths
-    // as liquid metal runs behind the grating.
-    DrawCube(P(0, -.77f, 1.28f), 18.92f, .47f, .12f, C(141826));
-    for (int i = -18; i <= 18; i++) {
-        Vector3 port = P(i * .48f, -.76f, 1.38f);
-        DrawCube(port, .38f, .26f, .09f, C(68423c));
-        float open = .13f + .07f * sinf(i * 12.46f + t * .054f);
-        DrawCube(add(port, P(0, 0, .05f)), .29f, open, .025f, emissive(C(ff5b14)));
-        if (i % 4 == 1)
-            DrawCube(add(port, P(.24f, .26f, 0)), .1f, .91f, .19f, C(272d39));
-    }
+    apron(t);
     if (stage == 1) {
         quench(t / 60);
         return;
@@ -383,7 +397,7 @@ static void factory(float t) {
     DrawCube(P(10, 3, -14), 10, 12, 4, C(29364e));
     for (int i = 0; i < 47; i++) {
         Vector3 pane = P(5.5f + i % 10, 8 - i / 10, -11.95f);
-        DrawCube(pane, .64f, .43f, .15f, i % 7 > 2 ? emissive(C(ffad4d)) : INK);
+        DrawCube(pane, .64f, .43f, .15f, slag(i+145) > .44f ? emissive(slag(i+97)>.35f?C(ffad4d):C(c4703c)) : INK);
     }
     // Travelling crucible on the rear catwalk.
     float shuttle = 3.4f * cosf(t * .011f) + 1.1f;
@@ -470,9 +484,9 @@ static void casing(Slab s, int i) {
     // Rolled metal lip with a recessed gasket, scuffed hinges and corner screws.
     DrawCube(add(p, P(0, .431f, .08f)), 1.04f, .036f, .057f, C(c2936b));
     DrawCube(add(p, P(0, -.396f, .084f)), 1.02f, .054f, .061f, C(221b25));
-    if (i % 3 == 0)
+    if (s.kind == 1 && fittings[i] == 9)
         DrawCube(add(p, P(.308f, -.405f, .12f)), .31f, .029f, .02f, emissive(C(e35b1e)));
-    if (s.kind == 1 && i % 4 != 1) {
+    if (s.kind == 1 && fittings[i] == 8) {
         float side = i % 2 ? 1 : -1;
         for (int j = -1; j <= 1; j += 2) {
             Vector3 hinge = add(p, P(.492f * side, .229f * j, .105f));
@@ -485,8 +499,10 @@ static void casing(Slab s, int i) {
                          j == 0 ? emissive(SUN) : C(ad7153));
         }
     }
-    if (s.kind >= 2) {
-        Color col = s.kind == 2 ? C(34efff) : C(ff4719);
+    if (s.kind == 3) {
+        powderCell(p);
+    } else if (s.kind == 2) {
+        Color col = C(34efff);
         bar(p, add(p, P(0, 0, .14f)), .405f, C(171b2d));
         bar(p, add(p, P(0, 0, .15f)), .338f, emissive(col));
         bar(p, add(p, P(0, 0, .16f)), .272f, C(132136));
@@ -505,11 +521,7 @@ static void casing(Slab s, int i) {
             for (int k = -1; k <= 1; k += 2)
                 DrawCube(add(p, P(off * j, .33f * k, .16f)), .07f, .06f, .05f, SUN);
         }
-        if (i % 4 == 0)
-            for (int k = -1; k <= 1; k++)
-                DrawCube(add(p, P(0, .12f * k, .09f)), .39f, .055f, .05f, INK);
-        if (i % 5 == 1)
-            bar(add(p, P(-.41f, -.42f, .12f)), add(p, P(.41f, .42f, .12f)), .074f, C(b8772d));
+        panelDetail(p, i);
     }
 }
 static void turbine(void) {
@@ -604,6 +616,7 @@ static void cannon(void) {
         DrawCylinderEx(shell, sub(shell, mul(dir, 3)), .24f, .016f, 10, emissive(MILK));
     }
 }
+#include "ironworks/rig.h"
 static void render(void) {
     static Shader sky, metal;
     if (!sky.id) {
@@ -615,6 +628,8 @@ static void render(void) {
                      squeeze  ? -2.5f
                      : magnet ? -heat * .15f
                               : heat * .17f};
+    if (crane.carrying)
+        pulse = (Vector4){crane.p.x, crane.p.y, crane.p.z + .85f, .37f + .086f * sinf(t * .4f)};
     float zone = stage;
     SetShaderValue(sky, GetShaderLocation(sky, "zone"), &zone, SHADER_UNIFORM_FLOAT);
     SetShaderValue(sky, GetShaderLocation(sky, "clock"), &seconds, SHADER_UNIFORM_FLOAT);
@@ -674,6 +689,8 @@ static void render(void) {
         DrawTriangle3D(a, b, c, vapor);
         DrawTriangle3D(a, c, d, vapor);
     }
+    if (crane.carrying)
+        drawCrane();
     cannon();
     if (squeeze) {
         float r = (charged ? 3.35f : 2.45f) * squeeze / 12.f;
@@ -708,7 +725,7 @@ static void render(void) {
     if (hideHud())
         return;
     Vector2 target = GetWorldToScreenEx(aim, cam, 800, 450);
-    Color color = magnet ? SEA : MILK;
+    Color color = crane.carrying ? SUN : magnet ? SEA : MILK;
     for (int i = 0; i < 4; i++) {
         DrawRing(target, 18, 22, t * 2 + i * 90, t * 2 + i * 90 + 45, 9, INK);
         DrawRing(target, 19, 21, t * 2 + i * 90, t * 2 + i * 90 + 45, 9, color);
@@ -721,6 +738,7 @@ static void render(void) {
         float r = charged ? 109 : magnet ? 80 : 51;
         DrawRing(center, r, r + 1, 0, 360, 66, Fade(magnet ? SEA : SUN, .76f));
     }
+    craneHud(cam);
     if (reward)
         text("DOUBLE   +1 SHELL", 400, 66, 21, SUN);
     else if (timing)

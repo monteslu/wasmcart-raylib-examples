@@ -55,6 +55,7 @@ for NAME; do
           if [[ -f "$shader" ]]; then cp "$shader" "$ASSET_DIR/"; fi
         done;;
     esac
+    if [[ $NAME == ironworks ]]; then controls=dpad,left_stick,a,b,x,start; fi
     if [[ $NAME == hydro ]]; then controls=dpad,left_stick,a,b,x,y,start; fi
     if [[ $NAME == wildwood ]]; then controls=dpad,left_stick,right_stick,a,b,x,y,l,start; fi
     if [[ $NAME == starbreaker ]]; then controls=dpad,left_stick,right_stick,a,b,x,y,l,r,start; fi
