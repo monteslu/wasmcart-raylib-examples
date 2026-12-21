@@ -1,5 +1,40 @@
 #pragma once
+static void checkSearch(void) {
+    districtStart = 4;
+    mode = PLAY;
+    taps = pad = tick = banked = 0;
+    reset();
+    driver = V(0, 0);
+    alertCops(3);
+    patrol[0] = V(0, 24);
+    patrol[1] = V(0, -96);
+    patrol[2] = V(-128, 0);
+    streetStep();
+    assert(!unseen);
+    // Slip around a corner. A second location behind cover must produce
+    // the same steering, even though it lies within detection range.
+    driver = V(24, 0);
+    assert(!sight(driver, patrol[0]) && Vector2Distance(driver, patrol[0]) < WATCH_RANGE);
+    streetStep();
+    assert(unseen == 1 && Vector2Length(lastSeen) == 0);
+    Vector2 aim = pursuitPoint(patrol[0], 0);
+    driver = V(25, 0);
+    assert(!sight(driver, patrol[0]));
+    assert(Vector2Distance(pursuitPoint(patrol[0], 0), aim) == 0);
+    unseen = 120;
+    assert(Vector2Distance(searchPoint(1), searchPoint(2)) > 60);
+    driver = V(0, 11);
+    streetStep();
+    assert(!unseen && Vector2Distance(driver, lastSeen) == 0);
+    driver = V(192, 192);
+    for (int i = 1; i < escapeTime(); i++)
+        streetStep();
+    assert(wanted == 3 && unseen == escapeTime() - 1);
+    streetStep();
+    assert(!wanted && score == 500);
+}
 static void checkBuyer(void) {
+    checkSearch();
     assert(!blocked(yard));
     difficulty = ARCADE;
     districtStart = 4;
@@ -36,5 +71,6 @@ static void checkBuyer(void) {
         assert(!inVan(driver, walking ? .38f : 1.36f));
     }
     fclose(trace);
+    printf("Quinn paid $%d at frame %d\n", lastSale, tick);
     assert(lastSale && walking && !ride && !job && !wanted && score >= lastSale);
 }

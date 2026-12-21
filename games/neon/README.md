@@ -10,6 +10,14 @@ Walk up to the record stand to hear Mica’s offer. Or press **L1 / E** at the s
 
 **Sell a stolen car.** Walk up to passing traffic and press L1 / E. Get out of sight of the patrols. Quinn’s truck waits on the south waterfront. The buyer pays $1,800 for a GT, $2,250 for a van or $3,200 for a V8. Each of the first five dents costs $250. Slow below 11 km/h in the green ring and press the right shoulder or F. The sale adds to both your score and your account. You continue on foot. Your original car stays where you left it.
 
+## Losing a patrol
+
+![A stolen van slips away as police search the last reported intersection](search.jpg)
+
+The pink area around a patrol shows which streets it can see. Turn behind a building and watch for **SEARCH**. The pulsing gold cross marks your last reported position. The lead car heads there. After two seconds, backup checks different exits. You can double back through a plaza, hide on foot or switch cars before the patrol reaches the corner.
+
+A sighting resets the clock. Stay hidden for six seconds to get away, or four and a half after clearing Glass Vault. The courier contract has its own rules. Its patrols keep chasing until you reach the safehouse.
+
 ## Orchid Gallery
 
 **Take the diamond, then decide whether to risk the ruby.** The gallery is on the east waterfront, just south of Mica’s stand. Pause on the street and press North or V to open the city map. Choose job **7** and press South or Space to mark the door. Approach the gold handles on foot between jobs, with no police pursuit or stolen vehicle. Press the right shoulder or F to enter.

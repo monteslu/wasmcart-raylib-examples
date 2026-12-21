@@ -206,7 +206,7 @@ CW_JOB=yard CW_GAME_DEEP=1 node scripts/review.mjs neon
 CW_JOB=city CW_GAME_DEEP=1 node scripts/review.mjs neon
 CW_JOB=press CW_GAME_DEEP=1 node scripts/review.mjs neon
 CW_JOB=gallery CW_GAME_DEEP=1 node scripts/review.mjs neon
-# Verify eight Neon routes, save restoration and five more 3D victories
+# Verify nine Neon routes, save restoration and five more 3D victories
 WC_LOGIC_REPLAY=1 node test/raids.mjs
 # Optional 8-second gameplay clips with audio
 CW_GAME_VIDEO=1 node scripts/review.mjs $games

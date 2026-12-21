@@ -57,7 +57,12 @@ static void flySearch(void) {
     illuminated = Vector2Distance(driver, spot) < 4.1f && sight(aircraft, driver);
 }
 
+// A report fixes the search origin. Only a new sighting can move it.
+static Vector2 lastSeen;
+enum { WATCH_RANGE = 38 };
+static int escapeTime(void) { return (banked & 4) ? 270 : 360; }
 static void alertCops(int n) {
+    lastSeen = driver;
     while (wanted < n) {
         Vector2 p = crossing(driver);
         // Search outward when a waterfront cuts off the nearest exits.
@@ -215,10 +220,12 @@ static void streetStep(void) {
         flySearch();
         bool seen = illuminated;
         for (int i = 0; i < wanted; i++)
-            if (Vector2Distance(driver, patrol[i]) < 38 && sight(driver, patrol[i]))
+            if (Vector2Distance(driver, patrol[i]) < WATCH_RANGE && sight(driver, patrol[i]))
                 seen = true;
         unseen = seen ? 0 : unseen + 1;
-        if (unseen >= ((banked & 4) ? 270 : 360)) {
+        if (seen)
+            lastSeen = driver;
+        if (unseen >= escapeTime()) {
             wanted = 0;
             danger = heat = 0;
             score += 500;

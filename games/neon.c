@@ -121,12 +121,29 @@ static void reset(void) {
 }
 // Patrols stay on the street grid at range, cutting across the final
 // intersection only when they have a clear line to the getaway car.
-static Vector2 pursuitPoint(Vector2 cop, int i) {
-    Vector2 c = crossing(cop), end = crossing(driver);
-    if ((fabsf(driver.x - cop.x) < 11 || fabsf(driver.y - cop.y) < 11 ||
-         Vector2Distance(cop, driver) < 23) &&
-        !blocked(Vector2Lerp(cop, driver, .5f)))
+// The lead car investigates the report. Backup fans out down different
+// exits after two seconds, even if the player has doubled back on foot.
+static Vector2 searchPoint(int i) {
+    if (!wanted)
         return driver;
+    if (!i || unseen < 120)
+        return lastSeen;
+    Vector2 center = crossing(lastSeen);
+    int exit = 0;
+    for (int j = 0; j < 4; j++) {
+        Vector2 p = Vector2Add(center, Vector2Scale(facing(j * PI / 2), 64));
+        if (!blocked(p) && ++exit == i)
+            return p;
+    }
+    return center;
+}
+static Vector2 pursuitPoint(Vector2 cop, int i) {
+    Vector2 quarry = searchPoint(i);
+    Vector2 c = crossing(cop), end = crossing(quarry);
+    if ((fabsf(quarry.x - cop.x) < 11 || fabsf(quarry.y - cop.y) < 11 ||
+         Vector2Distance(cop, quarry) < 23) &&
+        (wanted ? sight(cop, quarry) : !blocked(Vector2Lerp(cop, quarry, .5f))))
+        return quarry;
     if (Vector2Distance(c, end) < 1)
         return c;
     Vector2 delta = Vector2Subtract(end, c);
@@ -149,6 +166,9 @@ static void pursuit(void) {
     for (int i = 0; i < squad(); i++) {
         Vector2 p = patrol[i], aim = pursuitPoint(p, i);
         float d = Vector2Distance(p, driver);
+        // A wall also breaks arrest contact.
+        if (wanted && d < 8 && !sight(p, driver))
+            d = 8;
         nearest = fminf(nearest, d);
         float speed = (difficulty == EASY     ? 13
                        : difficulty == EXPERT ? 21
@@ -589,6 +609,33 @@ static void pickupBeam(float t) {
 #include "neon/intercept_art.h"
 static int mapY;
 static Vector2 marker(Vector2 p) { return V(86 + p.x * .305f, mapY + p.y * .305f); }
+static void patrolRadar(void) {
+    if (!wanted)
+        return;
+    if (unseen) {
+        Vector2 report = marker(lastSeen);
+        DrawCircleLinesV(report, 5 + (tick % 60) * .09f, SUN);
+        line(V(report.x - 2, report.y - 2), V(report.x + 2, report.y + 2), 1.4f, SUN);
+        line(V(report.x - 2, report.y + 2), V(report.x + 2, report.y - 2), 1.4f, SUN);
+    }
+    // Clip each sector to the actual street layout, including plaza shortcuts.
+    for (int i = 0; i < wanted; i++) {
+        Vector2 origin = marker(patrol[i]), previous = origin;
+        for (int j = 0; j <= 32; j++) {
+            Vector2 dir = facing(j * PI / 16), end = patrol[i];
+            for (int r = 2; r <= WATCH_RANGE; r += 2) {
+                Vector2 sample = Vector2Add(patrol[i], Vector2Scale(dir, r));
+                if (blocked(sample))
+                    break;
+                end = sample;
+            }
+            Vector2 edge = marker(end);
+            if (j)
+                DrawTriangle(origin, edge, previous, Fade(ROSE, .57f));
+            previous = edge;
+        }
+    }
+}
 static void mapPanel(void) {
     mapY = cockpitMode() ? (ridingBike() ? 211 : 292) : 358;
     pill(14, mapY - 73, 144, 146, Fade(INK, .91f));
@@ -635,6 +682,7 @@ static void mapPanel(void) {
         line(turn, corner, 2, SUN);
         line(corner, aim, 2, SUN);
     }
+    patrolRadar();
     DrawCircleV(aim, 5, INK);
     DrawCircleV(aim, 3.7f, SUN);
     for (int i = 0; i < squad(); i++)

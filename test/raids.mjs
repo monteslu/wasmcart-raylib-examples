@@ -19,6 +19,7 @@ for (const [name, trace, unlock] of [
   ["neon", "neon-city", 17],
   ["neon", "neon-gallery", 2048],
   ["neon", "neon-press", 63 << 5],
+  ["neon", "neon-yard", 0],
   ["wildwood", "wildwood", 0],
   ["crystal", "crystal", 0],
   ["starbreaker", "starbreaker", 0],
@@ -40,6 +41,18 @@ for (const [name, trace, unlock] of [
     host.runFrame([{ connected: true, buttons }]);
   const save = progress(host);
   console.log(trace, inputs.length, save);
+  if (trace === "neon-yard") {
+    // A dented van pays the buyer fee without ending free roam.
+    assert.equal(save["port-account"], 2000 * 4);
+    assert(!save.medals);
+    const restored = new CartHost();
+    await restored.load("dist/neon.wasc", { saveData: Buffer.from(host.getSaveData()) });
+    prepareReplay(restored);
+    for (const buttons of [0, 0, 64, ...inputs, 0, 0])
+      restored.runFrame([{ connected: true, buttons }]);
+    assert.equal(progress(restored)["port-account"], 4000 * 4);
+    continue;
+  }
   if (trace === "neon-press") {
     // The paper pays a one-time fee even if you reload and take the same shot.
     assert.equal(save.vaults, unlock);

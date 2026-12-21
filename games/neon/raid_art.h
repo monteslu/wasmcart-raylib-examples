@@ -161,8 +161,10 @@ static void drawVaults(float t, Camera3D cam, bool mirror) {
 }
 static void streetHud(Camera3D cam) {
     int k = raid < 0 ? closestVault() : raid;
+    bool hiding = wanted && unseen > 0;
     const char *goal =
-        cash        ? (wanted ? (illuminated ? "EVADE SEARCHLIGHT" : "LOSE THE POLICE")
+        hiding      ? "STAY OUT OF SIGHT"
+        : cash      ? (wanted ? (illuminated ? "EVADE SEARCHLIGHT" : "LOSE THE POLICE")
                               : "BANK AT PORT CORAL")
         : raid >= 0 ? (remaining() ? "DISABLE SECURITY"
                        : raid == 3 ? (walking ? "TAKE BLACK BOX" : "BRAKE + L1 / E   DISMOUNT")
@@ -181,10 +183,13 @@ static void streetHud(Camera3D cam) {
              : TextFormat("%d M   /   ON FOOT", (int)Vector2Distance(driver, vaults[k])),
          143, 43, 13, SUN);
     pill(594, 14, 191, 52, Fade(INK, .91f));
-    text(wanted ? TextFormat("WANTED   %d", wanted) : TextFormat("$%06d", wallet), 689, 20, 15,
-         wanted ? ROSE : SEA);
+    int tenths = (escapeTime() - unseen + 5) / 6;
+    text(hiding ? TextFormat("SEARCH   %d.%d S", tenths / 10, tenths % 10)
+         : wanted ? TextFormat("WANTED   %d", wanted)
+                  : TextFormat("$%06d", wallet),
+         689, 20, 15, wanted && !hiding ? ROSE : SEA);
     if (wanted)
-        pill(610, 47, 158 * Clamp(unseen / ((banked & 4) ? 270.f : 360.f), 0, 1), 6, SEA);
+        pill(610, 47, 158 * Clamp((float)unseen / escapeTime(), 0, 1), 6, SEA);
     for (int i = 0; i < armor; i++)
         DrawRectangle(610 + i * 19, 39, 16, 5, SEA);
     if (!walking && !cockpitMode()) {

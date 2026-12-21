@@ -27,7 +27,7 @@ static void blade(ShopSide s, int k, float u, float t, const char *word) {
         }
     }
 }
-// Arcade cabinets, noodle bars, fashion rails, and vinyl windows.
+// Arcade cabinets, noodle bars, fashion rails, and music shops.
 static void displays(ShopSide s, int k, float u, float t) {
     Color dark = C(181e30), metal = C(728598), light = lit(shopNeon(k + 30));
     float direction = seed(k) > .5f ? 1 : -1;
@@ -42,7 +42,8 @@ static void displays(ShopSide s, int k, float u, float t) {
     trimBox(s, u, .54f, .77f, 5.9f, .81f, .65f, dark);
     for (int j = -1; j <= 1; j += 2)
         trimBox(s, u + j * 2.86f, 1.64f, .84f, .1f, 2.85f, .38f, metal);
-    if (k % 4 == 0) {
+    int shop = (int)(seed(k + 1939) * 4);
+    if (shop == 0) {
         for (int j = -2; j <= 2; j++) {
             float a = u + 1.05f * j;
             trimBox(s, a, 1.41f, .75f, .91f, 1.86f, .49f, C(272342));
@@ -51,7 +52,7 @@ static void displays(ShopSide s, int k, float u, float t) {
             trimBox(s, a, 2.31f, 1.04f, .87f, .14f, .05f, lit(shopNeon(k + 71 * j)));
             trimBox(s, a + .18f, 1.52f, 1.18f, .065f, .16f, .08f, ROSE);
         }
-    } else if (k % 4 == 1) {
+    } else if (shop == 1) {
         for (int j = 0; j < 2; j++) {
             trimBox(s, u, 1.02f + j * .63f, .78f, 5.62f, .087f, .69f, metal);
             for (int i = 0; i < 11; i++) {
@@ -65,7 +66,7 @@ static void displays(ShopSide s, int k, float u, float t) {
             Vector3 p = pavement(s, u + j * 1.53f, 2.49f, 1.29f);
             DrawSphereEx(p, .21f, 4, 6, lit(j ? SUN : ROSE));
         }
-    } else if (k % 4 == 2) {
+    } else if (shop == 2) {
         for (int j = -1; j <= 1; j++) {
             float x = u + j * 1.64f;
             trimBox(s, x, 1.48f, .85f, .31f, 1.01f, .28f, dark);
@@ -74,14 +75,30 @@ static void displays(ShopSide s, int k, float u, float t) {
             trimBox(s, x, 2.32f, .99f, .25f, .083f, .05f, light);
         }
     } else {
-        for (int j = -1; j <= 1; j++) {
-            float a = u + 1.79f * j;
-            trimBox(s, a, 1.86f, .68f, 1.62f, 1.6f, .14f, shopNeon(k + 64 * j));
-            strut(s, a, 1.86f, .77f, a, 1.86f, .84f, .68f, dark);
-            strut(s, a, 1.86f, .84f, a, 1.86f, .9f, .25f, light);
-            float phi = t * 1.92f + j;
-            trimBox(s, a + .45f * cosf(phi), 1.86f + .45f * sinf(phi), .89f, .14f, .08f, .06f,
-                    MILK);
+        // The amp, guitar and synth share a stage. Face the neck away from the door.
+        float amp = u + direction * 2.03f, keys = u - direction * 1.52f;
+        float x = u + direction * (.82f + .34f * seed(k + 9));
+        trimBox(s, amp, 1.59f, .8f, 1.03f, 1.29f, .48f, C(412341));
+        trimBox(s, amp, 2.11f, 1.06f, .94f, .09f, .05f, light);
+        strut(s, amp, 1.53f, 1.04f, amp, 1.53f, 1.1f, .43f, dark);
+        strut(s, amp, 1.53f, 1.1f, amp, 1.53f, 1.13f, .14f, metal);
+        Color lacquer = shopNeon(k + 173);
+        DrawSphereEx(pavement(s, x, 1.31f, .81f), .34f, 5, 9, lacquer);
+        DrawSphereEx(pavement(s, x - direction * .16f, 1.61f, .81f), .245f, 5, 9, lacquer);
+        float head = x - direction * (.43f + seed(k + 304) * .44f);
+        strut(s, x, 1.37f, 1.14f, head, 2.58f, .84f, .074f, MILK);
+        trimBox(s, head, 2.61f, .85f, .17f, .26f, .12f, lacquer);
+        trimBox(s, x, 1.26f, 1.16f, .22f, .055f, .04f, dark);
+        for (int sign = -1; sign <= 1; sign += 2)
+            strut(s, keys + sign * .61f, .9f, .81f, keys - sign * .61f, 1.65f, .81f, .045f, metal);
+        trimBox(s, keys, 1.71f, .85f, 2.03f, .21f, .53f, dark);
+        trimBox(s, keys, 1.72f, 1.13f, 1.77f, .14f, .11f, MILK);
+        for (int i = 0; i < 13; i++) {
+            float at = keys - .77f + i * .128f;
+            if (i % 7 != 2 && i % 7 != 6)
+                trimBox(s, at, 1.77f, 1.2f, .067f, .109f, .04f, dark);
+            float h = .09f + .42f * fabsf(sinf(t * 3 + k + i * .33f) * cosf(i * 1.12f));
+            trimBox(s, at, 1.94f + h / 2, .65f, .091f, h, .06f, light);
         }
     }
 }
