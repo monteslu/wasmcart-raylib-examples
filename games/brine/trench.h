@@ -6,8 +6,8 @@ static const Vector2 station[] = {{956, 622}, {2180, 850}, {3510, 719}, {4680, 1
 static const char *const taskName[] = {"SEARCH THE WRECK", "RESCUE THE DIVERS",
                                        "OPEN THE FLOODGATE", "SURFACE"};
 static const char *const radio[] = {"SABLE, the wreck is still transmitting. Ping to find it.",
-                                    "A distress call. Six divers trapped below the ice.",
-                                    "Six aboard. Shut down the gate before it hears us.",
+                                    "Recorder decoded. Six survivors in the glasshouse.",
+                                    "Six aboard. Stop the turbine to open the floodgate.",
                                     "Escape shaft open! Take everyone to the surface."};
 typedef struct {
     Vector2 p, v, echo, beast, lure, dash, camera;
@@ -101,7 +101,9 @@ static Vector2 channel(float x) {
     span.y += 24 * sinf(x * .0117f) + 14 * sinf(x * .029f - .3f);
     return span;
 }
+#include "salvage.h"
 static void resetDive(void) {
+    suit = (Salvage){0};
     score = 0;
     dive = (Expedition){.charge = 260,
                         .p = V(111, 285),
@@ -198,6 +200,13 @@ static void stalk(void) {
 }
 static void stepDive(void) {
     Expedition *d = &dive;
+    if (divingOutside()) {
+        if (--d->air <= 0)
+            finish("OUT OF AIR", false);
+        else
+            swim();
+        return;
+    }
     if (d->pulse)
         d->pulse--;
     if (d->repelled)
@@ -275,21 +284,13 @@ static void stepDive(void) {
         d->repair = 0;
     if (work && dock) {
         if (++d->service >= 66) {
-            signalCue(SONG);
             d->service = 0;
-            score += 1250;
             if (d->stage == 3) {
-                score += d->hull * 460 + d->air / 8;
+                score += 1250 + d->hull * 460 + d->air / 8;
                 finish("CREW SAVED", true);
-                return;
-            }
-            d->stage++;
-            d->hail = 174;
-            d->scanned = false;
-            d->darts++;
-            d->parts++;
-            d->air = fminf(d->tank, d->air + 460);
-            d->noise = 99;
+            } else
+                boardWreck();
+            return;
         }
     } else
         d->service = 0;

@@ -17,7 +17,28 @@ The wreck of the *Sable* is transmitting from under the ice. Six divers are stra
 | Launch a lure | Top face button | V |
 | Pause | Start | Enter |
 
-Follow the yellow arrow toward the wreck. **Ping within 520 m** and wait for the wave to reach the target. Coast into the gold marker and hold Dock until the bar fills. Repeat at the divers’ habitat, the floodgate controls and the rescue lift. Each stop before the lift gives you air, a spare part and a lure.
+Follow the yellow arrow toward the wreck. **Ping within 520 m** and wait for the wave to reach the target. Coast into the gold marker and hold Dock until the bar fills. At the first three stops you leave the sub in a brass diving suit. Follow the arrows to each device, then swim back to the glowing hatch. Docking at the final rescue lift ends the mission.
+
+### Outside the sub
+
+| Action | Controller | Keyboard |
+|---|---|---|
+| Swim | Left stick or D-pad | Arrows |
+| Kick forward | Bottom face button | Space |
+| Hold shield | Right face button | X |
+| Hold tool | Left face button | Z |
+
+Swim close to a marked device and hold the tool until its ring fills. You keep any progress if you have to swim away. A jellyfish shock knocks you back and costs air. Hold the shield to pass through safely. You swim more slowly while the shield is up. Release it to recharge.
+
+| Radio salon | Pelagic garden | Turbine hall |
+|---|---|---|
+| ![Salvaging the recorder](../../art/brine/screenshot-3.png) | ![Escorting a pod](../../art/brine/screenshot-4.png) | ![Closing a valve](../../art/brine/screenshot-5.png) |
+
+1. Swim under the first partition in the **radio salon** and over the second to retrieve the recorder.
+2. In the **pelagic garden**, unlock three pods in any order. Each carries two survivors back to the sub. Keep swimming while they travel. The hatch opens when all six are aboard.
+3. **Turbine hall** jets can push you off course. Hold your shield to resist the current, then use the tool to anchor yourself and close the valve. Each closed valve shuts off one jet.
+
+The sub shares your air supply. Returning through a hatch gives you air, a spare part and a lure.
 
 ### Survive the hunt
 

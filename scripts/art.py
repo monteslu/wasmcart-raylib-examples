@@ -58,7 +58,7 @@ def classics():
     selections = {
         'sunskip': ([52, 829, 978], 'Ferry approach|Broken bridge|Hoisting the survivor|Race start|First gate|Fuel pickup'),
         'court': ([1, 3, 5], 'First serve|Comet return|Second volley|Team serve|In the air|Return volley'),
-        'brine': ([414, 678, 1372], 'Docking at the wreck|The predator|Floodgate escape'),
+        'brine': ([414, 1320, 703, 1970, 3650], 'Docking at the wreck|The predator|Radio salon|Rescue pods|Turbine hall'),
         'reef': ([1, 5, 11], 'Pearl rush|Pulse|Crown chase'),
         'circuit': ([6, 3, 8], 'Rail reversal|Dodge the surge|Shield pickup'),
         'moth': ([1, 11, 19], 'Red root|Branch rotation|Twilight garden'),
@@ -74,6 +74,7 @@ def classics():
         shots = [f'{prefix}-{frame}' for frame in frames]
         if name in ('sunskip', 'court'):
             shots.extend(['multi-1', 'multi-2', 'multi-3'])
+        spec['screenshots'] = [dict(path=f'screenshot-{i+1}.png') for i in range(len(shots))]
         for shot, label, item in zip(shots, labels.split('|'), spec['screenshots'], strict=True):
             copyfile(src / (shot+'.png'), dest / item['path'])
             item['label'] = label

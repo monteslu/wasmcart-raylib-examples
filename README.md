@@ -41,7 +41,7 @@ Select a game below for its illustrated **how-to-play guide**. All six run at 19
 | [<img src="art/court/cover.png" width="132" alt="court cover">](games/court/README.md) | [![A four-player volley](art/court/screenshot-6.png)](games/court/README.md) | **[Comet Court](games/court/README.md)**<br>Quick Strikes in Singles and team smashes in Doubles | 1–4 |
 | [<img src="art/reef/cover.png" width="132" alt="reef cover">](games/reef/README.md) | [![Chasing glowing pearls](art/reef/screenshot-3.png)](games/reef/README.md) | **[Reef Raiders](games/reef/README.md)**<br>Steal pearls, parry pulses and bank the crown | 1–4 |
 | [<img src="art/circuit/cover.png" width="132" alt="circuit cover">](games/circuit/README.md) | [![Reversing an electric rail](art/circuit/screenshot-1.png)](games/circuit/README.md) | **[Circuit Panic](games/circuit/README.md)**<br>Reverse live rails and knock rivals into their path | 1–4 |
-| [<img src="art/brine/cover.png" width="132" alt="brine cover">](games/brine/README.md) | [![Evading the trench predator](art/brine/screenshot-2.png)](games/brine/README.md) | **[Brine & Brass](games/brine/README.md)**<br>Submarine survival and Pearl Dive | 1 |
+| [<img src="art/brine/cover.png" width="132" alt="brine cover">](games/brine/README.md) | [![Evading the trench predator](art/brine/screenshot-2.png)](games/brine/README.md) | **[Brine & Brass](games/brine/README.md)**<br>Pilot a sub and explore flooded decks in a diving suit | 1 |
 | [<img src="art/moth/cover.png" width="132" alt="moth cover">](games/moth/README.md) | [![Turning branches in a garden](art/moth/screenshot-2.png)](games/moth/README.md) | **[Mothlight](games/moth/README.md)**<br>Connect flowers in 12 moonlit gardens | 1 |
 
 ## Controls
@@ -95,7 +95,11 @@ Dash into a grounded rival to shove them toward a rail. Jump or dash to avoid ge
 
 ### Brine & Brass
 
-**The Last Descent** puts you at the helm of a rescue sub. Ping with South to locate the wreck. The predator can hear it too. Hold East for silent running or fire a decoy with North. Hold West at a scanned station to dock, or away from one to repair a damaged hull. Get the six divers through the floodgate and surface before your air runs out.
+**The Last Descent** puts you at the helm of a rescue sub. Ping with South to locate the wreck. The predator can hear it too. Hold East for silent running or fire a decoy with North. Hold West at a scanned station to dock, or away from one to repair a damaged hull. At each dock, [swim into the wreck](games/brine/README.md#outside-the-sub). Kick with South, hold East to shield against jellyfish and currents, and hold West to operate machinery. Recover the recorder, evacuate all six divers and shut down the turbine before the air runs out.
+
+| Salvage the recorder | Unlock the rescue pods | Stop the turbine |
+|---|---|---|
+| ![Radio salon](art/brine/screenshot-3.png) | ![Pelagic garden](art/brine/screenshot-4.png) | ![Turbine hall](art/brine/screenshot-5.png) |
 
 **Pearl Dive** takes you through five reefs. Press South for a burst of speed and East to stun the jellyfish. Return to the striped buoy to bank pearls and refill your tank. Delivering multiple pearls together earns a bonus. Running out of air costs a life and drops your unbanked cargo.
 

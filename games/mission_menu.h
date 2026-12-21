@@ -14,7 +14,8 @@ static void missionMenu(void) {
     bool multi = matchSelected;
 #else
     const char *names[] = {"THE LAST DESCENT", "PEARL DIVE"};
-    const char *objectives[] = {"Search the wreck, rescue the crew and escape the trench.", RULE};
+    const char *objectives[] = {"Leave the sub, explore three wreck decks and save six divers.",
+                                RULE};
     int count = 2, current = abyssMode ? 0 : 1;
     Color ink = C(021222), light = C(67fddf);
     bool multi = false;
@@ -71,11 +72,19 @@ static void missionPause(void) {
     cartHint(545, 229, 26, WC_EAST, "", "Hover / X");
     text("Left shoulder or Q descends. Right shoulder or E climbs.", 400, 274, 17, accent());
 #else
-    text("Search the wreck and bring the crew back alive.", 400, 143, 18, MILK);
-    cartHint(229, 208, 26, WC_SOUTH, "", "Sonar / Space");
-    cartHint(550, 208, 26, WC_EAST, "", "Silent / X");
-    cartHint(229, 266, 26, WC_WEST, "", "Repair or dock / Z");
-    cartHint(550, 266, 26, WC_NORTH, "", "Decoy / V");
+    if (divingOutside()) {
+        text("Work on the gold targets, then return to the hatch.", 400, 143, 18, MILK);
+        cartHint(229, 208, 26, WC_SOUTH, "", "Kick / Space");
+        cartHint(550, 208, 26, WC_EAST, "", "Shield / X");
+        cartHint(229, 266, 26, WC_WEST, "", "Hold tool / Z");
+        text("Release shield to recharge.", 550, 257, 16, MILK);
+    } else {
+        text("Search the wreck and bring the crew back alive.", 400, 143, 18, MILK);
+        cartHint(229, 208, 26, WC_SOUTH, "", "Sonar / Space");
+        cartHint(550, 208, 26, WC_EAST, "", "Silent / X");
+        cartHint(229, 266, 26, WC_WEST, "", "Repair or dock / Z");
+        cartHint(550, 266, 26, WC_NORTH, "", "Decoy / V");
+    }
 #endif
     cartHint(244, 342, 27, WC_SOUTH, "", "Resume");
     cartHint(546, 342, 27, WC_EAST, "", "Title");

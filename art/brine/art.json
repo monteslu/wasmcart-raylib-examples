@@ -15,7 +15,15 @@
     },
     {
       "path": "screenshot-3.png",
-      "label": "Floodgate escape"
+      "label": "Radio salon"
+    },
+    {
+      "path": "screenshot-4.png",
+      "label": "Rescue pods"
+    },
+    {
+      "path": "screenshot-5.png",
+      "label": "Turbine hall"
     }
   ]
 }

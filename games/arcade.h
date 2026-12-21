@@ -48,6 +48,7 @@ static bool rescueMode = true;
 #define STORY_ACTIVE (rescueMode && !matchMode)
 #elif defined(BRINE_GAME)
 static bool abyssMode = true;
+static bool divingOutside(void);
 static float diveMusicVolume(void);
 #define STORY_ACTIVE abyssMode
 #endif

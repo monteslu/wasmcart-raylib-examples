@@ -306,7 +306,7 @@ static void renderDive(void) {
                       : d->repelled               ? "CONTACT LOST"
                       : d->service                ? "DOCKING"
                       : d->repair                 ? "SEALING HULL"
-                      : dock                      ? "HOLD TO DOCK"
+                      : dock                      ? d->stage==3 ? "HOLD TO SURFACE" : "HOLD TO DOCK AND SWIM"
                       : d->leak                   ? "FLOODING   /   HOLD TO REPAIR"
                       : !d->scanned && dist < 489 ? "PING TO LOCATE"
                       : d->hail                   ? radio[d->stage]

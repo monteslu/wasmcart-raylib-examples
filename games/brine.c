@@ -10,6 +10,7 @@
 #include "arcade.h"
 #include "brine/trench.h"
 #include "brine/interior.h"
+#include "brine/pressure.h"
 
 static Vector2 boat, vel, pearl[10], pulse;
 static Rectangle shelf[] = {{0, 176, 239, 29},
@@ -192,7 +193,8 @@ static void step(void) {
 }
 static void render(void) {
     if (abyssMode) {
-        renderDive();
+        if (divingOutside()) renderSalvage();
+        else renderDive();
         return;
     }
     float t = GetTime();

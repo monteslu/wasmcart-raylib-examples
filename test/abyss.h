@@ -1,8 +1,10 @@
+#include "wreck.h"
 static void checkAbyss(void) {
     mode = PLAY;
     difficulty = ARCADE;
     tick = button = 0;
     reset();
+    testBoarding();
     dive.p = station[0];
     pad = 4;
     for (int i = 0; i < 70; i++) {
@@ -47,7 +49,24 @@ static void checkAbyss(void) {
         if (tier == ARCADE)
             assert(trace);
         bool quiet = false, decoy = false, sonarUsed = false;
-        while (mode == PLAY && tick < 8500) {
+        int waypoint = 0, interiors = 0;
+        while (mode == PLAY && tick < 10500) {
+            if (suit.inside) {
+                if (!suit.time && trace)
+                    printf("Entered %d at %d\n", dive.stage, tick);
+                pad = suitPilot(&waypoint);
+                if (trace)
+                    fprintf(trace, "%d\n", pad);
+                tick++;
+                step();
+                if (!suit.inside) {
+                    if (trace)
+                        printf("Exited %d at %d\n", dive.stage - 1, tick);
+                    waypoint = 0;
+                    interiors++;
+                }
+                continue;
+            }
             Vector2 target = station[dive.stage];
             float dist = Vector2Distance(target, dive.p);
             if (target.x - dive.p.x > 122) {
@@ -86,6 +105,9 @@ static void checkAbyss(void) {
         }
         if (trace)
             fclose(trace);
+        printf("Journey %d, tick %d, stage %d, waypoint %d, air %d, suit %.0f %.0f\n", tier, tick,
+               dive.stage, waypoint, dive.air, suit.p.x, suit.p.y);
+        assert(interiors == 3);
         assert(mode == END && dive.stage == 3 && dive.hull > 0 && dive.air > 0 && quiet && decoy &&
                sonarUsed);
     }

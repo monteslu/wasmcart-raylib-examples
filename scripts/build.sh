@@ -20,7 +20,7 @@ for NAME; do
       controls=dpad,a,start WIDTH=1280 HEIGHT=720 ASSETS=ports/rink/assets; files=(ports/rink/main.cpp);;
     keyout) TITLE=Keyout; AUTHOR=svn; DESCRIPTION='Connect pairs of letters to bounce a ball through an ever changing wall.'
       controls=dpad,a,b WIDTH=490 HEIGHT=500 ASSETS=''; files=(ports/keyout/src/*.cpp);;
-    brine) TITLE='Brine & Brass'; DESCRIPTION='Rescue a wreck crew in the abyss or dive for pearls in five reefs.';;
+    brine) TITLE='Brine & Brass'; DESCRIPTION='Evade a leviathan, leave the sub and recover six lost divers from a sunken garden.';;
     moth) TITLE='Mothlight'; DESCRIPTION='Guide a moth through twelve gardens. Turn branches to wake whole chains of flowers.';;
     sunskip) TITLE=Sunskip; DESCRIPTION='Winch survivors to safety, fly a slalom or race four gliders in split screen.'; PLAYERS=4;;
     court) TITLE='Comet Court'; DESCRIPTION='Time a Quick Strike or set up a teammate for a smash. First to seven wins.'; PLAYERS=4;;
