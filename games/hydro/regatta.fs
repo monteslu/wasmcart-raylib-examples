@@ -5,6 +5,7 @@ in vec4 tint;
 in vec2 slope;
 uniform vec3 eye;
 uniform vec4 wash; // lift, splash pulse, touchdown in view space
+uniform vec4 pilot;
 uniform vec4 race; // distance, clock, steering, hull center
 out vec4 finalColor;
 float hash(vec2 p) {
@@ -112,12 +113,23 @@ void main() {
         float curl = exp(-band * band * 2.3) * smoothstep(-1.3, .9, stern);
         float aerated = abs(froth - .52);
         float crest = (curl + bow + jet) * contact;
+        float along = pos.z - pilot.y;
+        if(pilot.w > .5 && along > -3. && along < 23.){
+            float dx = pos.x - pilot.x;
+            float touch = 1.-smoothstep(.2,1.7,pilot.z);
+            col *= 1.-.67*exp(-.63*dx*dx-.24*along*along);
+            float wing = abs(dx)-1.04-.31*along + .81*(froth-.5);
+            float foam = exp(-wing*wing*2.4) + exp(-.6*dx*dx)*smoothstep(1.,2.,along);
+            crest += foam * smoothstep(-1.,1.,along) * (1.-smoothstep(3.,23.,along)) * touch;
+        }
         float impact = length(vec2(pos.x - wash.z, pos.z - wash.w)) - (1. - wash.y) * 11.;
         crest += wash.y * 3. * exp(-abs(impact + riffle) * 1.7);
         col += .46 * vec3(.14, .91, 1.) * crest;
         col = mix(
             col, vec3(.86, 1., 1.),
             clamp(white + crest * (.9 - aerated * 1.57) * smoothstep(.14, .48, riffle), 0., 1.));
+        // Preserve the blue troughs between adjacent highlights after bloom.
+        col /= 1. + .38 * max(col - .64, vec3(0.));
         col = mix(col, vec3(.25, .65, .74), fog);
     } else {
         vec3 n = normalize(cross(dFdx(pos), dFdy(pos)));

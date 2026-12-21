@@ -5,8 +5,8 @@
 #define PRIMARY "Turbo"
 #define SECONDARY "Carve"
 #define PROMPT "Race"
-#define TIP "Hit a ramp. Tap turbo in the green zone for a free launch."
-#define RULE "Race past 24 gates. Stay between flags to buy time."
+#define TIP "Draft Vega for half a second. Pull aside for a free boost."
+#define RULE "Beat Vega to gate 24. Pass between flags to buy time."
 #include "arcade.h"
 
 #define P(x, y, z) ((Vector3){x, y, z})
@@ -14,6 +14,14 @@ static float travel, lateral, yaw, speed, charge, left, surf;
 static int gates, chain, note, turbo;
 enum { FLIGHT = 63, LANDING_WINDOW = 18, SPLASH = 31 };
 static int air, splash, clean, jumps;
+enum { ROLL_FRAMES = 39 };
+static int rolling, rollSide;
+static float bankAngle(void) {
+    if (!rolling)
+        return 0;
+    float t = 1 - rolling / (float)ROLL_FRAMES;
+    return rollSide * 2 * PI * t * t * (3 - 2 * t);
+}
 static float landingX, landingZ;
 static bool rampGate(int i) { return i == 0 || i == 4 || i == 9 || i == 12 || i == 17 || i == 21; }
 static float marker(int i) { return 38 + 36 * i; }
@@ -39,7 +47,10 @@ static float lift(void) {
     float f = air / (float)FLIGHT;
     return air ? f * (1.3f + (1 - f) * 14.f) : climb() * 1.3f;
 }
+#include "hydro/vega.h"
 static void reset(void) {
+    grid();
+    rolling = rollSide = 0;
     air = splash = clean = jumps = 0;
     landingX = landingZ = 0;
     travel = lateral = yaw = surf = 0;
@@ -49,6 +60,8 @@ static void reset(void) {
     speed = 15;
 }
 static void step(void) {
+    if (pressed(GAMEPAD_BUTTON_RIGHT_FACE_UP, KEY_V))
+        cockpit = !cockpit;
     if (note)
         note--;
     if (turbo)
@@ -57,9 +70,17 @@ static void step(void) {
         splash--;
     bool tap = pressed(A, KEY_SPACE);
     if (air) {
+        if (rolling)
+            rolling--;
+        if (!rollSide && !clean && air > ROLL_FRAMES &&
+            pressed(GAMEPAD_BUTTON_RIGHT_FACE_LEFT, KEY_C)) {
+            rolling = ROLL_FRAMES;
+            rollSide = yaw < 0 ? -1 : 1;
+            ping(7);
+        }
         // The first tap commits the landing. Mashing through the meter won't help.
         if (tap && !clean) {
-            clean = air > LANDING_WINDOW ? -1 : 1;
+            clean = air > LANDING_WINDOW || rolling ? -1 : 1;
             ping(clean == 1 ? 11 : 2);
         }
         if (!--air) {
@@ -67,7 +88,9 @@ static void step(void) {
             landingX = lateral;
             landingZ = travel;
             if (clean == 1) {
-                score += 600;
+                score += rollSide ? 1450 : 600;
+                if (rollSide)
+                    charge = fminf(100, charge + 33);
                 left += .65f;
                 turbo = 49;
                 ping(9);
@@ -89,6 +112,7 @@ static void step(void) {
     speed = Lerp(speed, carve ? 12 : turbo ? 36 : 20 + gates * .19f, .082f);
     travel += speed / 60;
     surf += 1.f / 60;
+    opponent();
     left -= 1.f / 60;
     charge = fminf(100, charge + .064f);
     if (left <= 0) {
@@ -112,14 +136,19 @@ static void step(void) {
         }
         if (rampGate(gates) && distance < 2.9f) {
             air = FLIGHT;
-            clean = 0;
+            clean = rollSide = rolling = 0;
             jumps++;
             score += 125;
         }
         note = 35;
         if (++gates == 24) {
             score += (int)(left * 125);
-            finish("BREAKWATER", true);
+            // Compare sub-frame crossing times when both bows clear the line together.
+            float line = marker(23);
+            bool won = (travel - line) / speed > (vega.distance - line) / vega.velocity;
+            if (won)
+                score += 3000;
+            finish(won ? "GOLD   +3000" : "SILVER", true);
         }
     }
 }
@@ -236,19 +265,35 @@ static void shore(int seed, float x, float z) {
             rod(P(mx, h + 8.4f, mz), P(mx, h + 10, mz), .91f, .91f, SUN);
             rod(P(mx, h + 10, mz), P(mx, h + 11.5f, mz), 1.35f, .04f, C(ed3421));
         }
-        if (i % 2 == 0)
+        if (rnd(k + 109) < .43f)
             continue;
         Vector3 root = P(a, h + .5f, b),
                 crown = P(a + (rnd(k) - .5f) * 4, h + 3 + 3 * rnd(k + 162), b);
-        rod(root, crown, .22f, .115f, C(73452f));
-        for (int u = 0; u < 10; u++) {
-            float theta = u * 2.4f + k, sz = 1.8f + 2 * rnd(k * 10 + u);
-            Vector3 mid = Vector3Add(crown, P(sz * .51f * cosf(theta), 1, sz * .51f * sinf(theta)));
-            Vector3 off = P(.57f * sinf(theta), .16f, -.57f * cosf(theta));
-            Vector3 end =
-                Vector3Add(crown, P(sz * cosf(theta), .35f - sz * .26f, sz * sinf(theta)));
-            Color leaf = u % 3 ? C(418532) : C(9dd533);
-            sheet(crown, Vector3Add(mid, off), end, Vector3Subtract(mid, off), leaf);
+        Vector3 bend = Vector3Add(Vector3Lerp(root, crown, .52f), P(.55f * side, 0, .22f));
+        rod(root, bend, .24f, .17f, C(73452f));
+        rod(bend, crown, .17f, .115f, C(81543a));
+        int fronds = 7 + (int)(6 * rnd(k + 204));
+        for (int u = 0; u < fronds; u++) {
+            int seed = k * 37 + u;
+            float theta = u * 2.4f + k, sz = 1.45f + 2.56f * rnd(seed);
+            float arc = .54f + 1.31f * rnd(seed + 83);
+            Vector3 tip = Vector3Add(crown, P(sz * cosf(theta), arc - sz * .61f,
+                                              sz * sinf(theta) + .18f * sinf(surf * 2 + k)));
+            Color leaf = ColorLerp(C(286834), C(a0cb2c), rnd(seed + 128));
+            Vector3 off = P(.51f * sinf(theta), .11f, -.51f * cosf(theta));
+            Vector3 prev = crown;
+            int n = z > -39 ? 5 : 2;
+            for (int j = 1; j <= n; j++) {
+                float f = (float)j / n;
+                Vector3 mid = Vector3Lerp(crown, tip, f);
+                mid.y += arc * 3.4f * f * (1 - f);
+                float spread = sinf((f - .5f / n) * PI);
+                Vector3 span = Vector3Scale(off, spread);
+                Vector3 vane = Vector3Subtract(mid, P(0, .22f * spread, 0));
+                tri(prev, Vector3Add(vane, span), mid, leaf);
+                tri(prev, mid, Vector3Subtract(vane, span), ColorBrightness(leaf, -.16f));
+                prev = mid;
+            }
         }
     }
 }
@@ -273,7 +318,13 @@ static void gateBuoy(float x, float z, int side, bool next) {
     // Flexible course markers fold under a direct strike, then disappear in the wake.
     float close = Clamp((3.65f - fabsf(x - lateral)) * .8f, 0, 1);
     float strike = Clamp((z + 5) / 2.5f, 0, 1);
-    float y = wave(x, z) - 6.2f * close * strike;
+    float hit = close * strike;
+    if (mode != TITLE) {
+        float dz = z + vega.distance - travel;
+        float dip = Clamp((dz + 5) / 2.5f, 0, 1) * Clamp((10 - dz) / 6, 0, 1);
+        hit = fmaxf(hit, dip * Clamp(3.55f - fabsf(x - vega.x), 0, 1));
+    }
+    float y = wave(x, z) - 6.2f * hit;
     if (y < -5.55f)
         return;
     Color c = next ? C(ff5622) : C(ffaf15);
@@ -305,22 +356,38 @@ static void gateBuoy(float x, float z, int side, bool next) {
         rod(P(x + side * .59f, h + .5f, z + .51f), apex, .087f, .087f, WHITE);
     }
 }
-static float deck, pitch;
+static float deck, pitch, hullX, hullZ, lean, rollSin, rollCos;
 static Vector3 boat(float x, float y, float z) {
-    return P(lateral + x - .24f * yaw * z, deck + y - .31f * yaw * x - z * pitch,
-             z + .2f * yaw * x);
+    if (rollSin || rollCos != 1) {
+        float u = x * rollCos + (y - .45f) * rollSin;
+        y = (y - .45f) * rollCos - x * rollSin + .45f;
+        x = u;
+    }
+    return P(hullX + x - .24f * lean * z, deck + y - .31f * lean * x - z * pitch,
+             hullZ + z + .2f * lean * x);
 }
-static void hull(void) {
+static void hull(bool rival) {
     // Port and starboard planing hulls with a raised glass cockpit.
     static const float section[][3] = {{-2.86f, .035f, .29f},
                                        {-1.74f, .30f, .49f},
                                        {-.58f, .405f, .55f},
                                        {1.05f, .4f, .5f},
                                        {1.7f, .36f, .44f}};
-    Color paint = C(ed3216), jet = turbo ? C(2fedff) : C(ff7b12);
-    deck = wave(lateral, 0) * (air ? .12f : 1.f - climb()) + .22f + lift();
-    pitch = (wave(lateral, -1.6f) - wave(lateral, 1.6f)) * .17f + .023f;
-    pitch = air ? .52f * air / FLIGHT - .24f : pitch + .17f * climb();
+    bool burning = rival ? vega.jet > 0 : turbo > 0;
+    Color paint = rival ? C(00c5ad) : C(ed3216);
+    Color jet = burning ? (rival ? C(ffb833) : C(2fedff)) : C(ff7b12);
+    float angle = rival ? 0 : bankAngle();
+    rollSin = sinf(angle);
+    rollCos = cosf(angle);
+    hullX = rival ? vega.x : lateral;
+    hullZ = rival ? travel - vega.distance : 0;
+    lean = rival ? vega.rudder : yaw;
+    int flight = rival ? vega.flight : air;
+    float altitude = rival ? vega.height : lift();
+    float slope = flight ? 0 : altitude / 1.3f;
+    deck = wave(hullX, hullZ) * (flight ? .12f : 1 - slope) + .22f + altitude;
+    pitch = (wave(hullX, hullZ - 1.6f) - wave(hullX, hullZ + 1.6f)) * .17f + .023f;
+    pitch = flight ? .52f * flight / FLIGHT - .24f : pitch + .17f * slope;
     for (int s = -1; s <= 1; s += 2) {
         Vector3 last[7] = {0};
         for (int i = 0; i < 5; i++) {
@@ -355,8 +422,8 @@ static void hull(void) {
                 C(536c83));
         }
         rod(boat(x, .18f, 1.97f), boat(x, .18f, 1.98f), .161f, .159f, jet);
-        rod(boat(x, .18f, 1.99f), boat(x, .18f, 2.11f), .11f, .067f, turbo ? WHITE : C(2b3c51));
-        if (turbo)
+        rod(boat(x, .18f, 1.99f), boat(x, .18f, 2.11f), .11f, .067f, burning ? WHITE : C(2b3c51));
+        if (burning)
             rod(boat(x, .18f, 2.02f), boat(x, .27f, 2.77f), .13f, .026f, Fade(SEA, .71f));
         // Outboard swept hydrofoils and rudder fins.
         sheet(boat(1.05f * s, .18f, -.87f), boat(1.59f * s, .38f, .84f),
@@ -374,6 +441,8 @@ static void hull(void) {
         }
         sheet(boat(0, .54f, -1.53f), boat(.71f * s, .32f, -1.76f), boat(.68f * s, .27f, 1.55f),
               boat(0, .46f, 1.62f), paint);
+        if (cockpit && !rival && mode != TITLE)
+            continue;
         // Bubble canopy, trim and stepped engine vents.
         Vector3 rows[3] = {0};
         for (int i = 0; i < 7; i++) {
@@ -393,6 +462,13 @@ static void hull(void) {
         sheet(boat(0, .71f, .21f), boat(0, .46f, 1.62f), boat(.54f * s, .27f, 1.55f),
               boat(.41f * s, .4f, .06f), INK);
     }
+    if (rival) {
+        rod(boat(0, .7f, .08f), boat(0, 1.53f, 1.91f), .112f, .042f, SUN);
+        tri(boat(0, .53f, .28f), boat(0, .6f, 1.65f), boat(0, 1.53f, 1.91f), paint);
+        for (int side = -1; side <= 1; side += 2)
+            rod(boat(.17f * side, .93f, .94f), boat(1.21f * side, 1.16f, 1.75f), .075f, .122f, SUN);
+        return;
+    }
     for (int i = 0; i < 5; i++) {
         float y = .704f - .046f * i, z = .42f + .202f * i;
         rod(boat(-.36f, y, z), boat(.36f, y, z), .05f, .05f, C(1d3748));
@@ -405,20 +481,20 @@ static void hull(void) {
 }
 // Emit wind-swept droplets on ballistic arcs. Refresh the velocity and size
 // independently when each particle is recycled.
-static void roosterTail(void) {
-    if (air)
+static void roosterTail(bool rival) {
+    if (rival ? vega.flight : air)
         return;
-    float burst = splash / (float)SPLASH;
-    float power = .68f + speed * .015f + burst * 1.7f;
-    for (int i = 0; i < 540; i++) {
+    float burst = rival ? 0 : splash / (float)SPLASH;
+    float power = .68f + (rival ? vega.velocity : speed) * .015f + burst * 1.7f;
+    for (int i = rival ? 540 : 0; i < (rival ? 834 : 540); i++) {
         float phase = surf * (2.8f + 2.5f * rnd(i + 81)) + rnd(19 * i);
         int key = 71 * i + (int)phase * 997;
         float t = phase - floorf(phase), side = i % 2 ? 1 : -1;
         float arc = 4 * t * (1 - t), lift = rnd(key + 7);
-        float x = lateral + side * (1.16f + t * (.39f + 2.23f * rnd(key + 3)) * power) -
-                  yaw * (.65f + 1.3f * t) * t;
-        float y = .16f + arc * (.07f + lift * lift * power * (.95f - .35f * yaw * side));
-        float z = -.56f + t * (3.1f + 2.03f * rnd(key + 13));
+        float x = hullX + side * (1.16f + t * (.39f + 2.23f * rnd(key + 3)) * power) -
+                  lean * (.65f + 1.3f * t) * t;
+        float y = .16f + arc * (.07f + lift * lift * power * (.95f - .35f * lean * side));
+        float z = hullZ - .56f + t * (3.1f + 2.03f * rnd(key + 13));
         float r = (.007f + .031f * rnd(key + 8)) * power;
         Vector3 p = P(x, y, z);
         Vector3 streak = P(side * r * 1.65f, r * (1 - 2 * t) * 2.6f, 4 * r);
@@ -506,6 +582,7 @@ static void landmarks(void) {
                 DrawCube(P(j + .5f, 7.5f + k, z), 1, 1, .19f, (k + j) % 2 ? INK : WHITE);
     }
 }
+#include "hydro/helm.h"
 static void render(void) {
     static Shader sh;
     if (!sh.id)
@@ -525,11 +602,24 @@ static void render(void) {
         cam.position = P(pan, 2.65f, 5.95f);
         cam.target = P(-.29f, -.51f, -4.1f);
     }
+    bool helmView = cockpit && mode != TITLE;
+    if (helmView) {
+        float bounce = height + .66f * wave(lateral, 0) * (air ? .12f : 1 - climb());
+        cam.position = P(lateral, 1.45f + bounce - .12f * shock, -.28f);
+        cam.target = P(lateral + yaw * 1.4f, .7f + bounce * .58f + climb() * .83f, -11);
+        cam.position.x += .78f * sinf(bankAngle());
+        cam.position.y += .78f * (cosf(bankAngle()) - 1);
+        float bank = bankAngle() + yaw * .175f;
+        cam.up = P(sinf(bank), cosf(bank), 0);
+        cam.fovy = 73 + speed * .16f + (turbo ? 5 : 0);
+    }
     Vector4 values = {travel, surf, yaw, lateral};
     EndMode2D();
     BeginMode3D(cam);
     BeginShaderMode(sh);
     Vector4 wash = {height, shock, landingX, travel - landingZ};
+    Vector4 opponentData = {vega.x, travel - vega.distance, vega.height, mode != TITLE};
+    SetShaderValue(sh, GetShaderLocation(sh, "pilot"), &opponentData, SHADER_UNIFORM_VEC4);
     SetShaderValue(sh, GetShaderLocation(sh, "wash"), &wash, SHADER_UNIFORM_VEC4);
     SetShaderValue(sh, GetShaderLocation(sh, "race"), &values, SHADER_UNIFORM_VEC4);
     SetShaderValue(sh, GetShaderLocation(sh, "eye"), &cam.position, SHADER_UNIFORM_VEC3);
@@ -558,8 +648,13 @@ static void render(void) {
         }
         z = b;
     }
-    hull();
-    roosterTail();
+    if (mode != TITLE && vega.distance - travel < 105 && vega.distance > travel - 6) {
+        hull(true);
+        if (vega.distance - travel < 40)
+            roosterTail(true);
+    }
+    hull(false);
+    roosterTail(false);
     EndShaderMode();
     EndMode3D();
     beginLayout();
@@ -569,21 +664,45 @@ static void render(void) {
     text(TextFormat("GATE   %02d / 24", gates), 101, 24, 18, MILK);
     pill(627, 16, 152, 36, Fade(INK, .82f));
     text(TextFormat("%05.2f  S", left), 703, 23, 20, left < 5 ? ROSE : WHITE);
-    pill(300, 400, 200, 32, INK);
-    pill(307, 422, 186 * charge / 100, 5, SUN);
-    text(TextFormat("%03d KM/H    %06d", (int)(speed * 3.6f), score), 400, 403, 14, WHITE);
+    if (helmView)
+        helm();
+    else {
+        pill(300, 400, 200, 32, INK);
+        pill(307, 422, 186 * charge / 100, 5, SUN);
+        text(TextFormat("%03d KM/H    %06d", (int)(speed * 3.6f), score), 400, 403, 14, WHITE);
+    }
+    float gap = vega.distance - travel;
+    pill(20, 56, 162, 31, Fade(INK, .86f));
+    text(TextFormat(gap > 0 ? "TRAIL  %.1f M" : "LEAD  %.1f M", fabsf(gap)),
+         101, 64, 15, gap > 0 ? SUN : SEA);
+    if (tow || sling) {
+        pill(20, 91, 162, 36, Fade(INK, .89f));
+        text(sling ? "SLINGSHOT +350" : tow == 30 ? "PULL OUT" : "DRAFTING", 101, 98, 14, SEA);
+        pill(28, 118, 146 * (sling ? sling / 55.f : tow / 30.f), 4, SUN);
+    }
+    if (tick < 250 && !helmView) {
+        pill(628, 56, 151, 32, Fade(INK, .82f));
+        wcHint(703, 72, 21, WC_NORTH, "", "Cockpit");
+    }
     if (air) {
         pill(294, 16, 212, 52, Fade(INK, .9f));
+        if (!rollSide && air > ROLL_FRAMES) {
+            pill(321, 73, 158, 32, Fade(INK, .87f));
+            wcHint(400, 89, 22, WC_WEST, "", "Roll");
+        }
         if (clean)
             text(clean > 0 ? "LOCKED" : "TOO EARLY", 400, 22, 18, clean > 0 ? SEA : SUN);
+        else if (rolling)
+            text("FINISH THE ROLL", 400, 24, 16, SUN);
         else
             wcHint(400, 33, 25, WC_SOUTH, "", air <= LANDING_WINDOW ? "LAND NOW" : "LAND IN GREEN");
         pill(306, 51, 188, 8, C(495075));
-        pill(494 - 188 * LANDING_WINDOW / FLIGHT, 51, 188 * LANDING_WINDOW / FLIGHT, 8, SEA);
+        int window = rolling ? (int)fminf(LANDING_WINDOW, air - rolling) : LANDING_WINDOW;
+        pill(494 - 188 * window / FLIGHT, 51, 188 * window / FLIGHT, 8, SEA);
         pill(304 + 188 * (FLIGHT - air) / FLIGHT, 47, 5, 16, WHITE);
     } else if (splash) {
         pill(298, 17, 204, 33, INK);
-        text(clean > 0   ? "PERFECT +600"
+        text(clean > 0   ? rollSide ? "ROLL +1450" : "PERFECT +600"
              : clean < 0 ? "ROUGH LANDING"
                          : "SPLASH +125",
              400, 22, 18, clean > 0 ? SEA : SUN);
@@ -593,8 +712,14 @@ static void render(void) {
     }
     if (!splash && !air && (gates == 8 || gates == 16))
         text(gates == 8 ? "THE  NARROWS" : "GOLDEN  MILE", 400, 23, 20, INK);
-    if (gates < 24) {
+    if (gates < 24 && !rolling) {
         Vector2 p = GetWorldToScreenEx(P(lane(gates), 2.6f, travel - marker(gates)), cam, 800, 450);
+        if (helmView && marker(gates) - travel < 4) {
+            p.x = 400 + 69 * (lane(gates) - lateral);
+            p.y = 231;
+        }
+        if (air && !helmView)
+            p.y = fminf(p.y, 131);
         p.x = Clamp(p.x, 19, 781);
         p.y = Clamp(p.y, 99, 248);
         DrawCircleV(p, 12, INK);

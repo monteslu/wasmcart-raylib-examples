@@ -26,7 +26,7 @@ for NAME; do
     court) TITLE='Comet Court'; DESCRIPTION='Time a Quick Strike or set up a teammate for a smash. First to seven wins.'; PLAYERS=4;;
     reef) TITLE='Reef Raiders'; DESCRIPTION='Parry rivals, steal the crown and bring the richest haul back to your reef.'; PLAYERS=4;;
     circuit) TITLE='Circuit Panic'; DESCRIPTION='Pilot a hovercraft, reverse live rails and shove rivals into the current.'; PLAYERS=4;;
-    hydro) TITLE='Hydro Rush'; DESCRIPTION='Carve through tropical swells, race through the gates and boost for the finish.';;
+    hydro) TITLE='Hydro Rush'; DESCRIPTION='Draft Vega, roll a twin-jet hydroplane over six ramps and race for gold.';;
     neon) TITLE='Neon Pursuit'; DESCRIPTION='Rob vaults, intercept a drone or steal evidence and decide who gets it in Port Coral.';;
     wildwood) TITLE='Wildwood'; DESCRIPTION='Play as a fox, hare, badger, owl and fawn to break the curse on Alder.';;
     crystal) TITLE='Crystal Depths'; DESCRIPTION='Wade through drowned ruins, solve shrines and face the vault hydra.';;
@@ -55,6 +55,7 @@ for NAME; do
           if [[ -f "$shader" ]]; then cp "$shader" "$ASSET_DIR/"; fi
         done;;
     esac
+    if [[ $NAME == hydro ]]; then controls=dpad,left_stick,a,b,x,y,start; fi
     if [[ $NAME == wildwood ]]; then controls=dpad,left_stick,right_stick,a,b,x,y,l,start; fi
     if [[ $NAME == starbreaker ]]; then controls=dpad,left_stick,right_stick,a,b,x,y,l,r,start; fi
     if [[ $NAME == neon ]]; then

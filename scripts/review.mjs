@@ -54,7 +54,7 @@ for (const name of process.argv.slice(2)) {
     const exposures = {
       brine: 1320,
       sunskip: 345,
-      hydro: 840,
+      hydro: 85,
       neon: route ? 46 : 511,
       wildwood: 1960,
       crystal: 1408,
@@ -226,7 +226,7 @@ for (const name of process.argv.slice(2)) {
       if (name === "starbreaker") masks[1] |= 8;
       if (!original || mission) await replay(0, exposures[name]);
       const [iconX, iconY, edge] = {
-        hydro: [704, 440, 512],
+        hydro: [675, 200, 570],
         neon: [638, 374, 644],
         wildwood: [600, 196, 720],
         crystal: [618, 112, 684],
@@ -382,7 +382,7 @@ for (const name of process.argv.slice(2)) {
           1863, 1910, 1970, 2120, 2320, 2387, 2450, 2540, 3020, 3400, 3510,
           3650, 3780, 3950, 4210, 4520, 4810,
         ],
-        hydro: [107, 145, 260, 620, 802, 840, 1370, 1780],
+        hydro: [30, 62, 85, 107, 145, 260, 407, 467, 620, 802, 840, 1370, 1718, 1780],
         neon:
           route === "yard"
             ? [1, 95, 127, 261, 547, 890, 1130, 1200, 1240]

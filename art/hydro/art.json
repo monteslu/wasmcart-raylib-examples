@@ -7,15 +7,23 @@
   "screenshots": [
     {
       "path": "screenshot-1.png",
-      "label": "Jump timing"
+      "label": "Slingshot"
     },
     {
       "path": "screenshot-2.png",
-      "label": "Perfect landing"
+      "label": "Racing Vega"
     },
     {
       "path": "screenshot-3.png",
-      "label": "Sunset finish"
+      "label": "Sunset roll"
+    },
+    {
+      "path": "screenshot-4.png",
+      "label": "Cockpit roll"
+    },
+    {
+      "path": "screenshot-5.png",
+      "label": "The Narrows"
     }
   ]
 }

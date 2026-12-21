@@ -18,7 +18,7 @@ def lettering(draw, center, label, size, color, width):
 # Portraits, square icons and backgrounds are captured directly from the games.
 def package_3d():
     gallery = {
-        'hydro': ('HYDRO RUSH', '3bf6ff', 107, 840, 1780, 'Jump timing|Perfect landing|Sunset finish'),
+        'hydro': ('HYDRO RUSH', '3bf6ff', 62, 467, 1718, 'Slingshot|Racing Vega|Sunset roll'),
         'neon': ('NEON PURSUIT', 'ff5293', 58, 528, 991, 'Returning a drone strike|Seafront getaway|Breaking contact'),
         'wildwood': ('WILDWOOD', 'ffee85', 391, 828, 1390, 'Pip takes the lead|Ash lands a slam|Wisp glides'),
         'crystal': ('CRYSTAL DEPTHS', '75fff5', 79, 780, 1645, "Garden shrine|Starwell prisms|Vault hydra"),
@@ -42,6 +42,7 @@ def package_3d():
         for stage, tick, label in {
             'neon': [('skyjack', 95, 'Helmet view · EMP'), ('skyjack', 511, 'Motorcycle getaway'),
                      ('fence', 330, 'Copying the records'), ('wire', 687, 'Jun at the terminal')],
+            'hydro': [('hydro', 407, 'Cockpit roll'), ('hydro', 840, 'The Narrows')],
             'wildwood': [('wildwood', 1720, 'Fern charges'), ('wildwood', 1850, 'Breaking the binding')],
             'ironworks': [('ironworks', 1330, 'Dynamo'), ('ironworks', 1855, 'Meltdown')],
             'starbreaker': [('starbreaker', 1558, 'Boarding the flagship'), ('starbreaker', 1851, 'The reactor')],
