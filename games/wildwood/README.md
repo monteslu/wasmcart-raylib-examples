@@ -1,36 +1,47 @@
 # Wildwood
 
-A fox carries light back through the changing seasons. Reach the two keepers at the end of the forest with enough sunbuds to wake the grove.
+Thorn wolves have trapped four friends in the valley. The two antlered keepers wait in the central clearing. Explore in any direction, gather sunbuds, and bring everyone home. There is no timer.
 
-![Running the forest trail](../../art/wildwood/screenshot-1.png)
+![Exploring the valley](../../art/wildwood/screenshot-1.png)
 
 | Action | Controller | Keyboard |
 |---|---|---|
-| Steer | Left or right on the stick or D-pad | Left or right |
-| Speed up or slow down | Up or down | Up or down |
+| Move | Left stick or D-pad | Arrow keys |
+| Orbit camera | Right stick left or right | Q or E |
 | Leap | Bottom face button | Space |
 | Bark | Right face button | X |
 | Pause | Start | Enter |
 
-The fox runs automatically. **Line up with the glowing flowers** to collect them, even in midair. The diamonds show your health. A pink thorn log costs one diamond. Leap when it is about three strides ahead. You can queue your next leap just before touching down.
+## Find the cages
 
-A bark breaks logs and collects sunbuds across the trail immediately ahead of you. Watch the circle beside your score. It turns mint when you can bark again. Bark before an awkward bend or when a log blocks a flower.
+**Follow the gold dots** to gather sunbuds. The four mint markers show your trapped friends. A bark collects nearby buds and breaks a thorn cage if you have enough. Move close and hold Bark to keep trying while the ring recharges. Each rescue spends the number of buds shown in the lower left.
 
-**Leap, then bark in the air** to shoot forward. Watch for flights of four turquoise fireflies above the trail. Steer into their line and start your dash just before the first one. Each pays 100 points. Catch the whole flight for another 400 points and an immediate bark recharge. You still collect the flower underneath.
+Take a diagonal trail through the woods, follow the longer outside paths, or double back through the central clearing. Your companions follow your trail. Once you have all four, return to the **star in the center** of the map.
 
-Collect five flowers in a row to recharge your bark and recover one diamond. At six diamonds the reward becomes 500 points. Every flower in an unbroken chain pays an extra 20 points per link up to eight. Missing a flower or hitting a log breaks the chain.
+| Companion | What changes when freed |
+|---|---|
+| Pip the hare | Restores all nine hearts |
+| Ash the badger | Extends the range of your bark |
+| Wisp the owl | Makes your bark recharge faster |
+| Fern the fawn | Increases your running speed |
 
-Use Up or Down on the title screen to pick a run. The center bar tracks the journey to the sunset clearing.
+## Survive the thorns
 
-| Run | Sunbuds needed out of 40 | Starting health |
+Look for blue marks on the cross trails. Leap through the hovering moon wisps for 500 points and up to two hearts each.
+
+The red dots are wolves. When a wolf shows a red line on the ground, it has committed to charging in that direction. Leap over it, turn aside, or bark to hit it. Tougher wolves on Expert and Remix can survive the first bark. Each hit you take costs a heart. The last one ends the search.
+
+![Companions on the way home](../../art/wildwood/screenshot-3.png)
+
+Use Up or Down on the title screen to choose difficulty. Complete the rescue to unlock Remix.
+
+| Difficulty | Sunbuds per rescue | Starting hearts |
 |---|---:|---:|
-| Easy | 10 | 6 |
-| Arcade | 16 | 4 |
-| Expert | 22 | 3 |
-| Remix | 24 | 3 |
+| Easy | 1 | 8 |
+| Arcade | 2 | 6 |
+| Expert | 3 | 5 |
+| Remix | 4 | 4 |
 
-Complete a run to unlock Remix, the fastest route with a different placement of flowers and logs. You earn 500 points per remaining diamond on a successful delivery.
+Each sunbud earns 100 points, a defeated wolf earns 250 and a rescue earns 1,250. Bringing everyone home awards 200 per remaining heart and 75 per unspent bud.
 
-[Source](../wildwood.c) · [All games](../../README.md)
-
-![Later in the run](../../art/wildwood/screenshot-2.png)
+[Source](../wildwood.c) · [Simulation](valley.h) · [All games](../../README.md)

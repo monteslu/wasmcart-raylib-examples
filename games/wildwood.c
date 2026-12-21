@@ -1,26 +1,15 @@
 #define SHOWCASE 3
 #define STYLE 2
 #define NAME "WILDWOOD"
-#define RULE "Gather sunbuds. Leap or bark to clear logs."
-#define TIP "Bark in midair to dash. Catch four blue fireflies to recharge."
-#define MOVE "Steer"
+#define RULE "Rescue four friends. Lead them back to the keepers."
+#define TIP "Collect sunbuds and bark beside a cage. Leap over charging wolves."
+#define MOVE "Move"
 #define PRIMARY "Leap"
 #define SECONDARY "Bark"
-#define PROMPT "Run"
+#define PROMPT "Explore"
 #include "arcade.h"
 #define P(x, y, z) ((Vector3){x, y, z})
 
-enum { ROWS = 40 };
-typedef struct {
-    float d, x, w, bloom;
-    bool gone, picked, missed, sky;
-    unsigned caught;
-} Clearing;
-static Clearing trail[ROWS];
-static int dash, wave, glitter, skyWins, broken, finale;
-static Vector3 burst, footprints[24];
-static int reward, needed, buds, hp, invul, echo, chain, queued;
-static float s, side, height, vy, vx, pace, clockRun, originX, originZ;
 static float bend(float z) { return sinf(z * .069f) * 2.4f + sinf(z * .041f) * 2.1f; }
 static float rand01(unsigned key) {
     key ^= key >> 16;
@@ -30,158 +19,26 @@ static float rand01(unsigned key) {
     key ^= key >> 16;
     return (key >> 8) * (1.f / 16777216.f);
 }
-static void reset(void) {
-    dash = wave = glitter = skyWins = broken = finale = 0;
-    needed = (int[]){10, 16, 22, 24}[difficulty];
-    hp = (int[]){6, 4, 3, 3}[difficulty];
-    reward = buds = invul = echo = chain = queued = score = 0;
-    s = side = height = vy = vx = clockRun = 0;
-    for (int i = 0; i < ROWS; i++) {
-        float x = i == 0 ? 0 : (rand01(i + (difficulty == REMIX ? 247 : 772)) - .5f) * 5;
-        float logx = fabsf(x) < 1.5f ? 2.25f * (i % 2 ? 1 : -1) : -x * .66f;
-        if (i % 5 == 3)
-            logx = x;
-        trail[i] = (Clearing){14 + i * 13.f + rand01(i + 79) * 2,
-                              logx,
-                              1.35f + rand01(i + 101) * 1.4f,
-                              x,
-                              i < 2,
-                              false,
-                              false,
-                              i == 1 || (i > 3 && rand01(i + 941) > .62f),
-                              0};
-    }
+#include "wildwood/valley.h"
+
+static bool posing;
+static Vector2 pivot;
+static float cs, sn;
+static void orient(Vector2 p, float angle) {
+    posing = true;
+    pivot = p;
+    cs = cosf(angle);
+    sn = sinf(angle);
 }
-static void step(void) {
-    if (dash)
-        dash--;
-    if (wave)
-        wave--;
-    if (glitter)
-        glitter--;
-    if (broken)
-        broken--;
-    if (reward)
-        reward--;
-    if (invul)
-        invul--;
-    if (echo)
-        echo--;
-    if (pressed(A, KEY_SPACE))
-        queued = 9;
-    if (queued && height < .001f) {
-        vy = .22f;
-        queued = 0;
-        ping(5);
-    }
-    if (queued)
-        queued--;
-    height += vy;
-    vy -= .012f;
-    if (height < 0)
-        height = vy = 0;
-    if (!echo && pressed(B, KEY_X)) {
-        originX = bend(s) + side;
-        originZ = -s;
-        echo = 158;
-        wave = 20;
-        if (height > .01f) {
-            dash = 21;
-            vy = 0;
-            ping(9);
-        } else
-            ping(2);
-    }
-    if (dash) {
-        height = Lerp(height, 2.14f, .31f);
-        vy = 0;
-    }
-    float rate = (float[]){.148f, .187f, .213f, .226f}[difficulty];
-    pace = rate * (1 + .28f * s / 535 - .14f * axis(1));
-    pace += dash * .016f;
-    s += pace;
-    clockRun += pace;
-    vx = Lerp(vx, .156f * axis(0), .24f);
-    side = Clamp(side + vx, -3.64f, 3.64f);
-    footprints[tick % 24] = P(bend(s) + side, height + .54f, -s);
-    if (s > 512 && buds >= needed) {
-        int note = (int)((s - 512) / 4.f) + 1;
-        if (note > finale) {
-            finale = note;
-            ping(4 + note % 8);
-        }
-    }
-    for (int i = 0; i < ROWS; i++) {
-        Clearing *r = trail + i;
-        float dz = r->d - s;
-        if (r->sky && dash && fabsf(side - r->bloom) < 1.16f) {
-            for (int j = 0; j < 4; j++) {
-                if (fabsf(dz - (5.4f - 1.46f * j)) > .82f || (r->caught & (1 << j)))
-                    continue;
-                r->caught |= 1 << j;
-                score += 100;
-                ping(8 + j);
-                spray(V(400, 237), SEA, 8);
-                if (r->caught == 15) {
-                    skyWins++;
-                    glitter = 54;
-                    score += 400;
-                    echo = 0;
-                }
-            }
-        }
-        bool pulse = wave && dz >= -1 && dz < 6;
-        if (!r->gone && pulse) {
-            r->gone = true;
-            burst = P(bend(r->d) + r->x, .4f, -r->d);
-            broken = 22;
-            score += 60;
-            ping(3);
-        }
-        if (!r->gone && fabsf(dz) < .56f && height < .87f && fabsf(side - r->x) < r->w + .2f) {
-            r->gone = true;
-            if (!invul) {
-                invul = 66;
-                hp--;
-                chain = 0;
-                ping(0);
-                if (!hp) {
-                    finish("CAUGHT IN THORNS", false);
-                    return;
-                }
-            }
-        }
-        if (!r->picked && (pulse || (fabsf(dz) < .98f && fabsf(side - r->bloom) < .94f))) {
-            r->picked = true;
-            buds++;
-            chain++;
-            if (chain % 5 == 0) {
-                reward = 59;
-                if (hp < 6)
-                    hp++;
-                else
-                    score += 500;
-                echo = 0;
-            }
-            score += 100 + 20 * Clamp(chain, 0, 8);
-            ping(6 + chain % 6);
-            spray(V(400, 253), SUN, 10);
-        }
-        if (!r->picked && !r->missed && dz < -1) {
-            r->missed = true;
-            chain = 0;
-        }
-    }
-    if (s >= 540) {
-        if (buds >= needed)
-            score += hp * 500;
-        finish(buds >= needed ? "THE GROVE AWAKES" : "TOO FEW SUNBUDS", buds >= needed);
-    }
+static Vector3 pose(Vector3 p) {
+    if (!posing)
+        return p;
+    return P(pivot.x + p.x * cs - p.z * sn, p.y, pivot.y + p.x * sn + p.z * cs);
 }
 static void rod(Vector3 a, Vector3 b, float r, float r2, int sides, Color c) {
-    DrawCylinderEx(a, b, r, r2, sides, c);
+    DrawCylinderEx(pose(a), pose(b), r, r2, sides, c);
 }
-static void stone(Vector3 v, float radius, Color c) { DrawSphereEx(v, radius, 4, 7, c); }
+static void stone(Vector3 v, float radius, Color c) { DrawSphereEx(pose(v), radius, 4, 7, c); }
 static Color wind(Color c) {
     c.a = 181;
     return c;
@@ -211,58 +68,8 @@ static void tuft(Vector3 v, float radius, Color color, unsigned seed, int densit
         DrawTriangle3D(root, tip, right, wind(color));
     }
 }
-// The crossing, the festival clearing, the autumn shrine, the lantern pass.
-static void landmarks(float t) {
-    const float gates[] = {34, 173, 314, 449};
-    for (int i = 0; i < 4; i++) {
-        float d = gates[i];
-        if (d < s - 3 || d > s + 51)
-            continue;
-        float x = bend(d);
-        Color wood = Fade(i == 2 ? C(d54929) : C(762d37), .90f);
-        Color gold = Fade(SUN, .54f);
-        for (int j = -1; j <= 1; j += 2) {
-            Vector3 foot = P(x + j * 5.55f, 0, -d);
-            Vector3 high = P(x + j * 5.26f, 6.5f, -d);
-            rod(foot, high, .43f, .32f, 8, wood);
-            rod(foot, Vector3Lerp(foot, high, .24f), .59f, .44f, 7, C(364256));
-            for (int b = 0; b < 3; b++) {
-                float u = .23f + b * .31f;
-                rod(Vector3Lerp(foot, high, u), Vector3Lerp(foot, high, u + .022f), .49f - .04f * b,
-                    .49f - .04f * b, 9, gold);
-            }
-            if (i == 2 || i == 0) {
-                Vector3 v = P(x + j * 6.98f, 6.65f, -d);
-                rod(v, P(x, 6.1f, -d), .35f, .32f, 7, wood);
-                rod(Vector3Add(v, P(j * .36f, .54f, 0)), P(x, 6.41f, -d), .24f, .28f, 7, C(24304a));
-            }
-        }
-        Vector3 prev = P(x - 5.6f, 5.6f, -d);
-        for (int b = 1; b <= 18; b++) {
-            float q = b / 18.f;
-            Vector3 v =
-                P(x - 5.6f + 11.2f * q, 5.66f - .83f * sinf(q * PI), -d + .17f * sinf(q * 5 + t));
-            rod(prev, v, .053f, .043f, 4, C(804534));
-            prev = v;
-            if ((b + i) % 3 == 0) {
-                Vector3 end =
-                    Vector3Add(v, P(.13f * sinf(b + t * 2), -.39f - rand01(81 * i + b) * .45f, 0));
-                rod(v, end, .024f, .023f, 4, SUN);
-                stone(end, .33f, i % 2 ? gold : Fade(C(ff6541), .54f));
-                rod(Vector3Add(end, P(0, .27f, 0)), Vector3Add(end, P(0, .37f, 0)), .25f, .12f, 6,
-                    C(412444));
-                rod(Vector3Add(end, P(0, -.32f, 0)),
-                    Vector3Add(end, P(.11f * sinf(t * 4 + b), -.71f, 0)), .06f, .017f, 4, ROSE);
-            } else if (i == 1 || i == 3) {
-                Vector3 tail = Vector3Add(v, P(.29f * cosf(b + t * 2), -.85f, .29f * sinf(b + t)));
-                Color c = b % 2 ? C(f28a49) : C(44bbbc);
-                DrawTriangle3D(v, tail, Vector3Add(v, P(.34f, 0, 0)), c);
-                DrawTriangle3D(v, Vector3Add(v, P(.34f, 0, 0)), tail, c);
-            }
-        }
-    }
-}
-static void forest(float time, Camera3D cam) {
+static void titleForest(float time, Camera3D cam) {
+    const float s = 0;
     DrawPlane(P(0, -.021f, -s - 20), V(160, 140), (Color){0, 0, 0, 51});
     // Skip entire clusters outside the chase camera's horizontal cone.
     Vector3 facing = Vector3Normalize(Vector3Subtract(cam.target, cam.position));
@@ -277,27 +84,6 @@ static void forest(float time, Camera3D cam) {
             if (dz < -2)
                 continue;
             float edge = bend(d);
-            if ((d > 71 && d < 126 && j < 0) || (d > 227 && d < 291 && j > 0) ||
-                (d > 483 && d < 526)) {
-                // Bankside reeds and drifting paper lights replace the understory.
-                if (d < s + 37) {
-                    for (int q = 0; q < 5; q++) {
-                        float off = rand01(k + q * 131);
-                        float u = rand01(k + q + 322);
-                        Vector3 v = P(edge + j * (3.49f + off * .79f), 0, -d - u * 2);
-                        rod(v, Vector3Add(v, P(.2f * sinf(u + time), .22f + .72f * u, 0)), .066f,
-                            .009f, 4, C(7bb963));
-                    }
-                    if (rand01(k + 176) > .44f) {
-                        Vector3 v = P(edge + j * (5.1f + rand01(k + 32) * 9), .08f, -d);
-                        rod(v, Vector3Add(v, P(0, .09f, 0)), .41f, .46f, 5, C(893f33));
-                        rod(Vector3Add(v, P(0, .09f, 0)),
-                            Vector3Add(v, P(0, .52f + .09f * sinf(time + k), 0)), .21f, .26f, 6,
-                            Fade(SUN, .54f));
-                    }
-                }
-                continue;
-            }
             float x = edge + j * (5.3f + rand01(k + 1) * 7 + Clamp((d - 470) * .45f, 0, 23));
             float r = .39f + rand01(k + 2) * .78f;
             float h = 7.45f + rand01(k + 3) * 4;
@@ -385,6 +171,7 @@ static void forest(float time, Camera3D cam) {
         }
 }
 static void fox(float x, float y, float z, float t) {
+    float vx = 0;
     Color fur = invul && tick % 10 < 4 ? ROSE : Fade(C(e9d5ca), .63f);
     Color dark = C(3c2934);
     float leap = height > .08f ? .8f : sinf(t);
@@ -409,6 +196,13 @@ static void fox(float x, float y, float z, float t) {
             rod(paw, P(paw.x, paw.y - .10f, paw.z - .059f), .089f, .073f, 6, dark);
         }
     }
+    for (int j = -1; j <= 1; j += 2) {
+        stone(Vector3Add(head, P(j * .152f, .057f, -.286f)), .059f, dark);
+        stone(Vector3Add(head, P(j * .158f, .079f, -.335f)), .016f, WHITE);
+    }
+    Vector3 muzzle = Vector3Add(head, P(0, -.085f, -.445f));
+    rod(head, muzzle, .22f, .074f, 9, fur);
+    stone(muzzle, .067f, dark);
     Vector3 scarf = P(head.x, head.y - .10f, head.z + .185f);
     rod(scarf, Vector3Add(scarf, P(0, .155f, 0)), .374f, .343f, 12, C(eb272c));
     Vector3 last = scarf, a = hip;
@@ -436,7 +230,7 @@ static void fox(float x, float y, float z, float t) {
 }
 // The last grove opens into a clearing watched by the two keepers.
 static void keeper(float x, float z, int dir, float t) {
-    Color gold = Fade(SUN, .54f), silver = Fade(C(9ef8ff), .54f);
+    Color gold = Fade(C(ffb647), .54f), silver = Fade(C(8ec6d6), .63f);
     Vector3 shoulders = P(x, 1.68f, z), hip = P(x - dir * 1.69f, 1.65f, z - .23f);
     rod(hip, shoulders, .49f, .57f, 9, silver);
     stone(shoulders, .57f, silver);
@@ -450,7 +244,7 @@ static void keeper(float x, float z, int dir, float t) {
             rod(top, joint, .3f, .12f, 7, silver);
             rod(joint, hoof, .115f, .075f, 6, gold);
         }
-    float bow = buds >= needed ? Clamp((s - 527) / 10, 0, 1) : 0;
+    float bow = Clamp(arrival / 66.f, 0, 1);
     Vector3 head =
         P(x + dir * (.52f + bow * .65f), 3.16f + .095f * sinf(t * 1.68f) - bow * 1.15f, z + .16f);
     rod(shoulders, head, .46f, .22f, 9, silver);
@@ -472,28 +266,13 @@ static void keeper(float x, float z, int dir, float t) {
 }
 static void home(float t) {
     for (int j = -1; j <= 1; j += 2)
-        keeper(bend(540) + j * 4, -545, j * -1, t);
-    if (buds >= needed && s > 509) {
-        float u = Clamp((s - 509) / 28, 0, 1);
-        for (int i = 0; i < buds; i++) {
-            float f = fmodf(t * .53f + rand01(i * 142), 1);
-            float a = rand01(i * 231) * 2 * PI + f * 4;
-            float r = sin(f * PI) * (1.55f + rand01(i * 64) * 2);
-            Vector3 start = P(bend(s) + side, height + .81f, -s);
-            Vector3 end = P(bend(540) + (i % 2 ? 3 : -3), 3.8f, -545);
-            Vector3 flower = Vector3Lerp(start, end, f);
-            flower.x += cosf(a) * r;
-            flower.y += r * (1 + .7f * sinf(a));
-            stone(flower, .132f * u, Fade(SUN, .54f));
-            flower.y += .20f * u;
-            stone(flower, .062f * u, Fade(MILK, .54f));
-        }
-    }
-    for (int i = 0; i < 230; i++) {
-        float a = rand01(i * 11) * PI, r = 4.32f + rand01(i * 51) * 1.36f;
-        float x = bend(540) + r * cosf(a), y = r * sinf(a) + .5f * sinf(i + t * 2);
-        stone(P(x, y, -540 + rand01(i * 57) * 2), .02f + .071f * rand01(i),
-              Fade(i % 3 ? SUN : MILK, .54f));
+        keeper(j * 3.9f, -2.82f, -j, t);
+    if (saved < 4)
+        return;
+    for (int i = 0; i < 114; i++) {
+        float a = rand01(i + 147) * PI, r = 4.16f + rand01(i * 41) * 1.26f;
+        stone(P(r * cosf(a), r * sinf(a) + .34f * sinf(i + t * 2), -2 + rand01(i * 117) * 2),
+              .027f + .079f * rand01(i), Fade(i % 3 ? SUN : MILK, .54f));
     }
 }
 
@@ -578,156 +357,293 @@ static void portrait(float t) {
     DrawSphereEx(Vector3Add(nose, P(-.027f, .048f, .045f)), .016f, 6, 9, WHITE);
 }
 
+static Vector3 xyz(Vector2 p, float h) { return P(p.x, h, p.y); }
+static void undergrowth(Camera3D cam, float t) {
+    DrawPlane(P(0, -.021f, 0), V(240, 240), (Color){0, 0, 0, 51});
+    Color trunks = Fade(C(78524c), .90f);
+    Vector2 forward = V(sinf(orbit), -cosf(orbit));
+    Vector2 eye = V(cam.position.x, cam.position.z);
+    for (int i = 0; i < treeCount; i++) {
+        Tree tr = trees[i];
+        Vector2 rel = Vector2Subtract(tr.p, eye);
+        float d = Vector2Length(rel), depth = Vector2DotProduct(rel, forward);
+        float lateral = fabsf(rel.x * forward.y - rel.y * forward.x);
+        if (depth < -1 || d > 61 || lateral > 1.36f * depth + 6)
+            continue;
+        if (depth < 8 && lateral < 1.8f)
+            continue;
+        if (depth < 4 && lateral < 4.6f)
+            continue;
+        unsigned k = tr.key;
+        float h = 7.35f + 4 * rand01(k + 3), r = tr.radius;
+        Vector3 base = xyz(tr.p, -.55f),
+                top = Vector3Add(base, P(2 * rand01(k + 201) - 1, h, .83f));
+        Color leaf = tr.p.x > 0   ? ColorLerp(C(e35617), C(fed946), rand01(k + 9))
+                     : tr.p.y < 0 ? ColorLerp(C(ea6289), C(ffe2c6), rand01(k + 14))
+                                  : ColorLerp(C(12705e), C(a5bf21), rand01(k + 11));
+        rod(base, top, r, r * .39f, 8, trunks);
+        for (int b = 0; b < (d < 32 ? 4 : 2); b++) {
+            float phi = 2.4f * b + k;
+            Vector3 end = Vector3Add(
+                top, P(cosf(phi) * 2.34f, -1.3f + rand01(k + 79 * b) * 2.7f, sinf(phi) * 2.9f));
+            rod(Vector3Lerp(base, top, .58f), end, r * .42f, .13f, 6, trunks);
+            tuft(end, 1.73f + rand01(k + 17 * b) * 1.46f, leaf, k + b * 711, d < 28 ? 23 : 5);
+        }
+        if (d > 30)
+            continue;
+        for (int b = 0; b < 4; b++) {
+            float phi = k + b * 1.58f;
+            Vector3 end = Vector3Add(base, P(cosf(phi) * r * 2.22f, .39f, sinf(phi) * r * 3));
+            rod(Vector3Lerp(base, top, .23f), end, r * .54f, .12f, 6, trunks);
+            tuft(end, .57f + rand01(k + b * 91) * .92f,
+                 ColorLerp(C(185747), C(b1bf22), rand01(k + b * 72)), k + b * 31, d < 15 ? 18 : 6);
+        }
+    }
+    for (int x = (int)den.x - 20; x < den.x + 21; x += 1)
+        for (int z = (int)den.y - 20; z < den.y + 21; z += 1) {
+            unsigned k = (x + 91) * 3731 + (z + 91) * 23;
+            if (rand01(k) < .57f)
+                continue;
+            Vector2 v = V(x + rand01(k + 3), z + rand01(k + 41));
+            if (Vector2DotProduct(Vector2Subtract(v, eye), forward) < 1)
+                continue;
+            float h = .13f + .51f * rand01(k + 44);
+            if (lane(v) < 2 || fabsf(fabsf(v.x) - fabsf(v.y)) < 2)
+                h *= .31f;
+            if (v.x * v.y < 0 && fabsf(v.x) > 9 && fabsf(v.y) > 9 && fabsf(v.x) < 27 &&
+                fabsf(v.y) < 27)
+                h *= .31f;
+            for (int j = -2; j <= 2; j++) {
+                Vector3 b = xyz(v, 0);
+                b.z += j * .04f;
+                DrawTriangle3D(Vector3Add(b, P(-.12f, 0, 0)), Vector3Add(b, P(.12f, 0, 0)),
+                               Vector3Add(b, P(j * .19f, h * (1 - j * j * .13f), -.07f)),
+                               wind(C(83b934)));
+            }
+            if (h > .29f && rand01(k + 85) > .53f)
+                stone(xyz(v, h), .086f, wind(k % 2 ? MILK : C(ff8082)));
+        }
+    for (int i = 0; i < 62; i++) {
+        float a = i * 2.39996f, r = 67 + rand01(i + 319) * 17;
+        Vector3 p = P(r * cosf(a), -5, r * sinf(a));
+        Vector2 v = V(p.x - den.x, p.z - den.y);
+        if (Vector2DotProduct(forward, v) < -9)
+            continue;
+        rod(p, Vector3Add(p, P(3 * sinf(i), 11 + rand01(i + 177) * 24, 6 * cosf(i))),
+            12 + rand01(i + 11) * 9, 2, 8, C(405474));
+    }
+    for (int i = 0; i < 146; i++) {
+        float x = 32 * rand01(i * 301), z = 32 * rand01(i * 79 + 72);
+        x -= 32 * floorf((x - den.x + 16) / 32);
+        z -= 32 * floorf((z - den.y + 16) / 32);
+        float y = fmodf(t * .56f + 6 * rand01(i + 81), 6);
+        stone(P(x + .53f * sinf(t + i), y, z), .017f + .037f * rand01(i + 53),
+              Fade(i % 3 ? SUN : MILK, .54f));
+    }
+}
+static void moonGate(Vector2 p, float t) {
+    Color wood = Fade(C(a12d26), .9f);
+    float x = p.x, z = p.y;
+    for (int j = -1; j <= 1; j += 2) {
+        float a = x + j * 4.3f;
+        rod(P(a, 0, z), P(a, 5.64f, z), .33f, .24f, 8, wood);
+        rod(P(a, 0, z), P(a, 1, z), .46f, .36f, 7, C(383249));
+        rod(P(x, 5.28f, z), P(x + 5.48f * j, 5.87f, z), .32f, .21f, 7, C(302643));
+    }
+    rod(P(x - 4.8f, 4.48f, z), P(x + 4.8f, 4.48f, z), .19f, .19f, 7, wood);
+    for (int j = -3; j <= 3; j++) {
+        float y = 3.89f + .19f * cosf(t + j);
+        rod(P(x + j, 4.49f, z), P(x + j, y, z), .026f, .026f, 4, SUN);
+        stone(P(x + j, y, z), .23f, Fade(j % 2 ? SUN : ROSE, .54f));
+    }
+}
+static void friendShape(int id, Vector2 p, float t) {
+    float y = (id == 2 ? 1.08f : .29f) + .12f * fabsf(sinf(t * 5 + id));
+    Color coat = (Color[]){C(fff1d4), C(a3a0b7), C(d29453), C(d7824f)}[id];
+    orient(p, freed[id] ? heading : PI);
+    Vector3 head = P(0, y + .39f, -.27f);
+    stone(P(0, y, .07f), .31f, coat);
+    stone(head, .32f, coat);
+    for (int j = -1; j <= 1; j += 2) {
+        if (id == 2) {
+            rod(head, P(j * .72f, y + .41f + .32f * sinf(11 * t), .05f), .23f, .036f, 7, C(844036));
+            stone(Vector3Add(head, P(.146f * j, .06f, -.21f)), .13f, MILK);
+        } else {
+            rod(Vector3Add(head, P(.14f * j, .14f, 0)),
+                Vector3Add(head, P(.33f * j, id == 0 ? .76f : .37f, .1f)), .12f, .026f, 6,
+                id == 1 ? INK : coat);
+            if (id == 3)
+                rod(head, Vector3Add(head, P(.25f * j, .61f, 0)), .068f, .012f, 5, C(674137));
+            stone(P(j * .16f, y - .17f, .22f), .12f, coat);
+        }
+        stone(Vector3Add(head, P(.138f * j, .054f, -.29f)), .055f, INK);
+    }
+    stone(Vector3Add(head, P(0, -.074f, -.318f)), .064f, id == 2 ? SUN : INK);
+    stone(P(0, y + .13f, .34f), .126f, MILK);
+    posing = false;
+    if (freed[id])
+        return;
+    for (int j = 0; j < 12; j++) {
+        float a = j * PI / 6;
+        Vector3 b = P(p.x + 1.36f * cosf(a), 0, p.y + 1.36f * sinf(a));
+        Vector3 tip =
+            P(p.x + 1.17f * cosf(a + .42f), 1.42f + rand01(j) * .66f, p.y + 1.17f * sinf(a + .42f));
+        rod(b, tip, .14f, .039f, 6, C(7f1f4c));
+        rod(Vector3Lerp(b, tip, .57f), Vector3Add(tip, P(.22f, .18f, .24f)), .086f, 0, 6, ROSE);
+    }
+    for (int i = 0; i < price; i++)
+        stone(P(p.x + .41f * (i - .5f * (price - 1)), 2.8f + .11f * cosf(t * 3 + i), p.y), .147f,
+              Fade(i < buds ? SUN : ROSE, .54f));
+}
+static void wolfShape(Thorn w, float t) {
+    float angle = atan2f(w.direction.x, -w.direction.y);
+    orient(w.p, angle);
+    Color coat = w.hit ? ROSE : C(40263e);
+    float y = .63f + .05f * sinf(8 * t);
+    Vector3 head = P(0, y + .36f, -.67f);
+    rod(P(0, y, .51f), head, .42f, .34f, 9, coat);
+    stone(head, .4f, coat);
+    rod(head, P(0, y + .24f, -1.22f), .26f, .136f, 8, coat);
+    for (int j = -1; j <= 1; j += 2) {
+        rod(head, P(.34f * j, y + .97f, -.53f), .19f, .016f, 6, coat);
+        stone(P(.19f * j, y + .42f, -1.01f), .083f, Fade(w.windup ? SUN : ROSE, .54f));
+        for (int k = -1; k <= 1; k += 2)
+            rod(P(j * .19f, y, .41f * k), P(j * .26f, .09f, .41f * k + .23f * sinf(t * 9) * j * k),
+                .17f, .081f, 6, coat);
+    }
+    for (int i = 0; i < 6; i++)
+        rod(P(0, y + .11f, .56f - i * .16f), P(0, y + .68f + .13f * i, .88f - i * .16f), .14f, .01f,
+            5, ROSE);
+    if (w.windup > 22)
+        rod(P(0, .09f, -.85f), P(0, .09f, -5.9f), .084f, .039f, 5, Fade(ROSE, .54f));
+    posing = false;
+}
+static Vector2 mapPoint(Vector2 p) {
+    return Vector2Add(V(711, 87), Vector2Scale(Vector2Rotate(p, -orbit), 1.41f));
+}
 static void render(void) {
     static Shader grove;
-    static int eyeLoc, foxLoc, timeLoc, waveLoc;
+    static int eyeLoc, foxLoc, timeLoc, waveLoc, seasonLoc;
     if (!grove.id) {
         grove = LoadShader("grove.vs", "grove.fs");
-        waveLoc = GetShaderLocation(grove, "bark");
         eyeLoc = GetShaderLocation(grove, "eye");
         foxLoc = GetShaderLocation(grove, "pup");
         timeLoc = GetShaderLocation(grove, "t");
+        waveLoc = GetShaderLocation(grove, "bark");
+        seasonLoc = GetShaderLocation(grove, "season");
     }
     float t = mode == TITLE ? GetTime() : tick / 60.f;
-    Vector3 pup = P(bend(s) + side, height, -s);
-    Vector3 view = P(bend(s) + side * .64f, 2.86f + .22f * height, 4.54f - s);
-    if (mode == TITLE)
+    float reunion = Clamp(arrival / 78.f, 0, 1);
+    Vector2 back = Vector2Rotate(V(0, 6.41f + reunion * 1.41f), orbit);
+    Vector3 view = P(den.x + back.x, 4.26f + .41f * height, den.y + back.y);
+    view.y += reunion * 1.26f;
+    Camera3D cam = {view, P(den.x - .29f * back.x, .77f + .34f * height, den.y - .29f * back.y),
+                    P(0, 1, 0), 61, CAMERA_PERSPECTIVE};
+    Vector3 pup = xyz(den, height);
+    if (mode == TITLE) {
         view = P(-2.12f + .16f * sinf(t * .5f), 1.42f, 2.85f);
-    Camera3D cam = {view, P(bend(s + 7) + side * .46f, .94f, -s - 6), P(0, 1, 0), 61,
-                    CAMERA_PERSPECTIVE};
-    if (mode == TITLE)
+        cam.position = view;
         cam.target = P(-.11f, 1.22f, -3.5f);
-    DrawRectangleGradientV(0, 0, 800, 450, C(ffefb4), C(63c4c4));
-    if (s > 420) {
-        float f = Clamp((s - 420) / 61, 0, 1);
-        DrawRectangleGradientV(0, 0, 800, 450, Fade(C(272463), f), Fade(C(fc7978), f));
-        for (int i = 0; i < 120; i++)
-            DrawCircle(800 * rand01(i * 45), 219 * rand01(i * 73), .92f, Fade(MILK, f * .8f));
-        float x = 400 + cosf(s * .036f) * 151;
-        DrawCircleGradient(V(x, 93), 111, Fade(SUN, .6f * f), Fade(SUN, 0));
-        DrawCircle(x, 93, 39, Fade(MILK, f));
-        for (int layer = 0; layer < 3; layer++) {
-            Vector2 prev = V(-12, 232);
-            for (int i = 0; i < 65; i++) {
-                float u = i * 13 - 13 + (s - 482) * .16f;
-                float h = 158 + layer * 20 + 17 * sinf(i * .36f + layer) +
-                          11 * cosf(i * .9f - layer * 4) + 17 * rand01(i * 21 + layer);
-                Vector2 v = V(u, h);
-                Color rock = Fade(layer == 0 ? C(e2949e) : layer == 1 ? C(9f6b91) : C(643f75), f);
-                DrawTriangle(prev, V(prev.x, 280), v, rock);
-                DrawTriangle(v, V(prev.x, 280), V(u, 280), rock);
-                prev = v;
-            }
-        }
-        for (int i = 0; i < 15; i++) {
-            float u = fmodf(i * 1.16f + t * .11f, 1);
-            Vector2 pt = V(u * 900 - 50, 95 + 40 * sinf(i * 4.23f + t * .48f));
-            for (int j = -1; j <= 1; j += 2)
-                line(pt, Vector2Add(pt, V(j * (3 + i % 4), sinf(5 * t + i) * 3)), 1.45f,
-                     Fade(INK, f));
-        }
+        pup = P(0, 0, 0);
     }
-    if (mode != TITLE) {
-        cam.fovy += 9 * sinf(PI * dash / 21.f);
-        cam.position.y += height * .36f;
-        cam.target.y += height * .39f;
-        view = cam.position;
-    }
+    float season = mode == TITLE ? -1.f : saved;
+    DrawRectangleGradientV(0, 0, 800, 450, saved >= 3 ? C(55377d) : C(ffefb4),
+                           saved >= 3 ? C(ff9079) : C(63c4c4));
+    if (saved >= 3)
+        DrawCircle(549, 49, 32, MILK);
     EndMode2D();
     BeginMode3D(cam);
     BeginShaderMode(grove);
     SetShaderValue(grove, eyeLoc, &view, SHADER_UNIFORM_VEC3);
     SetShaderValue(grove, foxLoc, &pup, SHADER_UNIFORM_VEC3);
     SetShaderValue(grove, timeLoc, &t, SHADER_UNIFORM_FLOAT);
-    Vector3 bark = P(originX, wave ? .1f + (20 - wave) * .37f : 0, originZ);
+    SetShaderValue(grove, seasonLoc, &season, SHADER_UNIFORM_FLOAT);
+    Vector3 bark = P(origin.x, wave ? .08f + (25 - wave) * barkRadius() / 25.f : 0, origin.y);
     SetShaderValue(grove, waveLoc, &bark, SHADER_UNIFORM_VEC3);
-    forest(t, cam);
-    landmarks(t);
-    if (s > 484)
+    if (mode == TITLE) {
+        titleForest(t, cam);
+        portrait(t);
+    } else {
+        undergrowth(cam, t);
+        moonGate(V(0, -16), t);
+        moonGate(V(34, 17), t + 2);
         home(t);
-    for (int i = 0; i < ROWS; i++) {
-        Clearing r = trail[i];
-        float z = -r.d, c = bend(r.d);
-        if (r.d < s - 3 || r.d > s + 48)
-            continue;
-        if (r.sky && r.d - s < 30) {
-            for (int j = 0; j < 4; j++) {
-                float d = r.d - 5.4f + 1.46f * j;
-                if ((r.caught & (1 << j)) || d < s - .9f)
-                    continue;
-                Vector3 center = P(bend(d) + r.bloom, 2.42f + .37f * sinf(j * .99f + t * 2), -d);
-                stone(center, .16f, Fade(C(22eeff), .54f));
-                for (int dir = -1; dir <= 1; dir += 2) {
-                    Vector3 wing =
-                        Vector3Add(center, P(.36f * dir, .19f + .16f * cosf(t * 19 + j), .05f));
-                    rod(center, wing, .054f, .097f, 4, Fade(MILK, .54f));
+        for (int i = 0; i < 4; i++) {
+            Vector2 v = freed[i] ? packTrail[i] : rescue[i];
+            if (freed[i]) {
+                float offset = (i % 2 ? 1 : -1) * (.51f + .17f * i);
+                v.x += offset * cosf(heading);
+                v.y += offset * sinf(heading);
+                v = Vector2Lerp(
+                    v, V((i < 2 ? -1 : 1) * (i % 2 ? 2.33f : 1.24f), .93f + .63f * (i % 2)),
+                    reunion);
+            }
+            if (!caught[i]) {
+                float h = 2.51f + .26f * sinf(t * 2.7f + i);
+                Vector3 center = xyz(wisps[i], h);
+                stone(center, .155f, Fade(MILK, .54f));
+                for (int j = -1; j <= 1; j += 2)
+                    for (int k = -1; k <= 1; k += 2) {
+                        Vector3 wing = Vector3Add(
+                            center, P(j * (.34f + .23f * sinf(t * 13 + i)), .27f * k, .09f));
+                        rod(center, wing, .095f, .21f, 6, Fade(k == 1 ? SEA : C(42a6ff), .54f));
+                    }
+                for (int j = 0; j < 11; j++) {
+                    float a = j * 2.4f + t * 3;
+                    stone(Vector3Add(center, P(.59f * cosf(a), -j * .2f, .59f * sinf(a))), .043f,
+                          Fade(SEA, .54f));
                 }
             }
+            if (Vector2Distance(v, den) < 39)
+                friendShape(i, v, t);
         }
-        if (!r.gone) {
-            float x = r.x + c;
-            rod(P(x - r.w, .35f, z), P(x + r.w, .35f, z), .39f, .34f, 10, C(6c223d));
-            for (int a = 0; a < 8; a++) {
-                float X = x - r.w + 2 * r.w * (a + .5f) / 8;
-                rod(P(X, .51f, z + .13f), P(X - .14f, .86f + rand01(i * 8 + a) * .25f, z + .26f),
-                    .145f, 0, 5, ROSE);
-            }
-        }
-        if (!r.picked) {
-            float x = r.bloom + c, y = 1 + .18f * sinf(3 * t + i);
+        for (int i = 0; i < PACK; i++)
+            if (wolves[i].hp && Vector2Distance(wolves[i].p, den) < 32)
+                wolfShape(wolves[i], t);
+        for (int i = 0; i < FLOWERS; i++) {
+            Vector2 p = flowers[i];
+            if (picked[i] || Vector2Distance(p, den) > 38)
+                continue;
+            float y = 1 + .17f * sinf(t * 3 + i);
             for (int j = 0; j < 7; j++) {
-                float a = t + 2 * PI * j / 7;
-                rod(P(x, y, z), P(x + .585f * cosf(a), y + .585f * sinf(a), z), .15f, 0, 5,
+                float a = t + j * 2 * PI / 7;
+                rod(xyz(p, y), P(p.x + .51f * cosf(a), y + .51f * sinf(a), p.y), .132f, 0, 5,
                     Fade(SUN, .54f));
             }
-            stone(P(x, y, z + .04f), .25f, Fade(MILK, .54f));
+            stone(xyz(p, y), .21f, Fade(MILK, .54f));
         }
-    }
-    if (mode == TITLE)
-        portrait(t);
-    else
-        fox(pup.x, height, -s, clockRun * 1.47f);
-    if (mode != TITLE && (dash || wave || chain >= 3 || glitter)) {
-        Vector3 prior[2] = {0};
-        for (int i = 1; i < 24 && i < tick; i++) {
-            int index = (tick - i + 24) % 24;
-            float q = 1 - i / 24.f;
-            Vector3 anchor = footprints[index];
-            if (anchor.z > view.z - .81f)
-                break;
-            for (int dir = -1; dir <= 1; dir += 2) {
-                float a = t * 12 - i * .33f;
-                Vector3 point =
-                    Vector3Add(anchor, P(dir * (.54f + .19f * cosf(a)), dir * .32f * sinf(a), 0));
-                Color light = Fade(dash || glitter ? SEA : SUN, .54f);
-                if (i > 1 && (dash || glitter))
-                    rod(prior[dir > 0], point, .031f * q, .025f * q, 5, light);
-                prior[dir > 0] = point;
-                stone(point, (.039f + .031f * rand01(index * 69 + 54)) * q, light);
-                point.x += dir * .32f * rand01(i + 43);
-                point.y += .46f * rand01(i + 93);
-                stone(point, .029f * q, Fade(WHITE, .54f));
+        if (petals || healing || arrival) {
+            int count = arrival ? 131 : petals ? 46 : 17;
+            for (int i = 0; i < count; i++) {
+                float q = arrival  ? fmodf(t * .61f + rand01(i + 117), 1)
+                          : petals ? 1 - petals / 38.f
+                                   : 1 - healing / 42.f;
+                float a = i * 2.39996f + q * 2;
+                float r = arrival  ? 1.6f + 3.1f * q
+                          : petals ? (.49f + 2.55f * q)
+                                   : (.44f + .91f * q);
+                float h = arrival ? 4.6f * q : 4 * q * (1 - q) * (.7f + 2.26f * rand01(i + 97));
+                Vector3 point = Vector3Add(xyz(petals ? shatter : den, h + .14f),
+                                           P(cosf(a) * r, 0, sinf(a) * r));
+                float w = (.15f + .07f * rand01(i + 337)) * (1 - q);
+                rod(point, Vector3Add(point, P(w, .8f * w * sinf(a + t * 2), .31f * w)), .47f * w,
+                    0, 4,
+                    Fade(i % 3    ? SUN
+                         : petals ? ROSE
+                                  : SEA,
+                         .54f));
             }
         }
-    }
-    if (broken) {
-        float q = 1 - broken / 22.f;
-        for (int i = 0; i < 32; i++) {
-            float v = rand01(i * 34) - .5f;
-            Vector3 pt =
-                Vector3Add(burst, P(v * (3.41f + q * 7), q * (1 - q) * (4 + 7 * rand01(i * 97)),
-                                    q * (rand01(i * 23) * 3 - 2)));
-            rod(pt, Vector3Add(pt, P(.34f * cosf(q * 12 + i), .33f * sinf(q * 12 + i), .08f)),
-                .112f * (1 - q), .018f, 5, i % 3 ? C(9b4541) : Fade(SUN, .54f));
-        }
-    }
-    if (wave) {
-        float radius = .1f + (20 - wave) * .37f;
-        for (int i = 0; i < 42; i++) {
-            float a = 2 * PI * i / 42, b = 2 * PI * (i + 1) / 42;
-            rod(P(originX + radius * cosf(a), .34f, originZ + radius * sinf(a)),
-                P(originX + radius * cosf(b), .34f, originZ + radius * sinf(b)), .046f, .046f, 5,
-                Fade(SEA, .54f));
+        orient(den, heading);
+        fox(0, height, 0, clockRun);
+        posing = false;
+        if (wave) {
+            for (int j = 0; j < 48; j++) {
+                float a = j * PI / 24, b = (j + 1) * PI / 24;
+                rod(P(origin.x + bark.y * cosf(a), .22f, origin.y + bark.y * sinf(a)),
+                    P(origin.x + bark.y * cosf(b), .22f, origin.y + bark.y * sinf(b)), .049f, .049f,
+                    5, Fade(SEA, .54f));
+            }
         }
     }
     EndShaderMode();
@@ -735,31 +651,46 @@ static void render(void) {
     beginLayout();
     if (hideHud())
         return;
-    pill(17, 16, 219, 39, Fade(INK, .83f));
-    text(TextFormat("SUNBUDS  %02d/%02d", buds, needed), 125, 26, 19, SUN);
-    pill(590, 16, 191, 39, Fade(INK, .83f));
-    text(TextFormat("%06d", score), 673, 26, 21, MILK);
-    DrawRing(V(755, 35), 9, 14, 0, 360 * (1 - echo / 158.f), 36, echo ? GRAY : SEA);
-    for (int j = 0; j < hp; j++)
-        star(40 + j * 24, 72, 10, ROSE);
-    if (glitter || reward) {
-        pill(264, 56, 272, 29, Fade(INK, .85f));
-        text(glitter ? "SKY CHAIN   +800" : "CHAIN!   BARK READY", 400, 62, 16, SUN);
+    pill(17, 16, 234, 44, Fade(INK, .87f));
+    text(TextFormat("FRIENDS  %d/4", saved), 127, 27, 20, MILK);
+    DrawRing(V(223, 38), 9, 14, 0, 360 * (1 - echo / 51.f), 33, SEA);
+    for (int i = 0; i < hp; i++)
+        star(31 + 22 * i, 75, 9, ROSE);
+    pill(17, 386, 166, 40, Fade(INK, .82f));
+    text(TextFormat("BUDS  %02d/%d", buds, price), 101, 398, 17, SUN);
+    DrawCircleV(V(711, 87), 76, Fade(INK, .8f));
+    for (int i = 0; i < 4; i++) {
+        Vector2 p = mapPoint(rescue[i]);
+        line(p, mapPoint(shrine), 1.3f, C(625877));
+        line(p, mapPoint(rescue[(i + 1) % 4]), 1.3f, C(625877));
     }
-    if (!echo && !dash && !wave && mode == PLAY) {
-        for (int i = 0; i < ROWS; i++) {
-            float d = trail[i].d - s;
-            if (trail[i].sky && d > 5 && d < 11) {
-                pill(308, 382, 184, 38, Fade(INK, .82f));
-                wcHint(331, 401, 24, height > .01f ? WC_EAST : WC_SOUTH, "",
-                       height > .01f ? "Sky dash" : "Leap");
-            }
+    for (int i = 0; i < FLOWERS; i++)
+        if (!picked[i])
+            DrawCircleV(mapPoint(flowers[i]), 1.86f, SUN);
+    for (int i = 0; i < PACK; i++)
+        if (wolves[i].hp)
+            DrawCircleV(mapPoint(wolves[i].p), 3, ROSE);
+    for (int i = 0; i < 4; i++) {
+        if (!freed[i])
+            DrawCircleV(mapPoint(rescue[i]), 6, SEA);
+        if (!caught[i])
+            DrawCircleV(mapPoint(wisps[i]), 3, C(6aafff));
+        if (!caught[i] && Vector2Distance(wisps[i], den) < 4.3f && !height) {
+            pill(297, 341, 206, 31, Fade(INK, .85f));
+            wcHint(330, 357, 23, WC_SOUTH, "", "Leap for wisp");
         }
     }
-    if (chain > 1) {
-        pill(698, 59, 70, 29, Fade(INK, .76f));
-        text(TextFormat("x%d", chain), 733, 65, 18, SUN);
-    }
-    pill(287, 26, 227, 15, INK);
-    pill(290, 29, 3 + 218 * s / 540, 9, SEA);
+    star(711, 87, 9, saved == 4 ? SUN : MILK);
+    DrawCircleV(mapPoint(den), 4.86f, WHITE);
+    if (notice || saved == 4) {
+        pill(223, 385, 354, 39, Fade(INK, .85f));
+        text(notice ? toast : "RETURN TO THE KEEPERS", 400, 396, 16, SUN);
+    } else
+        for (int i = 0; i < 4; i++)
+            if (!freed[i] && Vector2Distance(den, rescue[i]) < 5) {
+                pill(267, 385, 266, 38, Fade(INK, .84f));
+                wcHint(287, 404, 25, WC_EAST, "", buds >= price ? "Break thorns" : "Need sunbuds");
+            }
+    pill(641, 388, 139, 39, Fade(INK, .86f));
+    text(TextFormat("%06d", score), 711, 398, 18, MILK);
 }

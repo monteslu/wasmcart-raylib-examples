@@ -3,15 +3,31 @@ static Vector2 parked;
 static float parkedYaw, stride, jumpY, lift, pitchView;
 static int doorHint;
 
+static int nearbyRide(void) {
+    if (Vector2Distance(parked, driver) <= 5.6f)
+        return 0;
+    for (int i = 0; i < 28; i++)
+        if (Vector2Distance(traffic(i), driver) < 5.8f && !blocked(traffic(i)))
+            return i + 1;
+    return -1;
+}
 static void changeRide(void) {
     if (doorHint)
         doorHint--;
     if (!pressed(GAMEPAD_BUTTON_LEFT_TRIGGER_1, KEY_E))
         return;
     if (walking) {
-        if (Vector2Distance(parked, driver) > 5.6f) {
+        int choice = nearbyRide();
+        if (choice < 0) {
             doorHint = 90;
             return;
+        }
+        if (choice) {
+            ride = choice;
+            int i = ride - 1;
+            parked = traffic(i);
+            parkedYaw = (i < 14 ? 0 : PI * .5f) + (i % 2 ? PI : 0);
+            taken |= 1u << i;
         }
         driver = parked;
         heading = chase = course = parkedYaw;
@@ -46,7 +62,11 @@ static void explore(float vertical) {
     pitchView = Clamp(pitchView - (fabsf(pitch) > .12f ? pitch * .035f : 0) +
                           .022f * (IsKeyDown(KEY_I) - IsKeyDown(KEY_K)),
                       -.75f, .98f);
-    heading += axis(0) * .042f + (fabsf(turn) > .12f ? turn * .045f : 0);
+    float strafe = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X);
+    if (fabsf(strafe) < .16f)
+        strafe = 0;
+    heading +=
+        (down(R, KEY_RIGHT) - down(L, KEY_LEFT)) * .042f + (fabsf(turn) > .12f ? turn * .045f : 0);
     course = chase = heading;
     bool run = down(A, KEY_SPACE);
     float v = fabsf(vertical) > .16f ? -vertical : run ? 1 : 0;
@@ -58,6 +78,10 @@ static void explore(float vertical) {
     if (jumpY == 0)
         stride += fabsf(motor) * .031f;
     Vector2 move = Vector2Scale(facing(heading), motor / 60);
+    move =
+        Vector2Add(move, Vector2Scale(facing(heading + PI * .5f), strafe * (run ? 8 : 5) / 60.f));
+    if (Vector2Length(move) > .175f)
+        move = Vector2Scale(Vector2Normalize(move), .175f);
     Vector2 p = V(driver.x + move.x, driver.y);
     if (!blocked(p) && Vector2Distance(p, parked) > 2.2f)
         driver = p;

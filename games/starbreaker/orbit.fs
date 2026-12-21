@@ -1,6 +1,7 @@
 #version 300 es
 precision highp float;
 uniform vec3 motion;
+uniform vec3 frame[3];
 out vec4 finalColor;
 float hash(vec2 q){
  vec3 a=fract(q.xyx*vec3(.1031,.103,.0973));
@@ -17,7 +18,9 @@ float clouds(vec2 p){
  return v;
 }
 void main(){
- vec2 p=(gl_FragCoord.xy-vec2(960,540))/1080.+motion.xy;
+ vec2 uv=(gl_FragCoord.xy-vec2(960,540))/1080.;
+ vec3 ray=normalize(frame[0]+2.*tan(motion.x)*(uv.x*frame[1]+uv.y*frame[2]));
+ vec2 p=motion.y<.5?uv:vec2(atan(ray.x,-ray.z)*.91,asin(clamp(ray.y,-1.,1.))*.92);
  float t=motion.z;
  vec2 q=p*vec2(2.,4.)+vec2(t*.005,.0);
  float f=clouds(q);
@@ -54,6 +57,24 @@ void main(){
  if(r>.345 && r<.66 && (k.y<0.||disk>.305)){
     float a=(.32+.67*noise(vec2(r*133.,.5)))*smoothstep(.345,.39,r)*(1.-smoothstep(.55,.66,r))*smoothstep(.002,.009,abs(r-.492));
     col=mix(col,vec3(1.,.7,.52)*(.86+.22*noise(vec2(r*420.,1.))),a*(.71+k.x*.29));
+ }
+ if(motion.y>.5){
+   // A polar sky patch behind the planet blends out the azimuth seam.
+   if(ray.z>0.){
+     vec2 rear=ray.xy*1.7;
+     float filaments=clouds(rear*vec2(3.,5.)+t*.008);
+     vec3 dust=vec3(.009,.016,.051)+mix(vec3(.44,.076,.36),vec3(.14,.35,.67),filaments)
+                           *pow(filaments,2.)*exp(-abs(rear.x-.71*rear.y-.42)*1.67);
+     vec2 cell=rear*119.;
+     dust+=vec3(.69,.77,1.)*step(.976,hash(floor(cell)))*exp(-125.*dot(fract(cell)-.5,fract(cell)-.5));
+     col=mix(col,dust,smoothstep(.0,.34,ray.z));
+   }
+   float haze=exp(-max(0.,ray.y)*6.);
+   vec2 air=vec2(ray.x+ray.z*.68,ray.y)*vec2(3.,10.);
+   float m=clouds(air+vec2(t*.02,.0));
+   col=mix(col,vec3(.065,.19,.35)+vec3(.17,.26,.37)*m,haze*.68);
+   col+=vec3(.84,.36,.23)*haze*pow(max(0.,dot(ray,normalize(vec3(.53,.07,-1.)))),6.);
+   col+=vec3(.14,.49,.84)*exp(-abs(ray.y-.28-.14*m)*22.)*.23*clouds(air*1.3+vec2(t*.021,0.));
  }
  finalColor=vec4(col,1.);
 }

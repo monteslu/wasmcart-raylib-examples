@@ -299,7 +299,9 @@ static void catamaran(float t) {
     quad(P(x, 2 + y, z - .85f), P(x, 2 + y, z - 11), P(x, 18 + y, z - 1), P(x, 18 + y, z - .85f),
          C(6ebdee));
 }
+static void promenade(float t);
 static void seaside(float time) {
+    promenade(time);
     float d = Vector2Distance(driver, V(244, -11));
     if (d < 248)
         pierWheel(time, d);

@@ -9,7 +9,14 @@
 
 static int pad, taps;
 static int flag(int key) {
-    if(key == GAMEPAD_BUTTON_LEFT_TRIGGER_1) return 16;
+    if (key == GAMEPAD_BUTTON_LEFT_TRIGGER_1)
+        return 16;
+    if (key == GAMEPAD_BUTTON_RIGHT_TRIGGER_1)
+        return 32;
+    if (key == GAMEPAD_BUTTON_RIGHT_FACE_LEFT)
+        return 4;
+    if (key == GAMEPAD_BUTTON_RIGHT_FACE_UP)
+        return 8;
     return key == A   ? 1
            : key == B ? 2
            : key == U ? 256

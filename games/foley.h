@@ -16,7 +16,11 @@ static void makeCue(short *out, int n) {
         float white = (seed >> 8) / 8388608.f - 1;
         low += .23f * (white - low);
         float s;
-        if (impact) {
+        if (SHOWCASE==2 && n==3) {
+            phase+=(79+660*expf(-57*t))*2*PI/24000;
+            s=.72f*white*expf(-86*t)+(.56f*sinf(phase)+.77f*low)*expf(-26*t);
+            if(t>.074f) s+=.19f*white*expf(-42*(t-.074f));
+        } else if (impact) {
             phase += (54 + freq * .46f * expf(-42 * t)) * 2 * PI / 24000;
             s = (.68f * sinf(phase) + 1.3f * low) * expf(-15 * t) + white * .42f * expf(-80 * t);
         } else if (boost) {

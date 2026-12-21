@@ -1,8 +1,8 @@
 #define SHOWCASE 5
 #define NAME "STARBREAKER"
-#define RULE "Break three patrols and destroy the flagship."
-#define TIP "Pulse near incoming bolts to trigger overdrive."
-#define MOVE "Aim"
+#define RULE "Hunt three squadrons. Knock out both relays to sink the flagship."
+#define TIP "Fly with the shoulders. West fires a seeker. North switches view."
+#define MOVE "Turn"
 #define PRIMARY "Fire"
 #define SECONDARY "Pulse"
 #define PROMPT "Launch"
@@ -12,9 +12,11 @@
 #define add Vector3Add
 #define mul Vector3Scale
 #define sub Vector3Subtract
+#define unit Vector3Normalize
+#define dot3 Vector3DotProduct
 
 typedef struct {
-    Vector3 p;
+    Vector3 p, velocity;
     int hp, flash, fire;
 } Drone;
 typedef struct {
@@ -22,75 +24,127 @@ typedef struct {
     int life;
     Color c;
 } Mote;
-static Drone bots[6];
-static Mote bolts[64], shards[330];
-static int wave, wait, shield, lock, hit, charge, beam, surge, hullMax, bossMax;
 typedef struct {
     Vector3 p;
     float size;
     int life;
 } Nova;
+typedef struct {
+    Vector3 center, half;
+    int style;
+} Tower;
+
+static Tower towers[46];
+static Mote bolts[64], shards[330], missile;
 static Nova novas[8];
-static int nextNova, flux, overdrive, counter, kick;
-static bool guarded(void) { return wave == 4 && (bots[1].hp || bots[2].hp); }
-static bool firstPerson;
-static int recovery;
-static float bank;
-static Vector3 rescue(int n) { return P(7 * sinf(n * 4.32f), 3 * cosf(n * 1.78f), 0); }
-static Vector3 ship, aim;
+static Drone bots[6];
+static Vector3 ship, aim, sight, motion, starboard, vertical, repair;
+static int wave, wait, shield, lock, hit, charge, beam, surge, hullMax, bossMax;
+static int nextNova, flux, overdrive, counter, kick, missileTarget, reload, recovery, impact;
+static float bank, pitch, yaw, turn, climb;
+static bool firstPerson, repairLive;
 static unsigned seed;
 static float randf(void) {
     seed = seed * 1664525u + 1013904223u;
     return (seed >> 8) / 16777216.f;
 }
+static float yardHash(int i) {
+    unsigned k = (unsigned)i * 2654435761u;
+    k ^= k >> 16;
+    k *= 0x93ad52cfu;
+    return (k >> 8) / 16777216.f;
+}
 static int count(void) { return wave == 4 ? 3 : wave + 2; }
-static void formation(void) {
-    for (int i = 0; i < count(); i++) {
-        float phase = tick * .011f + i * 2.3f;
-        float x = wave == 4 ? 8 * sinf(phase) : (i - (count() - 1) * .5f) * 6.6f + 3 * sinf(phase);
-        float y = 3.1f + 4 * sinf(phase * 1.4f + i), depth = -32 + cosf(phase) * 7 - i * 1.4f;
-        if (wave == 2) {
-            // Four interceptors peel around a hollow centre.
-            float orbit = tick * .011f + i * PI * .5f;
-            x = 11.8f * cosf(orbit);
-            y = 3.1f + 5.25f * sinf(orbit);
-            depth = -31 - 9 * cosf(orbit * 2);
-        }
-        if (wave == 3) {
-            // Each gunship dives out of formation on a different beat.
-            float dive = fmaxf(0, sinf(phase));
-            x *= 1 - .34f * dive;
-            depth = -44 + 23 * dive;
-            y = 2.8f + 5 * sinf(i * 1.36f - tick * .013f);
-        }
-        bots[i].p = P(x, y, depth);
-        if (wave == 4 && i) {
-            float a = tick * .016f;
-            float sign = i == 1 ? -1 : 1;
-            bots[i].p = add(bots[0].p, P(sign * 7.7f * cosf(a), sign * 4.6f * sinf(a), 4.7f));
-        }
+static bool guarded(void) { return wave == 4 && (bots[1].hp || bots[2].hp); }
+static bool active(int i) { return bots[i].hp && (i || !guarded()); }
+static bool cityHit(Vector3 p, float margin) {
+    float dist = hypotf(p.x, p.z);
+    if (dist < 44 || dist > 136)
+        return false;
+    for (int i = 0; i < 46; i++) {
+        Tower b = towers[i];
+        if (p.y > b.center.y + b.half.y + margin)
+            continue;
+        if (fabsf(p.x - b.center.x) < b.half.x + margin &&
+            fabsf(p.z - b.center.z) < b.half.z + margin)
+            return true;
     }
+    return false;
+}
+// Slab clipping for sightlines. A tower protects either side in a dogfight.
+static bool covered(Vector3 a, Vector3 b) {
+    if (hypotf(a.x, a.z) < 42 && hypotf(b.x, b.z) < 42)
+        return false;
+    Vector3 d = sub(b, a);
+    Vector3 inv =
+        P(1 / (fabsf(d.x) > .00001f ? d.x : .00001f), 1 / (fabsf(d.y) > .00001f ? d.y : .00001f),
+          1 / (fabsf(d.z) > .00001f ? d.z : .00001f));
+    for (int i = 0; i < 46; i++) {
+        Tower q = towers[i];
+        if (fminf(a.y, b.y) > q.center.y + q.half.y)
+            continue;
+        Vector3 c = sub(q.center, a);
+        Vector3 l = Vector3Multiply(sub(c, q.half), inv), h = Vector3Multiply(add(c, q.half), inv);
+        Vector3 lo = Vector3Min(l, h), hi = Vector3Max(l, h);
+        if (fmaxf(0, fmaxf(lo.x, fmaxf(lo.y, lo.z))) < fminf(1, fminf(hi.x, fminf(hi.y, hi.z))))
+            return true;
+    }
+    return false;
+}
+static void cityPlan(void) {
+    // Broad boulevards divide three belts. The centre stays open for the fleet.
+    for (int i = 0; i < 46; i++) {
+        int j = i < 12 ? i : i < 27 ? i - 12 : i - 27;
+        float a = (j + .17f + .24f * yardHash(i)) * 2 * PI / (i < 12 ? 12 : i < 27 ? 15 : 19);
+        float r = i < 12 ? 60 : i < 27 ? 88 : 117;
+        float top = i < 12 ? 12 + yardHash(i + 22) * 28 : 19 + yardHash(i + 18) * 62;
+        // A launch corridor through the southern approach.
+        if (sinf(a) > .92f)
+            top *= .44f;
+        float hx = 5 + yardHash(i + 100) * 5, hz = 5 + yardHash(i + 333) * 6;
+        towers[i] = (Tower){P(cosf(a) * r, top * .5f, sinf(a) * r), P(hx, top * .5f, hz),
+                            (int)(yardHash(i + 912) * 5)};
+    }
+}
+static void axes(void) {
+    sight = P(sinf(yaw) * cosf(pitch), sinf(pitch), -cosf(yaw) * cosf(pitch));
+    starboard = P(cosf(yaw), 0, sinf(yaw));
+    vertical = Vector3CrossProduct(starboard, sight);
 }
 static void deploy(void) {
     wave++;
-    for (int i = 0; i < count(); i++)
-        bots[i] = (Drone){.hp = wave == 4 ? (i ? bossMax / 3 : bossMax) : 3 + wave,
-                          .fire = wave == 4 ? 38 + i * 30 : 54 + i * 34};
-    formation();
+    wait = 0;
+    repairLive = true;
+    repair = P(wave % 2 ? -35 : 31, 18 + wave * 4, wave % 3 ? -28 : 24);
+    for (int i = 0; i < count(); i++) {
+        float a = i * 2 * PI / count() + wave * .69f;
+        Vector3 p = P(cosf(a) * 38, 25 + 11 * sinf(a * 1.5f), sinf(a) * 38);
+        if (wave == 1)
+            p = P((i - 1) * 26, 25 + i * 3, i == 1 ? 17 : -5);
+        if (wave == 4)
+            p = P(i == 0 ? 0 : i == 1 ? -19 : 19, 42, 0);
+        bots[i] = (Drone){.p = p,
+                          .velocity = P(.07f, 0, .18f),
+                          .hp = wave == 4 ? (i ? bossMax / 3 : bossMax) : 5 + wave,
+                          .fire = 38 + i * 25};
+    }
 }
 static void reset(void) {
     seed = 9756;
-    nextNova = flux = overdrive = counter = kick = 0;
+    nextNova = flux = overdrive = counter = kick = impact = reload = recovery = 0;
     for (int i = 0; i < 8; i++)
         novas[i].life = 0;
     wave = wait = hit = charge = beam = surge = score = 0;
-    bank = 0;
+    bank = pitch = yaw = turn = climb = 0;
     firstPerson = true;
-    recovery = 0;
-    lock = -1;
-    hullMax = shield = difficulty == EASY ? 9 : difficulty == ARCADE ? 6 : 4;
-    bossMax = difficulty == EASY ? 39 : 62;
-    ship = P(0, -1, 0);
+    lock = missileTarget = -1;
+    missile.life = 0;
+    hullMax = shield = difficulty == EASY ? 10 : difficulty == ARCADE ? 7 : 5;
+    bossMax = difficulty == EASY ? 45 : 68;
+    ship = P(0, 28, 70);
+    motion = P(0, 0, 0);
+    axes();
+    cityPlan();
     for (int i = 0; i < 64; i++)
         bolts[i].life = 0;
     for (int i = 0; i < 330; i++)
@@ -112,50 +166,259 @@ static void nova(Vector3 p, float size) {
     burst(p, size > 10 ? 235 : 96, C(ff7230));
     kick = size > 10 ? 20 : 10;
 }
-static bool closeBolt(Mote b) {
-    return b.life && b.p.z >= -7 && b.p.z < .85f && hypotf(ship.x - b.p.x, ship.y - b.p.y) < 4.5f;
+static bool closeBolt(Mote b) { return b.life && Vector3Distance(ship, b.p) < 13; }
+static void damage(int type) {
+    if (hit)
+        return;
+    hit = 62;
+    flux = 0;
+    kick = 14;
+    shield--;
+    impact = type;
+    burst(ship, 25, ROSE);
+    ping(0);
+    if (!shield)
+        finish(type == 1 ? "TOWER STRIKE" : "HULL BREACH", false);
 }
-static void volley(Drone *d) {
-    bool satellite = wave == 4 && d != bots;
-    bool burstMode = wave == 4 && d->hp <= bossMax / 2;
-    int width = wave == 4 ? (burstMode ? 2 : 1) : (wave == 3 || difficulty == REMIX ? 1 : 0);
-    d->fire = (wave == 4 ? (burstMode ? 47 : 70) : 202 - wave * 11) + (difficulty == EASY     ? 50
-                                                                       : difficulty >= EXPERT ? -24
-                                                                                              : 0);
-    if (satellite) {
-        width = 1;
-        d->fire = difficulty == EASY ? 145 : 105;
-    }
-    for (int k = -width; k <= width; k++) {
-        Vector3 start = add(d->p, P(wave == 4 && !satellite && k ? (k < 0 ? -7.3f : 7.3f) : 0, 0,
-                                    wave == 4 && !satellite ? 6.85f : 0));
-        Vector3 target = add(ship, P(3.65f * k, k ? 2.7f * sinf(tick * .035f) : 0, 0));
-        Vector3 v = mul(sub(target, start), 1.f / (difficulty >= EXPERT ? 53 : 76));
-        for (int j = 0; j < 64; j++)
-            if (!bolts[j].life) {
-                bolts[j] = (Mote){start, v, 96, ROSE};
-                break;
-            }
-    }
-}
-static void step(void) {
+static void pilotInput(void) {
     if (pressed(GAMEPAD_BUTTON_RIGHT_FACE_UP, KEY_V))
         firstPerson = !firstPerson;
-    if (recovery)
-        recovery--;
-    if (tick % 165 == 0 && wave < 4 && Vector3Distance(ship, rescue(tick / 165)) < 3.2f) {
-        recovery = 43;
+    turn = Lerp(turn, axis(0), .36f);
+    climb = Lerp(climb, -axis(1), .36f);
+    yaw += turn * .041f;
+    yaw = atan2f(sinf(yaw), cosf(yaw));
+    pitch = Clamp(pitch + climb * .031f, -1.39f, 1.39f);
+    bank = Lerp(bank, -turn * .54f, .14f);
+    axes();
+    float throttle =
+        down(GAMEPAD_BUTTON_RIGHT_TRIGGER_1, KEY_W) - down(GAMEPAD_BUTTON_LEFT_TRIGGER_1, KEY_S);
+    float slide = GetGamepadAxisMovement(0, GAMEPAD_AXIS_RIGHT_X);
+    float lift = -GetGamepadAxisMovement(0, GAMEPAD_AXIS_RIGHT_Y);
+    if (fabsf(slide) < .17f)
+        slide = 0;
+    if (fabsf(lift) < .17f)
+        lift = 0;
+    slide += IsKeyDown(KEY_D) - IsKeyDown(KEY_A);
+    lift += IsKeyDown(KEY_E) - IsKeyDown(KEY_Q);
+    Vector3 target = mul(sight, throttle * (throttle > 0 ? .76f : .55f));
+    target = add(target, add(mul(starboard, slide * .52f), P(0, lift * .51f, 0)));
+    motion = Vector3Lerp(motion, target, .095f);
+    Vector3 next = add(ship, motion);
+    next.y = Clamp(next.y, 4, 95);
+    float d = hypotf(next.x, next.z);
+    if (d > 154) {
+        next.x *= 154 / d;
+        next.z *= 154 / d;
+    }
+    if (cityHit(next, 1.2f)) {
+        motion = mul(motion, -1.46f);
+        damage(1);
+    } else
+        ship = next;
+    if (repairLive && Vector3Distance(ship, repair) < 5) {
+        repairLive = false;
+        recovery = 48;
         score += 450;
         if (shield < hullMax)
             shield++;
         ping(9);
     }
+}
+// Fighters approach from different bearings, peel away at close range and
+// attempt another pass. The flagship keeps both relays in independent orbits.
+static void maneuver(int i) {
+    Drone *d = bots + i;
+    Vector3 last = d->p;
+    if (wave == 4) {
+        float a = tick * .012f + i * PI;
+        d->p = i ? add(bots[0].p, P(20 * cosf(a), 7 * sinf(a * 2 + i), 20 * sinf(a)))
+                 : P(12 * sinf(tick * .005f), 44 + 4 * sinf(tick * .008f), 8 * cosf(tick * .005f));
+        d->velocity = sub(d->p, last);
+        return;
+    }
+    float a = tick * (wave == 2 ? .016f : .009f) + i * 2 * PI / count();
+    float r = 31 + 8 * sinf(tick * .015f + i * 5);
+    Vector3 goal = P(r * cosf(a), 29 + 13 * sinf(2.2f * a + i), r * sinf(a));
+    float range = Vector3Distance(ship, d->p);
+    if (range > 24 && sinf(a * 1.76f) > -.13f) {
+        goal = add(ship, P(8 * sinf(a), 6 * cosf(a), -7 * cosf(a)));
+        float radius = hypotf(goal.x, goal.z);
+        if (radius > 42) {
+            goal.x *= 42 / radius;
+            goal.z *= 42 / radius;
+        }
+    }
+    if (range < 14)
+        goal = add(last, mul(unit(sub(last, ship)), 35));
+    float speed = wave == 1 ? .29f : wave == 2 ? .52f : .38f;
+    d->velocity = Vector3Lerp(d->velocity, mul(unit(sub(goal, last)), speed), .065f);
+    d->p = add(last, d->velocity);
+    float radius = hypotf(d->p.x, d->p.z);
+    if (radius > 43) {
+        d->p.x *= 43 / radius;
+        d->p.z *= 43 / radius;
+    }
+}
+static void volley(Drone *d) {
+    bool flagship = wave == 4 && d == bots;
+    bool furious = flagship && d->hp <= bossMax / 2;
+    int width = furious ? 2 : wave >= 3 || difficulty == REMIX ? 1 : 0;
+    d->fire = (flagship ? (furious ? 51 : 74) : 154 - wave * 11) + (difficulty == EASY     ? 60
+                                                                    : difficulty >= EXPERT ? -24
+                                                                                           : 0);
+    float speed = difficulty >= EXPERT ? 1.17f : .94f;
+    float eta = Vector3Distance(d->p, ship) / speed;
+    Vector3 lead = mul(motion, eta * (difficulty >= EXPERT ? .75f : .42f));
+    Vector3 side = unit(Vector3CrossProduct(sub(ship, d->p), P(0, 1, 0)));
+    for (int k = -width; k <= width; k++) {
+        Vector3 start = add(d->p, mul(side, flagship ? 5 * k : 0));
+        Vector3 aimPoint =
+            add(add(ship, lead), add(mul(side, 3.78f * k), P(0, k * 2.8f * sinf(tick * .045f), 0)));
+        for (int j = 0; j < 64; j++)
+            if (!bolts[j].life) {
+                bolts[j] = (Mote){start, mul(unit(sub(aimPoint, start)), speed), 236, ROSE};
+                break;
+            }
+    }
+}
+static void strike(int i, int damage) {
+    Drone *d = bots + i;
+    int hp = d->hp;
+    d->flash = 3;
+    score += 15;
+    burst(d->p, 8, SUN);
+    d->hp -= damage;
+    if (d->hp <= 0) {
+        d->hp = 0;
+        score += 340;
+        nova(d->p, wave == 4 && !i ? 17 : 6.4f);
+        if (wave == 4 && i && !guarded())
+            bots[0].fire = 24;
+        ping(8);
+    } else if (wave == 4 && !i && hp > bossMax / 2 && d->hp <= bossMax / 2) {
+        nova(add(d->p, P(-7, 0, 0)), 7);
+        nova(add(d->p, P(7, 0, 0)), 7);
+        d->fire = 1;
+        ping(11);
+    } else if (tick % 3 == 0)
+        ping(3);
+}
+static void combat(void) {
+    if (!charge && pressed(B, KEY_X)) {
+        surge = 37;
+        charge = 181;
+        ping(10);
+        for (int i = 0; i < 64; i++)
+            if (closeBolt(bolts[i])) {
+                charge = 85;
+                counter = 65;
+                overdrive = 103;
+                score += 500;
+                ping(11);
+                break;
+            }
+    }
+    lock = -1;
+    float best = difficulty == EASY ? .924f : .963f;
+    for (int i = 0; i < count(); i++) {
+        Drone *d = bots + i;
+        if (!d->hp)
+            continue;
+        maneuver(i);
+        if (d->flash)
+            d->flash--;
+        if (!active(i))
+            continue;
+        if (--d->fire == 0)
+            volley(d);
+        Vector3 delta = sub(d->p, ship);
+        float range = Vector3Length(delta);
+        float alignment = dot3(unit(delta), sight);
+        if (alignment > best && range < 133 && !covered(ship, d->p)) {
+            lock = i;
+            best = alignment;
+        }
+        if (range < (wave == 4 && !i ? 7 : 2.13f))
+            damage(2);
+    }
+    if (!reload && !missile.life && lock >= 0 && down(GAMEPAD_BUTTON_RIGHT_FACE_LEFT, KEY_Z)) {
+        missileTarget = lock;
+        missile = (Mote){add(ship, mul(vertical, -1)), mul(sight, 1.17f), 116, SUN};
+        reload = 132;
+        ping(7);
+    }
+    if (down(A, KEY_SPACE) && !beam) {
+        beam = overdrive ? 5 : 7;
+        aim = add(ship, mul(sight, 110));
+        if (lock >= 0) {
+            aim = bots[lock].p;
+            if (!overdrive && ++flux == 14) {
+                overdrive = 80;
+                flux = 0;
+                ping(11);
+            }
+            strike(lock, overdrive ? 2 : 1);
+        }
+    }
+    if (missile.life) {
+        if (!active(missileTarget))
+            missile.life = 0;
+        else {
+            Vector3 target = bots[missileTarget].p;
+            missile.v = Vector3Lerp(missile.v, mul(unit(sub(target, missile.p)), 2.24f), .27f);
+            missile.p = add(missile.p, missile.v);
+            missile.life--;
+            if (cityHit(missile.p, .12f)) {
+                burst(missile.p, 39, SUN);
+                missile.life = 0;
+            } else if (Vector3Distance(target, missile.p) < 2.4f) {
+                missile.life = 0;
+                strike(missileTarget, 9);
+                burst(target, 46, SUN);
+            }
+        }
+    }
+    for (int i = 0; i < 64; i++) {
+        Mote *b = bolts + i;
+        if (!b->life)
+            continue;
+        b->p = add(b->p, b->v);
+        b->life--;
+        if (cityHit(b->p, 0) || (wave == 4 && !bots[0].hp)) {
+            b->life = 0;
+            continue;
+        }
+        if (surge && Vector3Distance(b->p, ship) < 25) {
+            b->life = 0;
+            score += 60;
+            burst(b->p, 21, SEA);
+        } else if (Vector3Distance(b->p, ship) < 1.78f) {
+            b->life = 0;
+            damage(0);
+        }
+    }
+}
+static void step(void) {
+    if (impact && !hit)
+        impact = 0;
     if (kick)
         kick--;
     if (counter)
         counter--;
     if (overdrive)
         overdrive--;
+    if (reload)
+        reload--;
+    if (recovery)
+        recovery--;
+    if (charge)
+        charge--;
+    if (hit)
+        hit--;
+    if (surge)
+        surge--;
+    if (beam)
+        beam--;
     for (int i = 0; i < 8; i++)
         if (novas[i].life)
             novas[i].life--;
@@ -166,112 +429,12 @@ static void step(void) {
         nova(p, 5 + randf() * 7);
         ping(wait % 12);
     }
-    if (charge)
-        charge--;
-    if (hit)
-        hit--;
-    if (surge)
-        surge--;
-    if (beam)
-        beam--;
-    bank = Lerp(bank, -axis(0) * .58f, .21f);
-    ship.x = Clamp(ship.x + .184f * axis(0), -10, 10);
-    ship.y = Clamp(ship.y - .184f * axis(1), -5, 5);
-    if (!charge && pressed(B, KEY_X)) {
-        surge = 46;
-        charge = 216;
-        ping(10);
-        for (int i = 0; i < 64; i++)
-            if (closeBolt(bolts[i])) {
-                charge = 90;
-                counter = 70;
-                overdrive = 105;
-                score += 500;
-                ping(11);
-                break;
-            }
-    }
-    formation();
-    float radius = 2.9f + (wave == 4 ? 1.f : 0) + (difficulty == EASY ? 1.4f : 0);
-    int alive = 0;
-    lock = -1;
-    for (int i = 0; i < count(); i++) {
-        Drone *d = bots + i;
-        if (!d->hp)
-            continue;
-        alive++;
-        if (d->flash)
-            d->flash--;
-        if (i == 0 && guarded())
-            continue;
-        if (--d->fire == 0)
-            volley(d);
-        float dst = hypotf(d->p.x * .59f - ship.x, (d->p.y - 3) * .78f - ship.y);
-        if (dst < radius) {
-            radius = dst;
-            lock = i;
-        }
-    }
-    if (down(A, KEY_SPACE) && beam == 0) {
-        beam = overdrive ? 5 : 7;
-        aim = P(ship.x * 1.7f, ship.y * 1.28f + 3, -34);
-        if (lock >= 0) {
-            Drone *d = bots + lock;
-            aim = d->p;
-            d->flash = 2;
-            if (!overdrive && ++flux == 14) {
-                overdrive = 80;
-                flux = 0;
-                ping(11);
-            }
-            int hp = d->hp;
-            score += 15;
-            burst(aim, 8, SUN);
-            d->hp -= overdrive ? 2 : 1;
-            if (d->hp <= 0) {
-                score += 340;
-                d->hp = 0;
-                nova(aim, wave == 4 && lock == 0 ? 16 : 6.5f);
-                if (wave == 4 && lock && !guarded())
-                    bots[0].fire = 24;
-                ping(8);
-            } else if (wave == 4 && !lock && hp > bossMax / 2 && d->hp <= bossMax / 2) {
-                nova(add(aim, P(-7, 0, 0)), 7);
-                nova(add(aim, P(7, 0, 0)), 7);
-                d->fire = 1;
-                ping(11);
-            } else if (tick % 3 == 0)
-                ping(3);
-        }
-    }
-    if (wave == 4 && bots[0].hp == 0)
-        for (int i = 0; i < 64; i++)
-            bolts[i].life = 0;
-    for (int i = 0; i < 64; i++) {
-        Mote *b = bolts + i;
-        if (!b->life)
-            continue;
-        b->p = add(b->p, b->v);
-        b->life--;
-        if (surge) {
-            b->life = 0;
-            burst(b->p, 21, SEA);
-            score += 60;
-        } else if (!hit && fabsf(b->p.z) < .6f &&
-                   hypotf(ship.x - b->p.x, ship.y - b->p.y) < 1.62f) {
-            b->life = 0;
-            hit = 64;
-            flux = 0;
-            kick = 11;
-            shield--;
-            burst(ship, 30, ROSE);
-            ping(0);
-            if (!shield) {
-                finish("HULL BREACH", false);
-                return;
-            }
-        }
-    }
+    pilotInput();
+    if (mode == END)
+        return;
+    combat();
+    if (mode == END)
+        return;
     for (int i = 0; i < 330; i++)
         if (shards[i].life) {
             Mote *s = shards + i;
@@ -279,13 +442,15 @@ static void step(void) {
             s->p = add(s->p, s->v);
             s->v = mul(s->v, .97f);
         }
-    if (!alive && ++wait >= 80) {
+    for (int i = 0; i < count(); i++)
+        if (bots[i].hp)
+            return;
+    if (++wait >= 72) {
         if (wave == 4) {
             score += shield * 500;
             finish("ORBIT SECURE", true);
             return;
         }
-        wait = 0;
         if (shield < hullMax)
             shield++;
         deploy();
@@ -303,9 +468,12 @@ static void fuselage(Vector3 a, Vector3 b, float r, float s, Color c) {
     DrawCylinderEx(a, b, r, s, 10, c);
 }
 // Swept, split wings with a raised spar and independently lit outboard guns.
-static void fighter(Vector3 p, float roll, float scale, bool hostile, bool flash) {
-    float f = hostile ? -scale : scale;
-    Vector3 x = mul(P(cosf(roll), sinf(roll), 0), scale), y = P(-x.y, x.x, 0), z = P(0, 0, f);
+static void fighter(Vector3 p, float roll, float scale, bool hostile, bool flash, Vector3 forward) {
+    Vector3 right = unit(Vector3CrossProduct(forward, P(0, 1, 0)));
+    Vector3 up = Vector3CrossProduct(right, forward);
+    Vector3 x = mul(add(mul(right, cosf(roll)), mul(up, sinf(roll))), scale);
+    Vector3 y = mul(add(mul(right, -sinf(roll)), mul(up, cosf(roll))), scale);
+    Vector3 z = mul(forward, -scale);
 #define J(a, b, c) add(p, add(mul(x, a), add(mul(y, b), mul(z, c))))
     Color ivory = flash     ? WHITE
                   : hostile ? C(8c2248)
@@ -382,7 +550,8 @@ static void fighter(Vector3 p, float roll, float scale, bool hostile, bool flash
                 for (int j = 1; j <= 29; j++) {
                     float u = j / 29.f, a = 18 * u + i * tick * .32f;
                     float r = .71f * sinf(PI * u);
-                    Vector3 q = add(Vector3Lerp(gun, aim, u), P(r * cosf(a), r * sinf(a), 0));
+                    Vector3 q = add(Vector3Lerp(gun, aim, u),
+                                    add(mul(starboard, r * cosf(a)), mul(vertical, r * sinf(a))));
                     fuselage(prev, q, .045f, .064f, lit(i < 0 ? C(ff67ce) : C(69f6ff)));
                     prev = q;
                 }
@@ -402,55 +571,24 @@ static void fighter(Vector3 p, float roll, float scale, bool hostile, bool flash
     }
 #undef J
 }
-// Shape in object space so erosion and the broad axes are stable as each
-// fragment tumbles. Use finer facets only on the nearest bodies.
-static void asteroid(int i, float t) {
-    float angle = 2.4f * i, d = 16 + fmodf(17.56f * i, 28);
-    float z = fmodf(t * .34f + i * 78.23f, 169) - 160;
-    Vector3 p = P(cosf(angle) * d, sinf(angle) * d, z);
-    float r = .38f + 2.35f * (.5f + .5f * sinf(i * 17.3f));
-    if (fabsf(p.x) > (10 - z) * 1.04f + 2 * r || fabsf(p.y - 2) > (10 - z) * .62f + 2 * r)
-        return;
-    float phase = i * 15.1f, yaw = t * .002f + phase;
-    Vector3 X = mul(P(cosf(yaw), sinf(yaw), 0), r * (1 + .46f * sinf(phase * 3)));
-    Vector3 Y = mul(P(-sinf(yaw), cosf(yaw), 0), r * (1 + .41f * cosf(phase)));
-    Vector3 Z = P(0, 0, r * (1 + .23f * cosf(i * 4.3f)));
-    int rings = z > -60 ? 9 : 5, sides = z > -60 ? 14 : 8;
-    Vector3 prev[14], cur[14];
-    Color rock = C(847589);
-    rock.a = 145;
-    for (int j = 0; j <= rings; j++) {
-        float b = PI * (j / (float)rings - .5f);
-        for (int k = 0; k < sides; k++) {
-            float a = k * (2 * PI / sides);
-            float x = cosf(a) * cosf(b), y = sinf(b), w = sinf(a) * cosf(b);
-            float f = 1 + .18f * cosf(x * 4.5f - y * 2.9f + phase) +
-                      .13f * sinf(w * 5.3f + y * 5.7f - phase) +
-                      .088f * cosf(12 * x - 8 * w + 11 * y + phase);
-            Vector3 local = add(mul(X, x), add(mul(Y, y), mul(Z, w)));
-            cur[k] = add(p, mul(local, f));
-        }
-        if (j)
-            for (int k = 0; k < sides; k++) {
-                int q = (k + 1) % sides;
-                if (j > 1)
-                    tri(prev[k], prev[q], cur[k], rock);
-                if (j < rings)
-                    tri(cur[k], prev[q], cur[q], rock);
-            }
-        for (int k = 0; k < sides; k++)
-            prev[k] = cur[k];
-    }
-}
 // The flagship throws a fan of flak. Its outer armour breaks away at
 // half strength, changing both its silhouette and its firing cadence.
 static void carrier(Drone d) {
     float roll = .16f * sinf(tick * .016f);
-    Vector3 wing = P(cosf(roll), sinf(roll), 0), up = P(-wing.y, wing.x, 0);
-#define H(x, y, z) add(d.p, mul(add(mul(wing, x), add(mul(up, y), P(0, 0, z))), 1.37f))
+    // The flagship tracks the pilot with a slight broadside angle.
+    Vector3 d0 = sub(ship, d.p);
+    float bearing = atan2f(d0.x, d0.z) + .53f * sinf(tick * .011f);
+    float elevation = Clamp(atan2f(d0.y, hypotf(d0.x, d0.z)), -.89f, .89f);
+    Vector3 forward =
+        P(sinf(bearing) * cosf(elevation), sinf(elevation), cosf(bearing) * cosf(elevation));
+    Vector3 right = P(cosf(bearing), 0, -sinf(bearing));
+    Vector3 wing =
+        add(mul(right, cosf(roll)), mul(Vector3CrossProduct(forward, right), sinf(roll)));
+    Vector3 up = Vector3CrossProduct(forward, wing);
+#define H(x, y, z) add(d.p, mul(add(mul(wing, x), add(mul(up, y), mul(forward, z))), 1.14f))
     Color hull = d.flash ? C(ff9892) : C(932749), gun = C(27243e), power = lit(C(ff3758));
     bool exposed = d.hp <= bossMax / 2;
-    fighter(d.p, roll, 3.1f, true, d.flash);
+    fighter(d.p, roll, 2.62f, true, d.flash, forward);
     // Reinforced keel and a bank of animated iris shutters.
     for (int j = 0; j < 14; j++) {
         float a = j * PI / 7 + tick * .024f;
@@ -476,12 +614,13 @@ static void carrier(Drone d) {
         fuselage(joint, lance, 1.8f, .97f, gun);
         // Signal the imminent salvo by expanding the plasma charge.
         if (!guarded() && d.fire < 29)
-            DrawSphereEx(add(lance, P(0, 0, .48f)), .46f + .038f * (29 - d.fire), 16, 18, lit(SUN));
-        fuselage(lance, add(lance, P(0, 0, .31f)), .62f, .53f, power);
+            DrawSphereEx(add(lance, mul(forward, .48f)), .46f + .038f * (29 - d.fire), 16, 18,
+                         lit(SUN));
+        fuselage(lance, add(lance, mul(forward, .31f)), .62f, .53f, power);
         for (int j = 0; j < 9; j++) {
             float a = j * .69f + i * tick * .036f;
             Vector3 ring = add(lance, add(mul(wing, 1.35f * cosf(a)), mul(up, 1.35f * sinf(a))));
-            fuselage(ring, add(ring, P(0, 0, j % 2 ? .25f : .71f)), .19f, .11f, hull);
+            fuselage(ring, add(ring, mul(forward, j % 2 ? .25f : .71f)), .19f, .11f, hull);
         }
         for (int k = -1; k <= 1; k += 2) {
             Vector3 end = H(6 * i, 3 * k, -2);
@@ -502,7 +641,23 @@ static void carrier(Drone d) {
     }
 #undef H
 }
+
 #include "starbreaker/spire.h"
+static void drawGun(Vector3 base, int side) {
+    Vector3 start = add(base, add(mul(starboard, side * 2.3f), mul(vertical, -1.26f)));
+    fuselage(start, aim, overdrive ? .068f : .026f, .078f, lit(overdrive ? MILK : SEA));
+    if (overdrive) {
+        Vector3 prev = start;
+        for (int i = 1; i <= 24; i++) {
+            float u = i / 24.f;
+            float a = u * 13 + tick * .38f * side, r = .81f * sinf(PI * u);
+            Vector3 point = add(Vector3Lerp(start, aim, u),
+                                add(mul(starboard, r * cosf(a)), mul(vertical, r * sinf(a))));
+            fuselage(prev, point, .032f, .057f, lit(side < 0 ? ROSE : SEA));
+            prev = point;
+        }
+    }
+}
 static void render(void) {
     bool pilot = firstPerson && mode != TITLE;
     static Shader sky, alloy;
@@ -511,162 +666,226 @@ static void render(void) {
         alloy = LoadShader("alloy.vs", "alloy.fs");
     }
     float t = mode == TITLE ? age : tick;
-    Vector3 motion = P(ship.x * .009f, ship.y * .01f, t * .0167f);
-    SetShaderValue(sky, GetShaderLocation(sky, "motion"), &motion, SHADER_UNIFORM_VEC3);
+    Vector3 up = add(mul(vertical, cosf(bank * .78f)), mul(starboard, -sinf(bank * .78f)));
+    float speed = Vector3Length(motion);
+    Camera3D cam = {ship, add(ship, sight), up, 69 + speed * 8, CAMERA_PERSPECTIVE};
+    if (pilot) {
+        cam.position =
+            add(ship, add(mul(up, .49f + .024f * sinf(t * .07f)), mul(starboard, turn * .14f)));
+        cam.target = add(cam.position, mul(sight, 60));
+    } else {
+        cam.position = add(ship, add(mul(vertical, 3.4f), mul(sight, -10)));
+        cam.target = add(ship, mul(sight, 19));
+        cam.up = Vector3Lerp(vertical, up, .43f);
+        cam.fovy = 56 + speed * 9;
+        if (cityHit(cam.position, .65f) || covered(cam.position, ship))
+            cam.position = add(ship, add(mul(vertical, 2.8f), mul(sight, -4.8f)));
+    }
+    if (mode == TITLE) {
+        cam.position = P(0, 3.4f, 10);
+        cam.target = P(0, 1, -14);
+        cam.up = P(0, 1, 0);
+    }
+    cam.position.x += .012f * kick * cosf(1.67f * t);
+    cam.position.y += .008f * kick * sinf(2.4f * t);
+    if (overdrive)
+        cam.fovy += 3 * fminf(1, overdrive / 18.f);
+    Vector3 look = unit(sub(cam.target, cam.position));
+    Vector3 right = unit(Vector3CrossProduct(look, cam.up));
+    Vector3 head = Vector3CrossProduct(right, look);
+    Vector3 frame[] = {look, right, head};
+    Vector3 skyState = P(cam.fovy * DEG2RAD * .5f, mode == TITLE ? 0 : 1, t / 60);
+    SetShaderValueV(sky, GetShaderLocation(sky, "frame[0]"), frame, SHADER_UNIFORM_VEC3, 3);
+    SetShaderValue(sky, GetShaderLocation(sky, "motion"), &skyState, SHADER_UNIFORM_VEC3);
     BeginShaderMode(sky);
     DrawRectangle(0, 0, 800, 450, WHITE);
     EndShaderMode();
-    Camera3D cam = {P(ship.x * .58f, ship.y * .58f + 3.4f, 10),
-                    P(ship.x * .58f, ship.y * .58f + 1, -14), P(0, 1, 0), 56, CAMERA_PERSPECTIVE};
-    if (pilot) {
-        cam.position = add(ship, P(0, .64f, .36f));
-        cam.target = P(ship.x * 1.55f, ship.y * 1.17f + 3, -34);
-        cam.up = P(-bank * .25f, 1, 0);
-        cam.fovy = 69;
-    }
-    cam.position.x += .013f * kick * cosf(1.67f * t);
-    cam.position.y += .009f * kick * sinf(2.4f * t);
-    if (overdrive)
-        cam.fovy += 4 * fminf(1, overdrive / 18.f);
     EndMode2D();
     BeginMode3D(cam);
     BeginShaderMode(alloy);
+    float cabin = 0;
+    Vector4 pulse = {t / 60, overdrive / 105.f, hit / 62.f, beam / 7.f};
+    SetShaderValue(alloy, GetShaderLocation(alloy, "cabin"), &cabin, SHADER_UNIFORM_FLOAT);
+    SetShaderValue(alloy, GetShaderLocation(alloy, "pulse"), &pulse, SHADER_UNIFORM_VEC4);
     SetShaderValue(alloy, GetShaderLocation(alloy, "eye"), &cam.position, SHADER_UNIFORM_VEC3);
-    float travel = t * .34f;
-    SetShaderValue(alloy, GetShaderLocation(alloy, "travel"), &travel, SHADER_UNIFORM_FLOAT);
-    float drop = mode == TITLE ? 190 : Clamp((t - 458) * .53f, 0, 190);
-    shipyard(travel, drop);
-    if (drop > 15)
-        for (int i = 0; i < 72; i++)
-            asteroid(i, t);
-    if (mode != TITLE && wave < 4) {
-        Vector3 p = rescue(tick / 165 + 1);
-        p.z = -(165 - tick % 165) * .34f;
-        for (int i = 0; i < 3; i++) {
-            float a = i * 2 * PI / 3 + t * .063f;
-            Vector3 n = add(p, P(cosf(a) * 1.32f, sinf(a) * 1.32f, 0));
-            DrawCube(n, .21f, .21f, .21f, lit(SEA));
-        }
-        DrawCube(p, 1.3f, .31f, .25f, lit(C(58ff99)));
-        DrawCube(p, .31f, 1.3f, .25f, lit(C(58ff99)));
-    }
-    for (int i = 0; i < count(); i++)
-        if (bots[i].hp) {
-            if (wave == 4 && i == 0)
-                carrier(bots[i]);
-            else if (wave == 4) {
-                Vector3 p = bots[i].p;
-                fuselage(p, bots[0].p, .09f, .24f, lit(C(ff569b)));
-                DrawSphereEx(p, 1.7f, 13, 18, C(3f2440));
-                DrawSphereEx(add(p, P(0, 0, 1)), 1.07f, 9, 14, lit(bots[i].flash ? WHITE : ROSE));
-                for (int j = 0; j < 6; j++) {
-                    float a = j * PI / 3 + t * .048f;
-                    Vector3 rim = P(cosf(a), sinf(a), 0);
-                    Vector3 joint = add(p, mul(rim, 1.7f));
-                    fuselage(joint, add(joint, P(0, 0, 1.9f)), .63f, .23f, C(99445a));
-                    fuselage(joint, add(p, mul(rim, 2.54f)), .45f, .19f, lit(SUN));
-                }
-            } else
-                fighter(bots[i].p, .56f * sinf(i + t * .03f), 1.78f, true, bots[i].flash);
-        }
-    if (mode == TITLE)
-        fighter(P(3.50f, 1.18f + .26f * sinf(t * .024f), 1.0f), -.20f + .16f * cosf(t * .017f),
-                .93f, false, false);
-    else if (!pilot)
-        fighter(ship, bank, .86f, false, hit % 12 > 6);
-    else if (beam > 2)
-        for (int i = -1; i <= 1; i += 2)
-            fuselage(add(ship, P(2 * i, -.76f, -1)), aim, .022f, .083f,
-                     lit(overdrive ? ROSE : SEA));
-    for (int j = 0; j < 2; j++)
-        for (int i = 0; i < (j ? 330 : 64); i++) {
-            Mote b = j ? shards[i] : bolts[i];
-            if (!b.life)
-                continue;
-            if (!j) {
-                DrawSphereEx(b.p, .33f, 6, 8, lit(ROSE));
-                DrawSphereEx(add(b.p, P(0, 0, .18f)), .21f, 6, 8, lit(MILK));
+    if (mode == TITLE) {
+        fighter(P(3.5f, 1.18f + .26f * sinf(t * .024f), 1), -.2f + .16f * cosf(t * .017f), .93f,
+                false, false, P(0, 0, -1));
+    } else {
+        shipyard(cam, t);
+        if (repairLive) {
+            for (int i = 0; i < 3; i++) {
+                float a = i * PI * 2 / 3 + t * .046f;
+                Vector3 p = add(repair, add(mul(right, cosf(a) * 2.4f), mul(head, sinf(a) * 2.4f)));
+                DrawCube(p, .41f, .41f, .41f, lit(SEA));
             }
-            fuselage(b.p, sub(b.p, mul(b.v, j ? 3 : 5)), j ? .062f : .2f, .004f, lit(b.c));
+            Color c = lit(C(56ff95));
+            fuselage(sub(repair, mul(right, 1.3f)), add(repair, mul(right, 1.3f)), .34f, .34f, c);
+            fuselage(sub(repair, mul(head, 1.3f)), add(repair, mul(head, 1.3f)), .34f, .34f, c);
         }
-    if (guarded())
-        DrawSphereEx(bots[0].p, 7.1f, 28, 42, (Color){255, 49, 136, 198});
-    if (surge)
-        DrawSphereEx(ship, 2.9f, 26, 40, (Color){41, 225, 255, 198});
-    for (int i = 0; i < 8; i++) {
-        Nova n = novas[i];
-        if (!n.life)
-            continue;
-        float g = n.life / 35.f;
-        DrawSphereEx(n.p, n.size * (1.08f - g * g), 28, 42,
-                     (Color){255, 126, 32, 152 + (int)(35 * g)});
+        for (int i = 0; i < count(); i++) {
+            Drone d = bots[i];
+            if (!d.hp)
+                continue;
+            if (wave == 4 && !i)
+                carrier(d);
+            else if (wave == 4) {
+                fuselage(d.p, bots[0].p, .09f, .23f, lit(C(ff569b)));
+                DrawSphereEx(d.p, 2.2f, 14, 20, C(422338));
+                DrawSphereEx(d.p, 1.6f, 13, 20, lit(d.flash ? MILK : ROSE));
+                for (int j = 0; j < 8; j++) {
+                    float a = j * PI / 4 + t * .043f;
+                    Vector3 tip = add(d.p, P(2.6f * cosf(a), 2.6f * sinf(a), .75f * sinf(3 * a)));
+                    fuselage(d.p, tip, .53f, .27f, C(a45463));
+                    DrawSphereEx(tip, .29f, 6, 7, lit(SUN));
+                }
+                DrawSphereEx(add(d.p, mul(unit(sub(ship, d.p)), 1.7f)), .94f, 9, 11, lit(ROSE));
+            } else {
+                Vector3 facing = unit(d.velocity);
+                if (d.fire <= 32)
+                    facing = unit(Vector3Lerp(facing, unit(sub(ship, d.p)), 1 - d.fire / 32.f));
+                fighter(d.p, .57f * sinf(t * .024f + i), 1.47f, true, d.flash, facing);
+                if (d.fire < 19)
+                    DrawSphereEx(add(d.p, mul(facing, 3.7f)), .63f, 6, 8, lit(SUN));
+            }
+        }
+        if (!pilot)
+            fighter(ship, bank, .86f, false, hit % 12 > 6, sight);
+        else if (beam > 2 || (beam && overdrive))
+            for (int i = -1; i <= 1; i += 2)
+                drawGun(add(ship, mul(sight, 1.3f)), i);
+        if (missile.life) {
+            Vector3 p = missile.p, v = unit(missile.v);
+            fuselage(p, add(p, mul(v, 1.8f)), .18f, .055f, MILK);
+            fuselage(p, sub(p, mul(v, 5)), .18f, .005f, lit(SUN));
+            fuselage(p, sub(p, mul(v, 3.4f)), .13f, .026f, lit(WHITE));
+        }
+        for (int j = 0; j < 2; j++)
+            for (int i = 0; i < (j ? 330 : 64); i++) {
+                Mote b = j ? shards[i] : bolts[i];
+                if (!b.life || dot3(sub(b.p, cam.position), look) < -.5f)
+                    continue;
+                if (!j) {
+                    DrawSphereEx(b.p, .43f, 6, 9, lit(ROSE));
+                    DrawSphereEx(add(b.p, mul(unit(b.v), .18f)), .32f, 6, 9, lit(MILK));
+                }
+                fuselage(b.p, sub(b.p, mul(b.v, j ? 3 : 4)), j ? .061f : .22f, .004f, lit(b.c));
+            }
+        if (guarded())
+            DrawSphereEx(bots[0].p, 7.1f, 28, 42, (Color){255, 49, 136, 198});
+        if (surge && !pilot)
+            DrawSphereEx(ship, 2.9f, 26, 40, (Color){41, 225, 255, 198});
+        for (int i = 0; i < 8; i++) {
+            Nova n = novas[i];
+            if (!n.life)
+                continue;
+            float g = n.life / 35.f;
+            DrawSphereEx(n.p, n.size * (1.08f - g * g), 28, 42,
+                         (Color){255, 126, 32, 152 + (int)(35 * g)});
+        }
     }
     EndShaderMode();
     EndMode3D();
+    if (pilot)
+        cockpit3D(alloy, t);
     beginLayout();
     for (int i = 0; i < 8; i++) {
         Nova n = novas[i];
         if (!n.life)
             continue;
+        float depth = dot3(sub(n.p, cam.position), look);
+        if (depth < 3)
+            continue;
         Vector2 p = GetWorldToScreenEx(n.p, cam, 800, 450);
-        float r = n.size * 410 / (10 - n.p.z) * n.life / 35;
-        glow(p.x, p.y, r * 1.75f, C(ff6622));
+        float r = fminf(145, n.size * 350 / depth * n.life / 35);
+        glow(p.x, p.y, r * 1.72f, C(ff6622));
         line(V(p.x - r * 1.65f, p.y), V(p.x + r * 1.65f, p.y), .023f * r, SUN);
         glow(p.x, p.y, r * .45f, MILK);
     }
-    if (hideHud())
-        return;
     if (pilot)
         canopy(t);
-    if (lock >= 0 && bots[lock].hp) {
-        Vector2 p = GetWorldToScreenEx(bots[lock].p, cam, 800, 450);
-        for (int i = 0; i < 4; i++)
-            DrawRing(p, 26, 28, i * 90 + t, i * 90 + t + 48, 10, SEA);
-
-    } else {
-        Vector2 p = GetWorldToScreenEx(P(ship.x * 1.7f, ship.y * 1.28f + 3, -34), cam, 800, 450);
-        DrawCircleLinesV(p, 10, WHITE);
-        DrawCircleV(p, 2, WHITE);
-    }
+    if (hideHud())
+        return;
     bool ready = false;
     for (int i = 0; i < 64; i++)
         if (!charge && closeBolt(bolts[i]))
             ready = true;
+    for (int i = 0; i < count(); i++) {
+        Drone d = bots[i];
+        if (!active(i))
+            continue;
+        Vector3 dir = sub(d.p, cam.position);
+        float depth = dot3(dir, look);
+        Vector2 screen = depth > .05f ? GetWorldToScreenEx(d.p, cam, 800, 450) : V(-100, -100);
+        if (depth > 0 && screen.x > 74 && screen.x < 726 && screen.y > 58 && screen.y < 328) {
+            if (lock == i) {
+                float radius = Clamp(1260 / depth, 24, 71);
+                for (int j = 0; j < 4; j++)
+                    DrawRing(screen, radius, radius + 1.8f, 90 * j + t, 90 * j + t + 48, 12, SEA);
+                DrawRectangle(screen.x - 17, screen.y - radius - 9, 34, 3, INK);
+                int hp = wave == 4 ? (i == 0 ? bossMax : bossMax / 3) : wave + 5;
+                DrawRectangle(screen.x - 17, screen.y - radius - 9, 34 * d.hp / hp, 3, SEA);
+            } else {
+                float y = screen.y - 19;
+                line(V(screen.x - 5, y - 4), V(screen.x, y), 2, ROSE);
+                line(V(screen.x + 5, y - 4), V(screen.x, y), 2, ROSE);
+            }
+        } else {
+            Vector2 u = Vector2Normalize(V(dot3(dir, right), -dot3(dir, head)));
+            if (Vector2Length(u) < .1f)
+                u = V(1, 0);
+            Vector2 p = V(400 + 239 * u.x, 210 + 117 * u.y);
+            Vector2 base = Vector2Subtract(p, Vector2Scale(u, 11)), n = V(-u.y * 5, u.x * 5);
+            line(p, Vector2Add(base, n), 3, ROSE);
+            line(p, Vector2Subtract(base, n), 3, ROSE);
+        }
+    }
+    Vector2 reticle = GetWorldToScreenEx(add(ship, mul(sight, 64)), cam, 800, 450);
+    DrawCircleLinesV(reticle, 10, Fade(WHITE, .71f));
+    DrawCircleV(reticle, 1.9f, MILK);
     if (ready || counter)
-        text(counter ? "COUNTER  +500" : "PULSE NOW", 400, 70, 20, counter ? SEA : SUN);
+        text(counter ? "COUNTER  +500" : "PULSE NOW", 400, 73, 17, counter ? SEA : SUN);
     if (surge) {
-        Vector2 p = pilot ? V(400, 225) : GetWorldToScreenEx(ship, cam, 800, 450);
-        float r = (46 - surge) * 18 + 20;
-        DrawRing(p, r, r + 4, 0, 360, 90, SEA);
+        float r = (37 - surge) * 18 + 20;
+        DrawRing(V(400, 225), r, r + 3, 0, 360, 90, SEA);
     }
     if (hit > 46)
         DrawRectangleLinesEx((Rectangle){0, 0, 800, 450}, 9, Fade(ROSE, .6f));
-    pill(20, 16, 164, 35, Fade(INK, .85f));
-    text("HULL", 53, 25, 16, MILK);
+    if (recovery)
+        text("REPAIR  +450", 400, 115, 14, SEA);
+    else if (hit > 26 && impact == 1)
+        text("TOWER STRIKE", 400, 114, 16, SUN);
+    else if (wait && mode == PLAY)
+        text("CLEAR", 400, 102, 26, SEA);
+    else if (hypotf(ship.x, ship.z) > 144)
+        text("CITY LIMIT  /  TURN BACK", 400, 114, 14, SUN);
+    pill(20, 16, 173, 35, Fade(INK, .82f));
+    text("HULL", 51, 25, 16, MILK);
     for (int i = 0; i < hullMax; i++)
-        DrawRectangle(84 + 10 * i, 26, 8, 14, i < shield ? SEA : C(4a4b68));
-    pill(611, 16, 169, 35, Fade(INK, .85f));
+        DrawRectangle(82 + 10 * i, 26, 8, 14, i < shield ? SEA : C(454967));
+    pill(611, 16, 169, 35, Fade(INK, .81f));
     text(TextFormat("%07d", score), 695, 24, 20, SUN);
     text(wave == 4 ? (guarded() ? "BREAK THE RELAYS" : "FLAGSHIP")
-                   : TextFormat("PATROL   0%d / 03", wave),
+                   : TextFormat("SQUADRON   0%d / 03", wave),
          400, 22, 17, WHITE);
     if (wave == 4 && bots[0].hp) {
-        if (guarded()) {
+        if (guarded())
             for (int i = 1; i <= 2; i++)
                 DrawRectangle(315 + (i - 1) * 88, 47, 82 * bots[i].hp / (bossMax / 3), 4, ROSE);
-        } else
+        else
             DrawRectangle(315, 47, 170 * bots[0].hp / bossMax, 4, ROSE);
     }
-    pill(270, 404, 245, 30, Fade(INK, .85f));
-    pill(611, 57, 169, 32, Fade(INK, .85f));
-    text(overdrive ? "OVERDRIVE" : "FLUX", 695, 60, 13, overdrive ? SEA : MILK);
-    DrawRectangle(626, 79, overdrive ? 139 * overdrive / 105 : 139 * flux / 14, 4,
-                  overdrive ? SEA : SUN);
-    wcGlyph(WC_EAST, 288, 419, 23, "");
-    text("PULSE", 332, 412, 14, MILK);
-    DrawRectangle(366, 416, 136 * (216 - charge) / 216, 5, charge ? SUN : SEA);
-    if (recovery)
-        text("REPAIR  +450", 400, 120, 15, SEA);
-    else if (wait && mode == PLAY)
-        text("CLEAR", 400, 105, 28, SEA);
+    if (!pilot)
+        pill(274, 395, 252, 55, Fade(INK, .82f));
+    wcGlyph(WC_EAST, 300, 413, 19, "");
+    text("PULSE", 340, 407, 13, MILK);
+    DrawRectangle(292, 428, 93 * (181 - charge) / 181, 4, charge ? SUN : SEA);
+    wcGlyph(WC_WEST, 423, 413, 19, "");
+    text("SEEKER", 468, 407, 13, MILK);
+    DrawRectangle(414, 428, 93 * (132 - reload) / 132, 4, reload ? SUN : SEA);
+    if (overdrive || flux) {
+        text(overdrive ? "OVERDRIVE" : "FLUX", 694, 57, 13, overdrive ? SEA : MILK);
+        DrawRectangle(640, 75, overdrive ? 109 * overdrive / 103 : 109 * flux / 14, 4,
+                      overdrive ? SEA : SUN);
+    }
 }

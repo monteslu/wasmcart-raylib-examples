@@ -1,16 +1,19 @@
 #include <stdbool.h>
 static bool walking;
+static int districtStart, banked;
+static const char *vaultNames[] = {"PIER PAYROLL", "WEST EXCHANGE", "GLASS VAULT"};
+static const int payouts[] = {2500, 4250, 6000};
 #define SHOWCASE 2
 #define STYLE 2
 #define NAME "NEON PURSUIT"
-#define MOVE (walking ? "Walk" : "Steer")
-#define PRIMARY (walking ? "Sprint" : "Gas")
-#define SECONDARY (walking ? "Jump" : "Drift")
-#define PROMPT "Drive"
+#define MOVE (walking || mode == TITLE ? "Walk" : "Steer")
+#define PRIMARY (walking || mode == TITLE ? "Sprint" : "Gas")
+#define SECONDARY (walking || mode == TITLE ? "Jump" : "Drift")
+#define PROMPT "Enter"
 #define TIP                                                                                        \
-    (walking ? "Look with the right stick. Return to the car to drive."                            \
+    (walking ? "Fire with North or F. Move off the red sights. Jump to dodge."                     \
              : "Down brakes and reverses. Release a charged drift to boost.")
-#define RULE "Roam the island or take the gold job and outrun the police."
+#define RULE "Rob a vault on foot or take a car and work the streets."
 #include "arcade.h"
 #define P(x, y, z) ((Vector3){x, y, z})
 
@@ -47,14 +50,25 @@ static bool blocked(Vector2 p) {
     return x < 21.2f && z < 21.2f;
 }
 static Vector2 crossing(Vector2 p) { return V(roundf(p.x / 64) * 64, roundf(p.y / 64) * 64); }
+static unsigned taken;
+static int ride;
+static const Color carPalette[] = {{83, 134, 193, 255},
+                                   {254, 213, 220, 255},
+                                   {153, 37, 74, 255},
+                                   {95, 195, 182, 255},
+                                   {220, 119, 18, 255}};
 static Vector2 traffic(int i) {
+    if (taken & (1u << i))
+        return V(600, 600);
     int lane = i % 7;
     float side = i % 2 ? -1 : 1;
     float road = lane * 64 - 192 + side * 3.4f;
     float f = fmodf(seed(i + 94) * 396 + elapsed * (8 + 7 * seed(i + 25)), 396) - 198;
     return i < 14 ? V(road, -side * f) : V(side * f, road);
 }
+static void pursuit(void);
 #include "neon/walk.h"
+#include "neon/raid.h"
 static void reset(void) {
     walking = false;
     doorHint = 0;
@@ -63,6 +77,7 @@ static void reset(void) {
     steer = heading = course = chase = motor = skid = elapsed = boostPower = 0;
     hit = job = flash = popup = nitro = score = ticket = scenic = 0;
     heat = danger = deadline = 0;
+    newStreet();
 }
 // Patrols stay on the street grid at range, cutting across the final
 // intersection only when they have a clear line to the getaway car.
@@ -91,17 +106,24 @@ static Vector2 pursuitPoint(Vector2 cop, int i) {
 }
 static void pursuit(void) {
     float nearest = 999;
-    for (int i = 0; i < job; i++) {
+    for (int i = 0; i < squad(); i++) {
         Vector2 p = patrol[i], aim = pursuitPoint(p, i);
         float d = Vector2Distance(p, driver);
         float speed = (difficulty == EASY     ? 13
                        : difficulty == EXPERT ? 21
                                               : 17) +
-                      job * 1.58f + 1.2f * i;
+                      squad() * 1.58f + 1.2f * i;
         speed = fminf(speed, 27);
         if (d < 5)
             speed = 0;
         Vector2 next = Vector2MoveTowards(p, aim, speed / 60);
+        if (wanted) {
+            bool occupied = walking && Vector2Distance(parked, next) < 4.85f;
+            for (int j = 0; j < i; j++)
+                occupied |= Vector2Distance(patrol[j], next) < 4.6f;
+            if (occupied)
+                continue;
+        }
         if (!blocked(next))
             patrol[i] = next;
         else
@@ -134,7 +156,19 @@ static void step(void) {
     if (nitro)
         nitro--;
     float vertical = axis(1);
+    int oldRide = ride;
     changeRide();
+    if (ride != oldRide && !job) {
+        if (wanted && unseen > 0) {
+            wanted--;
+            unseen = 165;
+            danger = heat = 0;
+        } else if (!wanted)
+            alertCops(1);
+    }
+    streetStep();
+    if (mode == END)
+        return;
     if (walking)
         explore(vertical);
     else {
@@ -152,21 +186,25 @@ static void step(void) {
             skid = 0;
         boostPower = Lerp(boostPower, nitro ? 1 : 0, .11f);
         steer = Lerp(steer, axis(0), .32f);
-        float wanted = brake ? -11 : drifting ? (gas ? 15 : 0) : nitro ? 42 : gas ? 30 : 0;
+        float wanted = brake      ? -11
+                       : drifting ? (gas ? 15 : 0)
+                       : nitro    ? 42
+                       : gas      ? (ride ? (float[]){30, 24, 34}[(ride - 1) % 3] : 30)
+                                  : 0;
         float change = brake && motor > 0       ? 42
                        : drifting && motor > 15 ? 28
                        : nitro                  ? 39
                        : gas                    ? 19
                                                 : 11;
         motor += Clamp(wanted - motor, -change / 60, change / 60);
-        float turn = Clamp(motor / 6, -1, 1);
+        float turn = Clamp(motor / 6, -1, 1) * (ride && ride % 3 == 2 ? .78f : 1.f);
         heading += steer * turn * (drifting ? .065f : .041f);
         if (fabsf(steer) < .2f) {
             float straight = roundf(heading / (PI * .5f)) * PI * .5f;
             if (fabsf(heading - straight) < .19f)
                 heading = Lerp(heading, straight, .19f);
         }
-        course += arc(heading - course) * (drifting ? .144f : .4f);
+        course += arc(heading - course) * (drifting ? .144f : ride && ride % 3 == 0 ? .28f : .4f);
         chase += arc(heading - chase) * .178f;
         Vector2 delta = Vector2Scale(facing(course), motor / 60);
         bool wall = false;
@@ -212,7 +250,7 @@ static void step(void) {
         if (mode == END)
             return;
     }
-    if (Vector2Distance(driver, target) < 10) {
+    if (raid < 0 && !wanted && !walking && Vector2Distance(driver, target) < 10) {
         ping(11);
         flash = 18;
         popup = 82;
@@ -250,116 +288,7 @@ static float carX, carZ, roll, carCos, carSin;
 static Vector3 local(float x, float y, float z) {
     return P(carX + x * carCos - z * carSin, y - x * roll * .28f, carZ + z * carCos + x * carSin);
 }
-// Loft each body from transverse sections, including a continuous greenhouse.
-static void coupe(float x, float z, Color base, bool player, int model, float angle) {
-    static const float profile[][5] = {
-        {-2.32f, .78f, .36f, .62f, .59f},  {-1.84f, 1.04f, .63f, .64f, .72f},
-        {-.93f, 1.06f, .73f, .75f, .82f},  {-.28f, .99f, .72f, .72f, 1.27f},
-        {.52f, 1, .78f, .69f, 1.3f},       {1.44f, 1.11f, .74f, .62f, .92f},
-        {1.86f, 1.096f, .72f, .63f, .96f}, {2.17f, .959f, .66f, .62f, .8f}};
-    carX = x;
-    carZ = z;
-    roll = player ? steer * .17f : 0;
-    carCos = cosf(angle);
-    carSin = sinf(angle);
-    Color lampColor = player && nitro ? SEA : C(ff173f);
-    for (int s = -1; s <= 1; s += 2) {
-        Vector3 last[5];
-        for (int j = 0; j < 8; j++) {
-            const float *p = profile[j];
-            float d = p[0], w = p[1] * s, h = p[4] + (model && j >= 3 && j < 6 ? .19f : 0);
-            Vector3 ring[] = {local(w * .89f, .16f, d), local(w, .46f, d), local(w * .96f, p[2], d),
-                              local(p[3] * s, h, d), local(0, h + .037f, d)};
-            for (int k = 0; k < 4; k++) {
-                if (j) {
-                    bool glass = (k == 2 && j >= 3 && j <= 5) || (k == 3 && (j == 3 || j == 5));
-                    quad(last[k], last[k + 1], ring[k + 1], ring[k],
-                         glass    ? C(071026)
-                         : k == 0 ? INK
-                                  : base);
-                }
-                if (j == 7 || !j) {
-                    quad(ring[k], ring[k + 1], local(0, ring[k + 1].y, d), local(0, ring[k].y, d),
-                         k == 0 ? INK : base);
-                }
-            }
-            for (int k = 0; k < 5; k++)
-                last[k] = ring[k];
-        }
-        for (int j = -1; j <= 1; j += 2) {
-            float dz = j * 1.51f;
-            DrawCylinderEx(local(.76f * s, .36f, dz), local(1.11f * s, .36f, dz), .373f, .373f, 14,
-                           C(030513));
-            DrawCylinderEx(local(1.10f * s, .36f, dz), local(1.13f * s, .36f, dz), .236f, .236f, 10,
-                           C(69749e));
-            DrawCylinderEx(local(1.12f * s, .36f, dz), local(1.14f * s, .36f, dz), .157f, .157f, 8,
-                           C(16162e));
-        }
-        lamp(local(.1f * s, .675f, 2.193f), local(.912f * s, .693f, 2.193f), .058f, lampColor);
-        lamp(local(.91f * s, .696f, 2.19f), local(.81f * s, .481f, 2.19f), .054f, lampColor);
-        lamp(local(.81f * s, .487f, 2.19f), local(.493f * s, .487f, 2.19f), .034f, lampColor);
-        lamp(local(.922f * s, .166f, .95f), local(.922f * s, .166f, -1), .027f, SEA);
-        lamp(local(.37f * s, .49f, -2.31f), local(.74f * s, .5f, -2.31f), .055f, WHITE);
-        if (player) {
-            for (int j = -1; j <= 1; j += 2) {
-                for (int k = 0; k < 9; k++) {
-                    float a = k * 2 * PI / 9 + elapsed * motor;
-                    Vector3 u = local(1.142f * s, .36f, j * 1.51f);
-                    Vector3 v =
-                        local(1.142f * s, .36f + .219f * cosf(a), j * 1.51f + .219f * sinf(a));
-                    DrawCylinderEx(u, v, .018f, .009f, 5, C(94a0b7));
-                }
-            }
-            for (int k = 0; k < 5; k++) {
-                float u = .52f + k * .071f;
-                lamp(local(u * s, .498f, 2.202f), local((u + .064f) * s, .622f, 2.206f), .012f,
-                     C(ff5730));
-            }
-            lamp(local(.97f * s, .81f, -.88f), local(.74f * s, 1.32f, -.1f), .03f, C(242138));
-            lamp(local(.74f * s, 1.32f, -.1f), local(.74f * s, 1.31f, .52f), .027f, C(877cab));
-            // Rear louvers, gunmetal diffuser, mirror housings and slashed fender graphics.
-            for (int j = 0; j < 5; j++) {
-                float f = .16f * j;
-                Vector3 a = local(s * .079f, 1.318f - .38f * f, .66f + .93f * f);
-                Vector3 b = local(s * (.593f - .053f * f), 1.275f - .38f * f, .66f + .93f * f);
-                lamp(a, b, .042f, C(0c1126));
-            }
-            DrawCylinderEx(local(.84f * s, .89f, -.48f), local(1.21f * s, .96f, -.55f), .036f,
-                           .097f, 7, C(1a172f));
-            lamp(local(.91f * s, .38f, 2.19f), local(.64f * s, .38f, 2.19f), .023f, C(536082));
-            quad(local(.31f * s, .99f, 1.44f), local(.49f * s, .979f, 1.44f),
-                 local(.47f * s, .806f, 2.2f), local(.27f * s, .826f, 2.2f), INK);
-            quad(local(1.18f * s, 1.16f, 1.6f), local(1.18f * s, 1.37f, 1.94f),
-                 local(1.18f * s, 1.35f, 2.14f), local(1.18f * s, 1.08f, 2.f), C(ff3958));
-            DrawCylinderEx(local(.75f * s, .26f, 2.17f), local(.75f * s, .26f, 2.23f), .117f, .117f,
-                           10, C(787896));
-            DrawCylinderEx(local(.75f * s, .26f, 2.23f), local(.75f * s, .26f, 2.25f), .096f, .096f,
-                           10, nitro ? WHITE : BLACK);
-            if (nitro)
-                DrawCylinderEx(local(.75f * s, .26f, 2.25f),
-                               local(.75f * s, .26f, 2.92f + seed(tick) * .47f), .11f, .015f, 9,
-                               lit(SEA));
-            for (int j = 1; j < 4; j++)
-                lamp(local(.16f * j * s, .13f, 2.18f), local(.16f * j * s, .31f, 2.22f), .017f,
-                     C(674c89));
-            DrawCylinderEx(local(.76f * s, .936f, 1.72f), local(.76f * s, 1.19f, 1.924f), .041f,
-                           .058f, 6, BLACK);
-        }
-    }
-    quad(local(-.22f, .38f, 2.19f), local(.22f, .38f, 2.19f), local(.22f, .55f, 2.19f),
-         local(-.22f, .55f, 2.19f), INK);
-    lamp(local(-.14f, .46f, 2.207f), local(.14f, .46f, 2.207f), .026f, WHITE);
-    if (player) {
-        lamp(local(-.29f, .68f, 2.2f), local(.29f, .68f, 2.2f), .082f, BLACK);
-        for (int j = -1; j <= 1; j++)
-            lamp(local(j * .09f, .62f, 2.3f), local(.088f + j * .09f, .741f, 2.3f), .019f,
-                 j == 1 ? ROSE : MILK);
-        quad(local(-1.18f, 1.16f, 1.75f), local(1.18f, 1.16f, 1.75f), local(1.18f, 1.23f, 2),
-             local(-1.18f, 1.23f, 2), INK);
-        lamp(local(-1.18f, 1.23f, 2), local(1.18f, 1.23f, 2), .019f, lampColor);
-    }
-}
-
+#include "neon/vehicle.h"
 #include "neon/landmarks.h"
 #include "neon/street.h"
 // Streaks in world space follow the tail lights through bends and
@@ -573,13 +502,18 @@ static void mapPanel(void) {
     for (int i = 0; i < 6; i++)
         if (!(scenic & (1 << i)))
             DrawCircleV(marker(tokens[i]), 2.12f, WHITE);
+    if (!job && !cash)
+        for (int i = 0; i < 3; i++)
+            DrawCircleV(marker(vaults[i]), 3.5f, ROSE);
     if (walking) {
         Vector2 p = marker(parked);
         DrawCircleV(p, 6, INK);
         DrawCircleV(p, 4, SEA);
     }
     Vector2 dot = marker(driver);
-    Vector2 aim = marker(target);
+    Vector2 aim =
+        marker(!cash && !job && (walking || raid >= 0) ? vaults[raid >= 0 ? raid : closestVault()]
+                                                       : target);
     Vector2 turn = marker(crossing(driver));
     Vector2 corner = fabsf(sinf(heading)) > .7f ? V(aim.x, turn.y) : V(turn.x, aim.y);
     line(dot, turn, 2, SUN);
@@ -587,7 +521,7 @@ static void mapPanel(void) {
     line(corner, aim, 2, SUN);
     DrawCircleV(aim, 5, INK);
     DrawCircleV(aim, 3.7f, SUN);
-    for (int i = 0; i < job; i++)
+    for (int i = 0; i < squad(); i++)
         DrawCircleV(marker(patrol[i]), 3.6f, tick % 19 > 8 ? ROSE : C(238bff));
     Vector2 dir = facing(heading), wing = V(-dir.y, dir.x);
     Vector2 base = Vector2Subtract(dot, Vector2Scale(dir, 4));
@@ -597,7 +531,9 @@ static void mapPanel(void) {
     line(Vector2Add(dot, Vector2Scale(dir, 6)), Vector2Subtract(base, Vector2Scale(wing, 4)), 2,
          WHITE);
 }
-static void render(void) {
+#include "neon/raid_art.h"
+static RenderTexture2D wetMirror;
+static void drawCity(bool mirror) {
     static Shader sh;
     if (!sh.id)
         sh = LoadShader("metropolis.vs", "metropolis.fs");
@@ -626,7 +562,7 @@ static void render(void) {
     Vector4 state = {sinf(yaw), cosf(yaw), heat, skid};
     Vector4 police = {-450, -450, -450, -450};
     float best = 500;
-    for (int i = 0; i < job; i++) {
+    for (int i = 0; i < squad(); i++) {
         float d = Vector2Distance(patrol[i], driver);
         if (d < best) {
             best = d;
@@ -636,17 +572,30 @@ static void render(void) {
     }
     police.z = target.x;
     police.w = target.y;
-    EndMode2D();
+    if (!mirror)
+        EndMode2D();
     if (walking)
         streetCamera(&cam);
     else if (cockpitMode())
         cabinCamera(&cam);
+    if (mirror) {
+        cam.position.y = -cam.position.y;
+        cam.target.y = -cam.target.y;
+        cam.up.x = -cam.up.x;
+        cam.up.z = -cam.up.z;
+    }
     BeginMode3D(cam);
     BeginShaderMode(sh);
     SetShaderValue(sh, GetShaderLocation(sh, "eye"), &cam.position, SHADER_UNIFORM_VEC3);
     SetShaderValue(sh, GetShaderLocation(sh, "run"), &params, SHADER_UNIFORM_VEC4);
     SetShaderValue(sh, GetShaderLocation(sh, "state"), &state, SHADER_UNIFORM_VEC4);
     SetShaderValue(sh, GetShaderLocation(sh, "police"), &police, SHADER_UNIFORM_VEC4);
+    // Bind the road sampler immediately before the ground batch. Subsequent
+    // raylib flushes can release the slot while drawing the skyline.
+    if (!mirror) {
+        SetShaderValueTexture(sh, GetShaderLocation(sh, "streetMirror"), wetMirror.texture);
+        quad(P(-204, 0, -204), P(204, 0, -204), P(204, 0, 204), P(-204, 0, 204), C(ff00ff));
+    }
     Vector3 ray = Vector3Normalize(Vector3Subtract(cam.target, cam.position));
     Vector3 side = Vector3Scale(Vector3Normalize(Vector3CrossProduct(ray, cam.up)), 590);
     Vector3 top = Vector3Scale(Vector3Normalize(Vector3CrossProduct(side, ray)), 365);
@@ -654,16 +603,19 @@ static void render(void) {
     Vector3 a = Vector3Add(center, side), b = Vector3Subtract(center, side);
     quad(Vector3Add(a, top), Vector3Add(b, top), Vector3Subtract(b, top), Vector3Subtract(a, top),
          C(0000ff));
-    quad(P(-490, -.55f, -490), P(490, -.55f, -490), P(490, -.55f, 490), P(-490, -.55f, 490),
-         C(00ff00));
-    quad(P(-204, 0, -204), P(204, 0, -204), P(204, 0, 204), P(-204, 0, 204), C(ff00ff));
+    if (!mirror)
+        quad(P(-490, -.55f, -490), P(490, -.55f, -490), P(490, -.55f, 490), P(-490, -.55f, 490),
+             C(00ff00));
     seaside(t);
     for (int i = -3; i < 3; i++)
         for (int j = -3; j < 3; j++)
             block(i, j, t);
     boardwalk(t);
     if (mode != TITLE) {
-        pickupBeam(t);
+        if (!job)
+            drawVaults(t, cam, mirror);
+        if (job || cash || raid < 0)
+            pickupBeam(t);
         for (int i = 0; i < 6; i++) {
             Vector2 v = tokens[i];
             if (scenic & (1 << i) || Vector2Distance(v, driver) > 89)
@@ -680,13 +632,15 @@ static void render(void) {
     }
     for (int i = 0; i < 28; i++) {
         Vector2 v = traffic(i);
+        if (walking && Vector2Distance(v, parked) < 4.65f)
+            continue;
         if (Vector2Distance(driver, v) > 112)
             continue;
         float yaw = (i < 14 ? 0 : PI * .5f) + (i % 2 ? PI : 0);
-        Color paint[] = {C(5386c1), C(fed5dc), C(99254a), C(5fc3b6), C(dc7712)};
-        coupe(v.x, v.y, paint[i % 5], false, i % 2, yaw);
+
+        coupe(v.x, v.y, carPalette[i % 5], false, i % 3, yaw);
     }
-    for (int i = 0; i < job; i++) {
+    for (int i = 0; i < squad(); i++) {
         Vector2 p = patrol[i];
         if (Vector2Distance(driver, p) > 143)
             continue;
@@ -697,14 +651,21 @@ static void render(void) {
                  (tick % 16 < 8) == (j == 1) ? C(178fff) : C(ff123f));
     }
     if (walking)
-        coupe(parked.x, parked.y, C(483687), true, 0, parkedYaw);
+        coupe(parked.x, parked.y, ride ? carPalette[(ride - 1) % 5] : C(483687), true,
+              ride ? (ride - 1) % 3 : 0, parkedYaw);
     else if (!cockpitMode()) {
-        coupe(driver.x, driver.y, hit && tick % 10 < 3 ? ROSE : C(483687), true, 0, heading);
+        coupe(driver.x, driver.y,
+              hit && tick % 10 < 3 ? ROSE
+              : ride               ? carPalette[(ride - 1) % 5]
+                                   : C(483687),
+              true, ride ? (ride - 1) % 3 : 0, heading);
         if (motor > 5 || mode == TITLE)
             plumes(t);
     }
     EndShaderMode();
     EndMode3D();
+    if (mirror)
+        return;
     beginLayout();
     downpour(t, driver.x);
     if (cockpitMode())
@@ -715,6 +676,10 @@ static void render(void) {
     if (hideHud() || mode == END)
         return;
     mapPanel();
+    if (!job && (walking || raid >= 0 || wanted)) {
+        streetHud(cam);
+        return;
+    }
     pill(15, 15, 226, 47, Fade(INK, .9f));
     text(job ? TextFormat("JOB %d / 3    %s", job > 3 ? 3 : job, contracts[job]) : "FREE DRIVE",
          128, 21, 15, SEA);
@@ -772,3 +737,15 @@ static void render(void) {
         line(Vector2Add(tip, Vector2Scale(arrow, 11)),
              Vector2Add(tip, Vector2Scale(facing(relative + s * .78f), 7)), 3, SUN);
 }
+
+static void renderMirror(void) {
+    if (!wetMirror.id) {
+        wetMirror = LoadRenderTexture(640, 360);
+        SetTextureFilter(wetMirror.texture, TEXTURE_FILTER_BILINEAR);
+    }
+    BeginTextureMode(wetMirror);
+    ClearBackground(INK);
+    drawCity(true);
+    EndTextureMode();
+}
+static void render(void) { drawCity(false); }

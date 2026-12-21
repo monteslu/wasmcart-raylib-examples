@@ -8,9 +8,9 @@ static const char *seriesTag(void) {
     return (const char *[]){"",
                             "OFFSHORE SPRINT",
                             "COASTAL GETAWAY",
-                            "FOREST COURIER",
+                            "VALLEY RESCUE",
                             "THE FLOODED VAULT",
-                            "ORBITAL DEFENSE",
+                            "CITY DOGFIGHT",
                             "FOUNDRY DEMOLITION"}[SHOWCASE];
 }
 static void seriesLeft(const char *s, int x, int y, int sz, float spacing, Color col) {
@@ -46,6 +46,13 @@ static void seriesTitle(void) {
     DrawRectangle(33, 31, 20, 3, ac);
     seriesLeft(seriesTag(), 63, 25, 14, 2, ac);
     seriesLogo(30, 58, 297);
+#if SHOWCASE == 2
+    DrawRectangleRounded((Rectangle){32,248,327,63},.2f,6,Fade(shadow,.87f));
+    cartGlyph(WC_DPAD,55,278,27,"");
+    seriesLeft(TextFormat("%s   $%d",vaultNames[districtStart],payouts[districtStart]),80,257,16,1,WHITE);
+    const char *upgrade[]={"ARMOR","QUICK RELOAD","SCANNER JAMMER"};
+    seriesLeft(TextFormat("%s   /   %s",banked&(1<<districtStart)?"OWNED":"UNLOCK",upgrade[districtStart]),80,283,13,1,ac);
+#endif
     int fs = 18;
     while (MeasureTextEx(font, RULE, fs, 1).x > 713)
         fs--;

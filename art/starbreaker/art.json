@@ -7,15 +7,15 @@
   "screenshots": [
     {
       "path": "screenshot-1.png",
-      "label": "Above the city"
+      "label": "City airspace"
     },
     {
       "path": "screenshot-2.png",
-      "label": "The flagship"
+      "label": "Dogfight"
     },
     {
       "path": "screenshot-3.png",
-      "label": "Counter burst"
+      "label": "Flagship battle"
     }
   ]
 }

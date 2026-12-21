@@ -51,6 +51,7 @@ static Color shopNeon(int k) {
     Color colors[] = {C(ff339e), C(2ed5ff), C(ff5837), C(a378ff), C(16ffae), C(ffaf52)};
     return colors[(int)(seed(k + 24) * 6)];
 }
+#include "arcades.h"
 static void storefront(ShopSide s, int key, float time, bool close, bool deco) {
     static const char *names[] = {
         "JADE",  "WAVE",   "LUX",  "BASS", "JET",   "RAMEN", "VINYL", "PEARL", "TAXI",
@@ -65,30 +66,25 @@ static void storefront(ShopSide s, int key, float time, bool close, bool deco) {
     if (deco && s.nz > 0)
         sign = 13.7f;
     bool canopy = seed(key + 141) > .5f;
+    if (close || deco) {
+        const char *signs[] = {"BAR", "KTV", "EAT", "JAZZ", "CAFE", "HOTEL", "PIER",
+                               "FM",  "GYM", "WOK", "BEER", "SPA",  "DYE",   "DIVE"};
+        if (deco && s.nx > 0)
+            blade(s, key, -16.6f, time, "LUNA");
+        else if (key % 4)
+            blade(s, key, sign > 0 ? -16.1f : 16.1f, time, signs[key % 14]);
+    }
     // The lit recesses differ in width, setback, and tint.
     trimBox(s, 0, 2.24f, .15f, 39.5f, 4.36f, .46f, shade);
     trimBox(s, 0, 4.32f, .37f, 39.7f, .18f, .27f, tube);
     for (int j = 0; j < 4; j++) {
         float u = -15 + 10 * j;
-        if (seed(key + 81 * j) < .19f) {
-            trimBox(s, u, 1.79f, .51f, 8.8f, 2.96f, .19f, alloy);
-            continue;
-        }
-        Color glass = seed(key * 3 + j) > .45f ? C(093745) : C(4d2041);
-        trimBox(s, u, 1.71f, .43f, 9.46f, 2.79f, .11f, glass);
-        trimBox(s, u, 2.89f, .52f, 7.4f + seed(key + j), .12f, .14f, lit(j % 2 ? light : c));
-        trimBox(s, u, 1.13f, .54f, 7.82f, .64f, .2f, alloy);
-        if (!close)
-            continue;
-        trimBox(s, u, 1.14f, .65f, 7.86f, .07f, .1f, lit(light));
-        trimBox(s, u + 2.42f, 1.7f, .58f, .12f, 2.8f, .16f, shade);
-        for (int i = 0; i < 3; i++) {
-            float h = .35f + .48f * seed(key + j * 31 + i);
-            trimBox(s, u - 2.62f + i * .58f, 1.48f + h * .5f, .58f, .4f, h, .17f,
-                    i == 1 ? C(f8b573)
-                    : i    ? C(874384)
-                           : C(358492));
-        }
+        int id = key * 31 + j * 29 + 47;
+        trimBox(s, u, 1.71f, .43f, 9.46f, 2.79f, .11f, displayGlass(id));
+        trimBox(s, u, 3.03f, .54f, 9.24f, .09f, .18f, lit(j % 2 ? light : c));
+        trimBox(s, u - 4.74f, 1.84f, .51f, .34f, 3.64f, .53f, alloy);
+        if (close)
+            displays(s, id, u, time);
     }
     trimBox(s, sign, 3.67f, .79f, 10, 1.85f, .54f, alloy);
     trimBox(s, sign, 4.63f, .84f, 10.1f, .14f, .6f, tube);
@@ -157,10 +153,45 @@ static void walker(ShopSide s, int k, float t, bool umbrella, bool detail) {
         DrawCylinderEx(pavement(s, u, hip + .45f * height, d + .19f * i),
                        pavement(s, u - .23f * swing, hip, d + .24f * i), .086f, .052f, 5, coat);
     }
+    if (detail) {
+        Color hair = seed(k + 13) > .71f ? C(99533d) : C(261834);
+        float eyes = hip + .76f * height;
+        Vector3 head = pavement(s, u + .08f * travel, eyes, d);
+        DrawSphereEx(Vector3Add(head, P(0, .126f, 0)), .154f, 4, 7, hair);
+        if (k % 3 == 0) {
+            trimBox(s, u + .12f * travel, eyes + .11f, d, .44f, .047f, .34f, coat);
+            trimBox(s, u - .19f * travel, hip + .29f, d, .18f, .44f, .31f, C(91463b));
+        } else if (k % 3 == 1) {
+            DrawCylinderEx(waist, Vector3Add(waist, P(0, -.27f, 0)), .19f, .29f, 7, coat);
+            DrawSphereEx(pavement(s, u - .04f * travel, eyes + .22f, d), .13f, 4, 6, hair);
+        } else {
+            trimBox(s, u + .21f * travel, eyes + .014f, d, .08f, .072f, .34f, lit(SEA));
+            trimBox(s, u + .14f * travel, hip + .32f, d, .06f, .46f, .041f, MILK);
+        }
+        for (int i = -1; i <= 1; i += 2) {
+            Vector3 eye = pavement(s, u + .212f * travel, eyes + .012f, d + .069f * i);
+            DrawSphereEx(eye, .029f, 3, 4, INK);
+            float swing = cosf(step) * i;
+            Vector3 cuff = pavement(s, u - .22f * swing * travel, hip, d + .24f * i);
+            DrawSphereEx(cuff, .067f, 3, 5, skin);
+            if (i == 1 && !umbrella && seed(k + 87) > .42f)
+                trimBox(s, u - .22f * swing * travel, hip - .26f, d + .29f, .35f, .38f, .17f,
+                        C(d99958));
+        }
+        DrawCylinderEx(pavement(s, u, .135f, d), pavement(s, u, .14f, d), .34f, .34f, 8, C(161527));
+    }
     if (umbrella) {
         Vector3 p = pavement(s, u + .24f * travel, hip + 1.07f * height, d);
         DrawCylinderEx(pavement(s, u + .24f * travel, hip, d), p, .021f, .021f, 4, denim);
         DrawCylinderEx(p, Vector3Add(p, P(0, .21f, 0)), .69f, .19f, 8, shopNeon(k + 34));
+        if (detail) {
+            for (int i = 0; i < 8; i++) {
+                float a = i * PI * .25f;
+                DrawCylinderEx(Vector3Add(p, P(cosf(a) * .69f, 0, sinf(a) * .69f)),
+                               Vector3Add(p, P(0, .26f, 0)), .018f, .014f, 4, MILK);
+            }
+            strut(s, u, hip + .43f, d + .18f, u + .24f * travel, hip + .33f, d, .064f, coat);
+        }
     }
 }
 static void streetSeats(ShopSide s, int k) {
@@ -196,12 +227,109 @@ static void street(int ix, int iz, float t) {
         bool detailed = range < 52;
         if (!stand)
             storefront(side, k, t, detailed, deco);
+        if (range < 65)
+            laneDetails(side, k, t, range < 41);
         if (range < 47 || stand)
             streetSeats(side, k);
         if (range < 66) {
             walker(side, k, t, seed(k + 29) > .46f, detailed);
-            if (range < 46)
-                walker(side, k + 477, t, false, false);
+            if (range < 48) {
+                walker(side, k + 477, t, false, range < 31);
+                walker(side, k + 832, t, true, range < 33);
+                if (deco || k % 2)
+                    walker(side, k + 1211, t, false, range < 28);
+            }
+        }
+    }
+}
+
+// The boardwalk sits on the seaward side of the collision boundary.
+// Separate kiosks preserve the sightline across the bay to the wheel.
+static void promenade(float t) {
+    if (driver.x < 114)
+        return;
+    const int sites[] = {113, 88, 38, -24, -61, -114, -172};
+    const char *names[] = {"SUSHI", "PIER", "GRILL", "SAIL", "BAIT", "CLUB", "COVE"};
+    for (int i = 0; i < 7; i++) {
+        float z = sites[i], d = Vector2Distance(driver, V(204, z));
+        if (d > 93)
+            continue;
+        ShopSide s = {205.5f, z, -1, 0};
+        Color alloy = C(283450), edge = lit(shopNeon(i * 19 + 77));
+        float span = 5.1f + seed(i + 67) * 2.5f;
+        trimBox(s, 0, .06f, -1, span * 2 + 2, .21f, 6.9f, C(724747));
+        trimBox(s, 0, 1.6f, -1.77f, span * 2, 3, 1.63f, alloy);
+        trimBox(s, 0, 1.65f, -.84f, span * 2 - .3f, 2.88f, .18f, displayGlass(21 * i + 19));
+        trimBox(s, 0, .81f, .77f, 2 * span, 1.46f, .82f, C(4c344a));
+        trimBox(s, 0, 1.52f, .77f, 2 * span, .09f, 1.41f, lit(C(ffb667)));
+        trimBox(s, 0, 3.25f, .14f, 2 * span + 1, .26f, 4.2f, C(352034));
+        trimBox(s, 0, 3.22f, 2.28f, 2 * span + 1.1f, .16f, .27f, edge);
+        trimBox(s, 0, 4.41f, .57f, 9.01f, 2.26f, .34f, alloy);
+        for (int j = -1; j <= 1; j += 2)
+            trimBox(s, j * span, 1.76f, 1.4f, .17f, 3.4f, .26f, edge);
+        if (d < 63) {
+            shopName(s, names[i], 0, 4.46f, .81f, i % 2 ? SEA : SUN);
+            curbLamp(s, -span - 1.56f, 813 + i);
+            walker(s, i + 319, t, i % 2, d < 36);
+            walker(s, i + 697, t, false, d < 31);
+            if (i % 2 == 0)
+                blade(s, 108 + i, span - .6f, t, i == 0 ? "BAR" : "ICE");
+            if (i % 3 == 1) {
+                trimBox(s, -2.71f, 2.36f, 1.64f, 3.35f, 1.5f, .17f, alloy);
+                for (int a = 0; a < 4; a++)
+                    trimBox(s, -2.83f, 2.9f - a * .32f, 1.78f, 2.66f - .45f * seed(i * 144 + a),
+                            .11f, .11f, a % 2 ? lit(MILK) : edge);
+            } else {
+                for (int j = -4; j <= 4; j++) {
+                    float x = j * 1.06f;
+                    if (abs(j) < 2)
+                        continue;
+                    float h = 2.5f + .2f * seed(834 * i + 19 * j + 23);
+                    strut(s, x, h, 1.73f, x, 3.26f, 1.73f, .027f, alloy);
+                    DrawSphereEx(pavement(s, x, h, 1.73f), .224f, 5, 7,
+                                 lit(j % 3 ? C(ff5f33) : SUN));
+                    trimBox(s, x, 1.71f, .88f, .28f, .35f, .29f, j % 2 ? C(b87651) : MILK);
+                }
+            }
+            if (d < 41) {
+                // Counter attendants shift their weight and work the serving hatch.
+                float a = t * 2.24f + i;
+                float u = .47f * sinf(a * .64f);
+                Color coat = i % 2 ? C(286680) : MILK, skin = C(ba7d62);
+                strut(s, u, 1.12f, -.13f, u, 1.95f, -.04f, .27f, coat);
+                DrawSphereEx(pavement(s, u, 2.15f, -.058f), .196f, 5, 8, skin);
+                strut(s, u, 2.21f, -.074f, u, 2.36f, -.074f, .21f, C(211527));
+                strut(s, u, 2.22f, -.074f, u, 2.29f, -.074f, .22f, ROSE);
+                for (int j = -1; j <= 1; j += 2) {
+                    trimBox(s, u + j * .079f, 2.14f, .13f, .047f, .032f, .035f, INK);
+                    float h = 1.64f + .21f * (.5f + j * .5f * cosf(a * 2.66f));
+                    strut(s, u + j * .16f, 1.92f, 0, u + j * .36f, h, .45f, .096f, coat);
+                    DrawSphereEx(pavement(s, u + j * .36f, h, .45f), .094f, 4, 5, skin);
+                    trimBox(s, u + j * .46f, 1.61f, .83f, .64f, .083f, .36f, C(77312a));
+                    for (int m = 0; m < 3; m++) {
+                        float x = u + j * .46f + (m - 1) * .19f;
+                        trimBox(s, x, 1.69f, .83f, .17f, .089f, .14f, MILK);
+                        trimBox(s, x, 1.76f, .83f, .18f, .052f, .19f, m ? C(ff6755) : C(ffba58));
+                    }
+                }
+            }
+        }
+    }
+    if (driver.y > 48) {
+        // Suspended lane signals along the first approach to the promenade.
+        ShopSide s = {180, 96, 1, 0};
+        for (int j = -1; j <= 1; j += 2) {
+            float z = j == 1 ? 119 : 74;
+            strut(s, 96 - z, 0, 2.51f, 96 - z, 7.81f, 2.51f, .138f, C(25354c));
+            strut(s, 96 - z, 7.8f, 2.51f, 96 - z, 7.8f, 11.11f, .124f, C(25354c));
+            for (int i = 0; i < 2; i++) {
+                float x = 185.19f + i * 4.94f;
+                DrawCube(P(x, 7.29f, z), 2.43f, .85f, .53f, C(18142b));
+                for (int m = -1; m <= 1; m++) {
+                    Color c = m == 1 ? lit(SEA) : m ? C(7a2141) : C(92663d);
+                    DrawSphereEx(P(x + .71f * m, 7.29f, z + .24f), .27f, 5, 7, c);
+                }
+            }
         }
     }
 }

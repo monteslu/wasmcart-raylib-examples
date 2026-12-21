@@ -27,10 +27,10 @@ for NAME; do
     reef) TITLE='Reef Raiders'; DESCRIPTION='Grab pearls, disrupt rival divers and bank the richest haul before sunset.'; PLAYERS=4;;
     circuit) TITLE='Circuit Panic'; DESCRIPTION='Dodge live circuits, jump the current and survive a shrinking electrical arena.'; PLAYERS=4;;
     hydro) TITLE='Hydro Rush'; DESCRIPTION='Carve through tropical swells, race through the gates and boost for the finish.';;
-    neon) TITLE='Neon Pursuit'; DESCRIPTION='Explore a coastal city, make three deliveries and escape the police.';;
-    wildwood) TITLE='Wildwood'; DESCRIPTION='Guide a white fox home with the sunbuds. Leap over thorns and bark to clear the trail.';;
+    neon) TITLE='Neon Pursuit'; DESCRIPTION='Raid guarded vaults, steal cars and shake the police in an open coastal city.';;
+    wildwood) TITLE='Wildwood'; DESCRIPTION='Explore a woodland valley, evade thorn wolves and rescue four animal companions.';;
     crystal) TITLE='Crystal Depths'; DESCRIPTION='Chart the flooded caverns, recover three sun pearls and open the hydra vault.';;
-    starbreaker) TITLE='Starbreaker'; DESCRIPTION='Break three orbital patrols and take on the flagship with guns and a defensive pulse.';;
+    starbreaker) TITLE='Starbreaker'; DESCRIPTION='Fly freely between towers, hunt three squadrons and bring down the flagship.';;
     ironworks) TITLE='Ironworks'; DESCRIPTION='Demolish the foundry with a magnetic cannon and break the rotor core.';;
     *) echo "Unknown game $NAME" >&2; exit 1;;
   esac
@@ -55,9 +55,10 @@ for NAME; do
           if [[ -f "$shader" ]]; then cp "$shader" "$ASSET_DIR/"; fi
         done;;
     esac
-    if [[ $NAME == starbreaker ]]; then controls=dpad,left_stick,a,b,y,start; fi
+    if [[ $NAME == wildwood ]]; then controls=dpad,left_stick,right_stick,a,b,start; fi
+    if [[ $NAME == starbreaker ]]; then controls=dpad,left_stick,right_stick,a,b,x,y,l,r,start; fi
     if [[ $NAME == neon ]]; then
-      controls=dpad,left_stick,right_stick,a,b,x,y,l,start
+      controls=dpad,left_stick,right_stick,a,b,x,y,l,r,start
       cp "$ASSETS/palm.ogg" "$ASSETS/breaks.ogg" "$ASSET_DIR/"
     fi
     if [[ $NAME == crystal ]]; then cp "$ASSETS/hydra.ogg" "$ASSET_DIR/"; fi

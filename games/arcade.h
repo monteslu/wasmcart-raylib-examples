@@ -182,6 +182,7 @@ static void standings(void);
 #include "menus.h"
 #if SHOWCASE == 2
 #include "drive_audio.h"
+static void renderMirror(void);
 #elif SHOWCASE == 4
 static bool hydraMusic(void);
 static Music battle;
@@ -205,6 +206,7 @@ int main(void) {
     PlayMusicStream(music);
 #if SHOWCASE == 2
     radioInit();
+    banked=readNumber("vaults")&7;
 #elif SHOWCASE == 4
     battle = LoadMusicStream("hydra.ogg");
 #endif
@@ -232,6 +234,10 @@ int main(void) {
     reset();
     while (!WindowShouldClose()) {
         if (mode == TITLE) {
+#if SHOWCASE == 2
+            int pick=wcAnyPress(R,KEY_RIGHT)-wcAnyPress(L,KEY_LEFT);
+            if(pick){districtStart=(districtStart+3+pick)%3;ping(4);}
+#endif
             int change = wcAnyPress(D, KEY_DOWN) - wcAnyPress(U, KEY_UP);
             if (change) {
                 int count = medals ? 4 : 3;
@@ -375,6 +381,9 @@ int main(void) {
 #ifdef RACE_GAME
         if (matchMode)
             prepareViews();
+#endif
+#if SHOWCASE == 2
+        renderMirror();
 #endif
         BeginTextureMode(world);
         ClearBackground(INK);

@@ -1,0 +1,148 @@
+#pragma once
+static Color displayGlass(int k) { return (Color){1 + k % 240, 0, 95, 255}; }
+static void strut(ShopSide s, float u, float y, float d, float a, float b, float z, float w,
+                  Color c) {
+    DrawCylinderEx(pavement(s, u, y, d), pavement(s, a, b, z), w, w, 5, c);
+}
+// A projecting blade faces along traffic. Characters read from top to bottom on both sides.
+static void blade(ShopSide s, int k, float u, float t, const char *word) {
+    int n = 0;
+    while (word[n])
+        n++;
+    float bottom = 4.45f + seed(k) * 1.2f, h = 1.79f * n + .7f;
+    trimBox(s, u, bottom + h * .46f + 1.6f, .04f, .26f, h + .65f, .34f, C(332a48));
+    strut(s, u, 3.67f, .07f, u, bottom + .55f, 1.49f, .094f, C(363450));
+    Color neon = shopNeon(k + 3), rim = lit(shopNeon(k + 55));
+    trimBox(s, u, bottom + h * .5f, 1.74f, .42f, h, 1.97f, C(1d142d));
+    for (int j = -1; j <= 1; j += 2) {
+        trimBox(s, u, bottom + h * .5f, 1.74f + j * .93f, .49f, h, .086f, rim);
+        trimBox(s, u, bottom + h * (.5f + j * .5f), 1.74f, .49f, .11f, 1.97f, rim);
+        trimBox(s, u, bottom + h * (.5f + j * .34f), -.04f, .23f, .19f, 2.61f, C(242237));
+        Vector3 p = pavement(s, u + j * .258f, 0, 1.74f);
+        ShopSide face = {p.x, p.z, j * s.nz, -j * s.nx};
+        for (int i = 0; i < n; i++) {
+            char glyph[2] = {word[i], 0};
+            shopName(face, glyph, 0, bottom + h - 1.22f - i * 1.79f, 0,
+                     (int)(t * 3 + k) % (n + 4) == i ? MILK : neon);
+        }
+    }
+}
+// Arcade cabinets, noodle bars, fashion rails, and vinyl windows.
+static void displays(ShopSide s, int k, float u, float t) {
+    Color dark = C(181e30), metal = C(728598), light = lit(shopNeon(k + 30));
+    float direction = seed(k) > .5f ? 1 : -1;
+    float door = u + direction * 3.08f;
+    trimBox(s, door, 1.55f, .65f, 1.91f, 2.86f, .12f, dark);
+    trimBox(s, door, 1.62f, .74f, 1.64f, 2.41f, .07f, displayGlass(k + 91));
+    trimBox(s, door + direction * .61f, 1.4f, .84f, .065f, .78f, .1f, metal);
+    trimBox(s, door, 2.39f, .82f, .93f, .37f, .07f, dark);
+    trimBox(s, door, 2.39f, .88f, .71f, .12f, .04f, light);
+    u -= direction * .98f;
+    trimBox(s, u, 2.85f, .79f, 5.7f, .11f, .51f, lit(C(ffbc8a)));
+    trimBox(s, u, .54f, .77f, 5.9f, .81f, .65f, dark);
+    for (int j = -1; j <= 1; j += 2)
+        trimBox(s, u + j * 2.86f, 1.64f, .84f, .1f, 2.85f, .38f, metal);
+    if (k % 4 == 0) {
+        for (int j = -2; j <= 2; j++) {
+            float a = u + 1.05f * j;
+            trimBox(s, a, 1.41f, .75f, .91f, 1.86f, .49f, C(272342));
+            trimBox(s, a, 1.84f, 1.02f, .79f, .63f, .06f, displayGlass(k + 101 + j));
+            trimBox(s, a, 1.38f, 1.02f, .93f, .11f, .45f, metal);
+            trimBox(s, a, 2.31f, 1.04f, .87f, .14f, .05f, lit(shopNeon(k + 71 * j)));
+            trimBox(s, a + .18f, 1.52f, 1.18f, .065f, .16f, .08f, ROSE);
+        }
+    } else if (k % 4 == 1) {
+        for (int j = 0; j < 2; j++) {
+            trimBox(s, u, 1.02f + j * .63f, .78f, 5.62f, .087f, .69f, metal);
+            for (int i = 0; i < 11; i++) {
+                unsigned id = k * 139 + 17 * j + 5 * i;
+                float x = u - 2.44f + i * .49f, y = 1.12f + j * .63f, h = .21f + seed(id) * .26f;
+                trimBox(s, x, y + h * .5f, .8f, .24f, h, .19f, shopNeon(id % 325));
+                trimBox(s, x, y + h, .81f, .11f, .18f, .13f, MILK);
+            }
+        }
+        for (int j = -1; j < 2; j++) {
+            Vector3 p = pavement(s, u + j * 1.53f, 2.49f, 1.29f);
+            DrawSphereEx(p, .21f, 4, 6, lit(j ? SUN : ROSE));
+        }
+    } else if (k % 4 == 2) {
+        for (int j = -1; j <= 1; j++) {
+            float x = u + j * 1.64f;
+            trimBox(s, x, 1.48f, .85f, .31f, 1.01f, .28f, dark);
+            strut(s, x, 1.58f, .84f, x, 2.22f, .84f, .28f, shopNeon(k + 103 * j));
+            DrawSphereEx(pavement(s, x, 2.41f, .83f), .167f, 5, 7, C(e9c6a4));
+            trimBox(s, x, 2.32f, .99f, .25f, .083f, .05f, light);
+        }
+    } else {
+        for (int j = -1; j <= 1; j++) {
+            float a = u + 1.79f * j;
+            trimBox(s, a, 1.86f, .68f, 1.62f, 1.6f, .14f, shopNeon(k + 64 * j));
+            strut(s, a, 1.86f, .77f, a, 1.86f, .84f, .68f, dark);
+            strut(s, a, 1.86f, .84f, a, 1.86f, .9f, .25f, light);
+            float phi = t * 1.92f + j;
+            trimBox(s, a + .45f * cosf(phi), 1.86f + .45f * sinf(phi), .89f, .14f, .08f, .06f,
+                    MILK);
+        }
+    }
+}
+static void curbLamp(ShopSide s, float u, int k) {
+    float h = 4.92f + seed(k) * 1.46f;
+    Color trim = C(2d374f), light = lit(k % 3 ? C(ffb36e) : C(90e5ff));
+    trimBox(s, u, .53f, 2.68f, .38f, .9f, .38f, trim);
+    trimBox(s, u, h * .5f, 2.68f, .14f, h, .14f, trim);
+    trimBox(s, u, .84f, 2.68f, .41f, .09f, .41f, light);
+    strut(s, u, h - .46f, 2.68f, u, h + .31f, 3.47f, .09f, trim);
+    trimBox(s, u, h + .33f, 3.84f, .33f, .16f, 1.32f, trim);
+    trimBox(s, u, h + .21f, 3.94f, .27f, .081f, .92f, light);
+    if (k % 3) {
+        trimBox(s, u, 3.36f, 2.27f, .083f, 1.73f, .79f, C(2d2352));
+        trimBox(s, u, 3.36f, 2.48f, .092f, 1.73f, .13f, lit(shopNeon(k)));
+        for (int i = 0; i < 3; i++)
+            trimBox(s, u, 3.82f - i * .25f, 2.15f, .114f, .092f, .3f, light);
+    }
+}
+static void laneDetails(ShopSide s, int k, float time, bool close) {
+    float off = seed(k + 303) * 4 - 2;
+    Color metal = C(454459);
+    curbLamp(s, -11 + off, k);
+    curbLamp(s, 10.5f + off, k + 37);
+    trimBox(s, 0, .156f, 2.96f, 42.9f, .09f, .16f, C(87768c));
+    if (!close)
+        return;
+    for (int j = 0; j < 3; j++) {
+        float u = -13 + 13 * j + seed(k + j * 33) * 3;
+        trimBox(s, u, .192f, 2.91f, 1.94f, .038f, .13f, lit(j ? SUN : SEA));
+        trimBox(s, u, .19f, 2.47f, 1.72f, .07f, .44f, C(101622));
+        for (int a = -3; a <= 3; a++)
+            trimBox(s, u + a * .21f, .23f, 2.47f, .063f, .03f, .44f, metal);
+    }
+    float x = off + 2;
+    if (seed(k + 77) > .51f) {
+        // Sidewalk stools and a fold-out counter.
+        trimBox(s, x, 1.12f, 1.01f, 4.28f, .19f, 1.26f, C(99583e));
+        for (int j = -1; j <= 1; j++) {
+            float a = x + 1.24f * j;
+            strut(s, a, .15f, 1.88f, a, .69f, 1.88f, .078f, metal);
+            strut(s, a, .7f, 1.88f, a, .81f, 1.88f, .31f, C(96334c));
+            trimBox(s, a, 1.37f, 1.14f, .2f, .32f, .23f, MILK);
+        }
+    } else {
+        trimBox(s, x, .71f, 2.56f, 1.53f, 1.09f, .71f, metal);
+        trimBox(s, x, .96f, 2.96f, 1.34f, .39f, .15f, C(132432));
+        trimBox(s, x, .47f, 2.93f, 1.32f, .21f, .11f, lit(shopNeon(k + 15)));
+    }
+    if (k % 3 == 2) {
+        // A curved string of lanterns above the curb.
+        Vector3 last = pavement(s, -11 + off, 4.83f, 2.67f);
+        for (int i = 1; i <= 13; i++) {
+            float q = i / 13.f;
+            Vector3 p = pavement(s, -11 + off + q * 21.5f, 4.83f - 1.14f * sinf(q * PI),
+                                 2.67f + .06f * sinf(time + i));
+            DrawCylinderEx(last, p, .027f, .027f, 4, metal);
+            if (i < 13)
+                DrawSphereEx(Vector3Add(p, P(0, -.15f, 0)), .16f, 4, 5,
+                             lit(i % 3 ? C(ff783e) : SUN));
+            last = p;
+        }
+    }
+}

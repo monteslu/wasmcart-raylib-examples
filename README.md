@@ -16,15 +16,15 @@ Build a standalone `.wasc` with the [wasmcart-raylib SDK](https://github.com/was
 
 All six solo games are playable from source on `main`. [Build a cartridge](#build-on-linux-x86-64) or download the artifact from a [successful main build](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml?query=branch%3Amain). The v1.5.0 release predates these games.
 
-Select a cover to open the game guide. Each row shows two moments from an Arcade run in Romdev at 1920 × 1080.
+Select a cover to open the game guide. Each row shows two moments from an Arcade run in Romdev at 1920 × 1080. In Neon Pursuit, use Left or Right at the title to choose a neighborhood. Starbreaker starts in a hover. Use the right shoulder or W for thrust.
 
 | Game | Starting out | Later in the run |
 |---|---|---|
 | [<img src="art/hydro/cover.png" width="120" alt="Hydro Rush cover">](games/hydro/README.md)<br>**[Hydro Rush](games/hydro/README.md)**<br>Time your landings to chain jumps and race the clock. | ![Taking a jump](art/hydro/screenshot-1.png) | ![Sunset finish](art/hydro/screenshot-3.png) |
-| [<img src="art/neon/cover.png" width="120" alt="Neon Pursuit cover">](games/neon/README.md)<br>**[Neon Pursuit](games/neon/README.md)**<br>Explore the coast on foot, take delivery jobs and shake police pursuit. | ![Sunset Strip](art/neon/screenshot-1.png) | ![Escaping the patrol](art/neon/screenshot-3.png) |
-| [<img src="art/wildwood/cover.png" width="120" alt="Wildwood cover">](games/wildwood/README.md)<br>**[Wildwood](games/wildwood/README.md)**<br>Bark mid-leap to dash through fireflies. | ![The forest trail](art/wildwood/screenshot-1.png) | ![Meeting the stags](art/wildwood/screenshot-3.png) |
+| [<img src="art/neon/cover.png" width="120" alt="Neon Pursuit cover">](games/neon/README.md)<br>**[Neon Pursuit](games/neon/README.md)**<br>Raid a vault on foot, steal a getaway car and lose the police. | ![Pier payroll raid](art/neon/screenshot-1.png) | ![Escaping the patrol](art/neon/screenshot-3.png) |
+| [<img src="art/wildwood/cover.png" width="120" alt="Wildwood cover">](games/wildwood/README.md)<br>**[Wildwood](games/wildwood/README.md)**<br>Explore the valley in any order. Rescue four companions and lead them home. | ![The forest trail](art/wildwood/screenshot-1.png) | ![Meeting the stags](art/wildwood/screenshot-3.png) |
 | [<img src="art/crystal/cover.png" width="120" alt="Crystal Depths cover">](games/crystal/README.md)<br>**[Crystal Depths](games/crystal/README.md)**<br>Pilot a skiff through eight flooded chambers and fight the vault hydra. | ![First sun pearl](art/crystal/screenshot-1.png) | ![Vault hydra](art/crystal/screenshot-3.png) |
-| [<img src="art/starbreaker/cover.png" width="120" alt="Starbreaker cover">](games/starbreaker/README.md)<br>**[Starbreaker](games/starbreaker/README.md)**<br>Fly above the city, collect repairs and counter the flagship’s plasma volleys. | ![First assault](art/starbreaker/screenshot-1.png) | ![Flagship battle](art/starbreaker/screenshot-3.png) |
+| [<img src="art/starbreaker/cover.png" width="120" alt="Starbreaker cover">](games/starbreaker/README.md)<br>**[Starbreaker](games/starbreaker/README.md)**<br>Fly freely between towers. Strafe, fire guided missiles and ambush the flagship. | ![First assault](art/starbreaker/screenshot-1.png) | ![Flagship battle](art/starbreaker/screenshot-3.png) |
 | [<img src="art/ironworks/cover.png" width="120" alt="Ironworks cover">](games/ironworks/README.md)<br>**[Ironworks](games/ironworks/README.md)**<br>Chain implosions across four furnaces. | ![First salvo](art/ironworks/screenshot-1.png) | ![Rotor meltdown](art/ironworks/screenshot-3.png) |
 
 The D-pad and face button prompts use the [Cartwheel control icons](games/prompt.h). South starts or retries, East returns from results, and Start pauses. On a keyboard use the arrows, Space, X and Enter.
@@ -160,6 +160,8 @@ CW_GAME_PROFILE=1 node scripts/review.mjs $games
 CW_GAME_DEEP=1 node scripts/review.mjs $games
 # Optional 8-second gameplay clips with audio
 CW_GAME_VIDEO=1 node scripts/review.mjs $games
+# Record full runs through the result screen
+CW_GAME_VIDEO=full node scripts/review.mjs neon starbreaker wildwood
 ```
 
 The standard run also captures the alternate views in Neon Pursuit and Starbreaker. To update their guides, copy `out/gate/neon/{cockpit,walk}.png` into `games/neon/` and `out/gate/starbreaker/chase.png` into `games/starbreaker/`.

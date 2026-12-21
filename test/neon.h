@@ -1,5 +1,5 @@
 static void checkGame(void) {
-    FILE *trace = fopen(".work/neon-input.txt", "w");
+    FILE *trace = fopen(".work/neon-courier-input.txt", "w");
     assert(trace);
     for (int i = EASY; i <= REMIX; i++) {
         difficulty = i;
@@ -9,16 +9,14 @@ static void checkGame(void) {
         for (tick = 1; tick < 240; tick++)
             step();
         assert(mode == PLAY && !job && deadline == 0);
-        taps=16;
+        assert(walking && Vector2Distance(parked, driver) > 2);
+        taps = 2;
         step();
-        assert(walking && Vector2Distance(parked,driver)>2);
-        taps=2;
+        assert(jumpY > 0);
+        taps = 16;
         step();
-        assert(jumpY>0);
-        taps=16;
-        step();
-        assert(!walking && Vector2Distance(parked,driver)==0);
-        taps=0;
+        assert(!walking && Vector2Distance(parked, driver) == 0);
+        taps = 0;
         pad = 512;
         for (int j = 0; j < 70; j++)
             step();
@@ -29,6 +27,7 @@ static void checkGame(void) {
         step();
         assert(scenic == 1 && score == 300);
         reset();
+        walking = false;
         driver = target;
         step();
         assert(job == 1 && deadline > 0);
@@ -44,6 +43,11 @@ static void checkGame(void) {
         assert(mode == END && !earned && deadline <= 0);
         mode = PLAY;
         reset();
+        taps = 16;
+        step();
+        taps = 0;
+        if (i == ARCADE)
+            fprintf(trace, "16\n");
         const Vector2 stops[] = {{192, 64},    {192, -64},  {64, -64}, {-128, -64},
                                  {-128, -128}, {-128, 128}, {128, 128}};
         int order = 0;
@@ -73,4 +77,75 @@ static void checkGame(void) {
         assert(mode == END && earned && job == 4 && score >= 4500);
     }
     fclose(trace);
+    trace = fopen(".work/neon-input.txt", "w");
+    assert(trace);
+    for (int i = 0; i < 4; i++) {
+        difficulty = i;
+        mode = PLAY;
+        reset();
+        int order = 0;
+        Vector2 stops[] = {{192, 0}, {0, 0}, {0, 128}, {128, 128}};
+        for (tick = 1; tick < 3000 && mode == PLAY; tick++) {
+            taps = 0;
+            if (tick <= 181) {
+                taps = (tick == 44 || tick == 82) ? 2 : 0;
+                pad = 8 | taps;
+            } else if (tick <= 279)
+                pad = 1;
+            else if (tick <= 449)
+                pad = 512;
+            else if (tick == 450) {
+                taps = 16;
+                pad = 0;
+            } else {
+                if (order < 3 && Vector2Distance(driver, stops[order]) < 10)
+                    order++;
+                Vector2 v = Vector2Subtract(stops[order], driver);
+                float a = arc(atan2f(v.x, -v.y) - heading - .116f * steer);
+                pad = 1 | (fabsf(a) > .09f ? (a > 0 ? 2048 : 1024) : 0) | (fabsf(a) > .31f ? 2 : 0);
+            }
+            step();
+            if (i == ARCADE)
+                fprintf(trace, "%d\n", pad | taps);
+        }
+        assert(mode == END && !strcmp(result, "MONEY BANKED") && cash == 2500 && wanted == 0 &&
+               score >= 3300);
+        mode = PLAY;
+        reset();
+        pad = taps = 0;
+        beginRaid(0);
+        for (tick = 1; tick < 1500 && mode == PLAY; tick++)
+            step();
+        assert(mode == END && !earned && !armor);
+        mode = PLAY;
+        reset();
+        driver = traffic(9);
+        taps = 16;
+        step();
+        assert(!walking && ride && wanted && taken);
+        taps = 0;
+    }
+    fclose(trace);
+
+    // The tougher vaults need a timed jump before the sentry fires.
+
+    for (int i = 0; i < 4; i++)
+        for (int k = 0; k < 3; k++) {
+            difficulty = i;
+            mode = PLAY;
+            districtStart = k;
+            banked = 0;
+            reset();
+            taps = 0;
+            for (tick = 1; tick < 650 && mode == PLAY && !cash; tick++) {
+                pad = raid < 0 || remaining() ? 8 : 1;
+                taps = 0;
+                for (int j = 0; j < 5; j++)
+                    if (guards[j].hp && guards[j].charge == 11)
+                        taps = 2;
+                pad |= taps;
+                step();
+            }
+            assert(cash == payouts[k] && armor > 0 && wanted == rankAt(k));
+        }
 }

@@ -3,6 +3,7 @@ precision highp float;
 in vec3 p;
 in vec4 tint;
 uniform vec3 eye;
+uniform float season;
 uniform vec3 bark;
 uniform vec3 pup;
 uniform float t;
@@ -28,8 +29,8 @@ void main(){
     vec3 v=dir/d;
     vec2 proj=p.xz-p.y*vec2(.74,-.64);
     float sun=smoothstep(.4,.68,leaves(proj));
-    float autumn=smoothstep(108.,209.,-p.z);
-    float dusk=smoothstep(315.,460.,-p.z);
+    float autumn=season<0.?0.:smoothstep(-12.,31.,p.x);
+    float dusk=smoothstep(1.5,4.,season);
     float rim=pow(max(0.,1.-abs(dot(n,v))),3.);
     vec3 c=tint.rgb;
     float pool=0.;
@@ -38,11 +39,15 @@ void main(){
         float w=noise(q*.55)+noise(q*1.6)*.35;
         float grain=noise(q*14.);
         float trail=abs(q.x+sin(q.y*.069)*2.4+sin(q.y*.041)*2.1+sin(q.y*.77)*.13);
-        float local=q.x+sin(q.y*.069)*2.4+sin(q.y*.041)*2.1;
-        float zone=max(smoothstep(69.,75.,-q.y)*(1.-smoothstep(124.,129.,-q.y))*step(local,0.),
-                   smoothstep(225.,231.,-q.y)*(1.-smoothstep(287.,292.,-q.y))*step(0.,local));
-        zone=max(zone,smoothstep(481.,485.,-q.y)*(1.-smoothstep(522.,528.,-q.y)));
-        pool=zone*smoothstep(3.32,4.1,abs(local)+.62*w);
+        if(season>=0.){
+            vec2 local=abs(q);
+            float straight=min(local.x,local.y);
+            float bank=min(abs(local.x-34.),abs(local.y-34.));
+            float diag=abs(local.x-local.y)*.707;
+            trail=min(min(straight,bank),diag)+.46*sin(.76*q.x+.83*q.y)+.23*noise(q*2.);
+            float pond=length((local-18.)*vec2(.92,1.22));
+            pool=step(q.x*q.y,0.)*(1.-smoothstep(8.,9.,pond+w*1.75+grain*.52));
+        }
         float dirt=1.-smoothstep(2.05,3.4,trail+.87*w+.26*grain);
         c=mix(mix(vec3(.032,.19,.157),vec3(.43,.65,.15),w),vec3(.64,.402,.26)*(.8+.49*grain),dirt);
         float flecks=step(.74,grain);
@@ -106,6 +111,11 @@ void main(){
     if(bark.y>0.){
         float ring=abs(length(p.xz-bark.xz)-bark.y);
         rgb+=vec3(.18,.91,1.)*(1.-bark.y/8.)*exp(-ring*2.1-abs(p.y)*.72);
+    }
+    if(season>=0.) {
+        // Preserve warm highlights through the final bloom pass.
+        rgb*=.86;
+        rgb=rgb/(1.+.21*max(rgb-.54,vec3(0.)));
     }
     finalColor=vec4(rgb,1.);
 }

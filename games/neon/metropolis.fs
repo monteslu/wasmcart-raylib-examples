@@ -3,6 +3,7 @@ precision highp float;
 in vec4 tint;
 in vec3 pos;
 uniform vec3 eye;
+uniform sampler2D streetMirror;
 uniform vec4 state, police; // direction, heat, skid and nearest lights
 uniform vec4 run;           // east, time, south, turbo
 out vec4 finalColor;
@@ -25,7 +26,7 @@ float fbm(vec2 p) {
 const vec3 pink = vec3(1., .046, .365), ice = vec3(.017, .73, 1.), amber = vec3(1., .62, .19);
 vec3 signColor(float f) { return mix(ice, pink, .5 + .5 * sin(f * .059 + 2.4 * sin(f * .019))); }
 const vec3 sun = vec3(.401, .185, -.897);
-float night() { return 1. - smoothstep(-105., 185., run.x); }
+float night() { return .97 - .19*smoothstep(-105., 185., run.x) - .64*smoothstep(30.,85.,run.y)*smoothstep(20.,160.,run.x); }
 vec3 vapor(vec3 col, vec3 world, vec3 view, float dist) {
     float district = night();
     float haze = 1. - exp(-dist * (.0054 + .005 * district));
@@ -79,29 +80,6 @@ vec3 sea(vec3 p, vec3 view) {
 }
 // Intersect the reflected ray with the two nearest facade planes. Sample
 // strip lights, window rows and covered shop fronts at the reflected height.
-vec3 storeLights(vec2 q, vec3 view, float grain, float pool) {
-    vec2 lane = mod(q + 32., 64.) - 32.;
-    vec2 dir = -view.xz;
-    vec2 hit = (sign(dir) * 12. - lane) / (dir + .0001);
-    float range = max(.1, min(hit.x, hit.y));
-    vec2 contact = q + dir * range;
-    float al = hit.x < hit.y ? contact.y : contact.x;
-    float end = abs(mod(al + 32., 64.) - 32.);
-    float gate = smoothstep(9., 14.3, end) *
-                 (1. - smoothstep(194., 196., max(abs(contact.x), abs(contact.y))));
-    float h = range * view.y + (grain + pool * .26) * (.55 + .069 * range);
-    vec2 uv = vec2(al, h);
-    vec2 cell = floor(uv * vec2(.4, .62));
-    vec2 pane = fract(uv * vec2(.4, .62));
-    float lit = hash(cell);
-    vec3 strip = signColor(floor(al * .081) * 26.);
-    vec3 glass = mix(vec3(.18, .56, .79), amber, hash(cell.yx + vec2(2.91, 58.4)));
-    vec3 tower = glass * step(.43, lit) * lit * step(.21, pane.x) * step(.36, pane.y);
-    vec3 light = mix(strip, glass, .3) * (.11 + .64 * lit) * step(.08, pane.x);
-    light = mix(light, tower * .61, smoothstep(3., 4., h));
-    light += strip * exp(-abs(h - 4.3) * 3.);
-    return gate * light * (.28 + .81 * pool) * (.4 + .6 * max(0., 1. - h * .043));
-}
 vec3 asphalt(vec3 p, vec3 view) {
     vec2 q = p.xz;
     float pool = smoothstep(.27, .81, fbm(q * .58));
@@ -118,7 +96,15 @@ vec3 asphalt(vec3 p, vec3 view) {
     float alongJunction = max(abs(lane.x), abs(lane.y));
     vec3 reflected = signColor(along + 12. * floor((q.x + q.y) / 61.));
     col += mix(vec3(.19, .065, .24), vec3(.03, .08, .115), night()) * shine;
-    col += storeLights(q + distortion * .7, view, grain, pool) * .83;
+    vec2 puddleUV=gl_FragCoord.xy/vec2(1920.,1080.);
+    puddleUV.y=1.-puddleUV.y;
+    float water=smoothstep(.23,.63,pool);
+    vec2 wobble=vec2(grain*.003,distortion*(.047-.031*water));
+    vec3 street=texture(streetMirror,puddleUV+wobble).rgb*.46;
+    street+=texture(streetMirror,puddleUV-wobble*.55).rgb*.34;
+    street+=texture(streetMirror,puddleUV+vec2(.001,grain*.09)).rgb*.2;
+    col+=street*(.21+.46*shine)*(.31+.68*water);
+
     for (int i = -1; i <= 1; i += 2) {
         float s = float(i);
         vec3 side = signColor(along + s * 47.);
@@ -131,13 +117,13 @@ vec3 asphalt(vec3 p, vec3 view) {
         col += mix(pink, ice, run.w) * exp(-red * 3.6 - abs(uv.y - 2.12) * .51) * 1.74;
         float cone = abs(x - s * (.63 - .057 * uv.y));
         float head = exp(-pow(cone * 1.32 / (.45 - .29 * min(0., uv.y)), 2.));
-        col += vec3(.46, .69, .81) * head * smoothstep(1.7, 5., -uv.y) *
+        col += vec3(.14, .23, .28) * head * smoothstep(1.7, 5., -uv.y) *
                (1. - smoothstep(3., 23., -uv.y));
     }
     vec3 siren = mix(ice, pink, step(0., sin(run.y * 23.)));
     col += siren * 1.8 * exp(-.22 * length(q - police.xy));
     col += amber * .58 * exp(-.76 * abs(length(q - police.zw) - 8.));
-    col += (1. - night()) * vec3(1., .38, .19) * shine *
+    col += (1. - night()) * vec3(.27, .12, .065) * shine *
            pow(max(0., dot(reflect(-view, vec3(0, 1, 0)), sun)), 38.);
     float roadwear = noise(q * 4.) * .39 + noise(q * 1.05) * .61;
     float cracks = 1. - smoothstep(.007, .018, abs(roadwear - .5));
@@ -158,6 +144,8 @@ vec3 asphalt(vec3 p, vec3 view) {
         col += .25 * step(.52, fract(across * .98));
     if (abs(across) > 9.42)
         col += reflected * .19;
+    vec3 excess=max(col-.58,vec3(0.));
+    col=min(col,vec3(.58))+.39*excess/(excess+.39);
     return col;
 }
 void main() {
@@ -176,7 +164,47 @@ void main() {
     }
     if (c.b > .999 && c.r > .999 && c.g < .001)
         c = asphalt(pos, view);
-    else if (abs(tint.b - .368627) < .001 && tint.g < .001) {
+    else if (tint.g < .001 && abs(tint.b-.372549)<.001) {
+        // Glass with a recessed interior. The cabinets and lights use different
+        // depths so their parallax changes while walking past each shop.
+        float id=floor(c.r*255.+.5);
+        float u=dot(pos.xz,vec2(1));
+        vec2 slope=vec2(dot(view.xz,n.zx),view.y)/max(.19,abs(dot(n,view)));
+        vec2 back=vec2(u,pos.y)-slope*2.6;
+        vec2 mid=vec2(u,pos.y)-slope*.78;
+        vec3 warm=mix(vec3(1.,.42,.13),vec3(.08,.73,.97),hash(vec2(id,71.)));
+        vec2 lamp=vec2(fract(back.x*.29+id*.7)-.5,back.y-2.65);
+        float strip=exp(-abs(lamp.y)*8.-pow(abs(lamp.x)*2.7,6.));
+        float glow=exp(-length(lamp*vec2(1.7,1.))*.94);
+        vec2 rack=mid*vec2(4.6,1.69);
+        float bottle=hash(floor(rack)+id);
+        float shelf=step(.91,fract(rack.y));
+        float goods=step(.18,fract(rack.x))*step(fract(rack.y),bottle*.67)*step(.18,mid.y)*step(mid.y,1.95);
+        c=warm*(.22+strip*1.58+glow*.75)*(.52+.55*noise(back*3.));
+        c=mix(c,vec3(.035,.018,.058)+.25*signColor(200.*bottle),goods*.91);
+        c*=1.-.69*shelf;
+        vec3 r=reflect(-view,n);
+        c+=signColor(u*3.+id)*(.15+.55*pow(1.-abs(dot(n,view)),3.))*(.35+noise(r.xy*12.+id));
+    } else if(tint.a>.981 && tint.a<.998) {
+        float tag=floor(tint.a*255.+.5);
+        vec3 r=reflect(-view,n);
+        float rim=pow(1.-clamp(abs(dot(view,n)),0.,1.),3.);
+        vec2 uv=pos.xz+r.xz*(6.+7.*r.y);
+        float side=dot(uv,vec2(.78,.55));
+        float roof=.25+.37*noise(uv*.21);
+        vec3 env=mix(vec3(.027,.023,.067),mix(vec3(.045,.31,.58),vec3(.98,.42,.28),1.-night()),smoothstep(roof-.04,roof+.02,r.y));
+        float pane=noise(vec2(side*1.85,r.y*32.));
+        env+=signColor(side*11.)*smoothstep(.54,.83,pane)*.74;
+        env+=pow(max(0.,dot(r,sun)),87.)*vec3(1.6,.93,.62);
+        env+=vec3(.89,.93,1.)*exp(-abs(r.y-.13+.085*sin(side*1.4))*34.);
+        env+=mix(ice,pink,step(0.,sin(run.y*23.)))*state.z*.52;
+        float ao=smoothstep(-.15,.77,pos.y);
+        if(tag==251.) c=c*(.31+.38*ao)+rim*.061;
+        else if(tag==252.) c=env*.84+c*.24;
+        else if(tag==253.) c=c*.19+env*(.36+.54*rim);
+        else c=c*(.33+.46*ao+.31*max(n.y,0.))+env*(.19+.53*rim)+vec3(.24,.36,.57)*rim;
+        c*=.54+.46*ao;
+    } else if (abs(tint.b - .368627) < .001 && tint.g < .001) {
         float id = c.r * 205.;
         float u = dot(pos.xz, vec2(1));
         vec2 grid = vec2(u * (.72 + .76 * fract(id)), pos.y * (.45 + .42 * fract(id * .78)));

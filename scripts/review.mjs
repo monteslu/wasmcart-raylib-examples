@@ -43,10 +43,10 @@ for (const name of process.argv.slice(2)) {
     ].includes(name);
     const exposures = {
       hydro: 840,
-      neon: 110,
-      wildwood: 335,
+      neon: 49,
+      wildwood: 391,
       crystal: 312,
-      starbreaker: 782,
+      starbreaker: 247,
       ironworks: 372,
     };
     const masks =
@@ -64,6 +64,9 @@ for (const name of process.argv.slice(2)) {
         1: "south",
         2: "east",
         8: "north",
+        4: "west",
+        16: "l",
+        32: "r",
         256: "up",
         512: "down",
         1024: "left",
@@ -99,8 +102,20 @@ for (const name of process.argv.slice(2)) {
       else await call("frame", { op: "step", frames: last - first });
     }
     if (process.env.CW_GAME_VIDEO) {
-      const frames = 480;
-      if (name === "neon" || name === "starbreaker") masks[238] |= 8;
+      const full = process.env.CW_GAME_VIDEO === "full";
+      const frames = full ? masks.length + 150 : 480;
+      if (full && name === "neon") {
+        masks[495] |= 8;
+        masks[822] |= 8;
+      }
+      if (full && name === "starbreaker") masks[518] |= 8;
+      if (name === "starbreaker") masks[238] |= 8;
+      // Sprint back to the coupe to fit the getaway in the short clip.
+      if (!full && name === "neon") {
+        masks.fill(513, 279, 377);
+        masks[377] = 16;
+        masks.fill(1, 378, 420);
+      }
       const input = schedule(0, frames - 60, 59).map(
         ({ frame, buttons, until }) => ({
           frame,
@@ -110,7 +125,7 @@ for (const name of process.argv.slice(2)) {
       );
       const video = await call("frame", {
         op: "video",
-        path: resolve(dir, "game.mp4"),
+        path: resolve(dir, full ? "full.mp4" : "game.mp4"),
         frames,
         input,
         video: { crf: 17, preset: "veryfast" },
@@ -119,10 +134,11 @@ for (const name of process.argv.slice(2)) {
       continue;
     }
     if (process.env.CW_GAME_ART) {
+      if (name === "starbreaker") masks[1] |= 8;
       if (!original) await replay(0, exposures[name]);
       const [iconX, iconY, edge] = {
         hydro: [704, 440, 512],
-        neon: [704, 472, 512],
+        neon: [940, 412, 620],
         wildwood: [660, 360, 512],
         crystal: [704, 554, 512],
         starbreaker: [600, 272, 720],
@@ -253,14 +269,20 @@ for (const name of process.argv.slice(2)) {
     if (process.env.CW_GAME_DEEP) {
       const samples = {
         hydro: [107, 145, 260, 620, 802, 840, 1370, 1780],
-        neon: [110, 390, 464, 670, 1100, 1250, 1500, 1690, 2050],
+        neon: [
+          12, 32, 49, 65, 96, 151, 173, 256, 457, 528, 625, 788, 991, 1200,
+          1470,
+        ],
         wildwood: [
-          110, 120, 335, 425, 500, 738, 1100, 1370, 1880, 1970, 2160, 2277,
+          10, 118, 209, 324, 354, 391, 620, 735, 984, 1150, 1420, 1610, 1780,
+          1880, 1897,
         ],
         crystal: [
           52, 94, 192, 312, 547, 689, 720, 907, 960, 1040, 1180, 1265, 1350,
         ],
-        starbreaker: [190, 216, 555, 782, 823, 915, 960, 985, 1089, 1100],
+        starbreaker: [
+          20, 45, 62, 104, 212, 247, 317, 486, 653, 742, 851, 918, 963, 1030,
+        ],
         ironworks: [62, 82, 355, 372, 832, 1330, 1353, 1373, 1855],
       };
       let first = 0;
@@ -277,30 +299,43 @@ for (const name of process.argv.slice(2)) {
       await shot("retry");
       continue;
     }
-    for (const [id, button, frames] of [
-      ["launch", "south", 4],
-      ["coast", null, 50],
-      ["action", "south", 32],
-      ["steer", "right", 16],
-      ["skill", "east", 6],
-      ["late", null, 75],
-      ["pause", "start", 2],
-      ["resume", "south", 2],
-    ]) {
-      if (button) await call("input", { op: "press", button, frames });
-      else await call("frame", { op: "step", frames });
-      await shot(id);
-    }
-    if (name === "neon" || name === "starbreaker") {
+    if (name === "neon") {
+      for (const [button, frames, id] of [
+        ["start", 1, "street"],
+        ["l", 1, "enter"],
+        ["north", 1, "cockpit"],
+        ["south", 44, "drive"],
+        ["north", 1, "chase"],
+        ["start", 1, "pause"],
+        ["south", 2, "resume"],
+      ]) {
+        await call("input", { op: "press", button, frames });
+        await shot(id);
+      }
+    } else
+      for (const [id, button, frames] of [
+        ["launch", "south", 4],
+        ["coast", null, 50],
+        ["action", "south", 32],
+        ["steer", "right", 16],
+        ["skill", "east", 6],
+        ["late", null, 75],
+        ["pause", "start", 2],
+        ["resume", "south", 2],
+      ]) {
+        if (button) await call("input", { op: "press", button, frames });
+        else await call("frame", { op: "step", frames });
+        await shot(id);
+      }
+    if (name === "starbreaker") {
       await call("input", { op: "press", button: "north", frames: 1 });
       await call("input", { op: "press", button: "south", frames: 33 });
-      await shot(name === "neon" ? "cockpit" : "chase");
-      if (name === "neon") {
-        for (const station of ["palm", "breaks", "silence", "night"]) {
-          await call("input", { op: "press", button: "west", frames: 1 });
-          await call("frame", { op: "step", frames: 6 });
-          await shot(station);
-        }
+      await shot("chase");
+    } else if (name === "neon") {
+      for (const station of ["palm", "breaks", "silence", "night"]) {
+        await call("input", { op: "press", button: "west", frames: 1 });
+        await call("frame", { op: "step", frames: 6 });
+        await shot(station);
       }
     }
     if (name === "neon") {
