@@ -102,7 +102,9 @@ static void seriesIntermission(void) {
                  16, ac);
     }
 #if SHOWCASE == 2
-    if (mode == PAUSE || canContinue)
+    if (mode == PAUSE && insideGallery)
+        cartHint(400, 407, 25, WC_WEST, "", "C   Hold to duck under blue");
+    else if (mode == PAUSE || canContinue)
         cartHint(400, 422, 25, WC_NORTH, "", mode == PAUSE ? "V   City map & garage" : "V   Stay in Port Coral");
 #endif
     cartHint(282, 316, 27, WC_SOUTH, "", mode == PAUSE ? "Resume" : "Retry");

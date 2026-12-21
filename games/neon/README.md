@@ -10,6 +10,21 @@ Walk up to the record stand to hear Mica’s offer. Or press **L1 / E** at the s
 
 **Sell a stolen car.** Walk up to passing traffic and press L1 / E. Get out of sight of the patrols. Quinn’s truck waits on the south waterfront. The buyer pays $1,800 for a GT, $2,250 for a van or $3,200 for a V8. Each of the first five dents costs $250. Slow below 11 km/h in the green ring and press the right shoulder or F. The sale adds to both your score and your account. You continue on foot. Your original car stays where you left it.
 
+## Orchid Gallery
+
+**Take the diamond, then decide whether to risk the ruby.** The gallery is on the east waterfront, just south of Mica’s stand. Pause on the street and press North or V to open the city map. Choose job **7** and press South or Space to mark the door. Approach the gold handles on foot between jobs, with no police pursuit or stolen vehicle. Press the right shoulder or F to enter.
+
+| The laser hall | The diamond | Ruby detour |
+|---|---|---|
+| ![An amber tripwire in front of the blue beam](../../art/neon/screenshot-14.png) | ![The blue diamond beneath the light sculpture](../../art/neon/screenshot-15.png) | ![The ruby by the moving gate](../../art/neon/screenshot-16.png) |
+
+1. Walk with the stick or arrows. Hold South or Space to sprint. Jump over **amber** with East or X, then hold West or C to crouch under **blue**. Wait for the opening in the moving red gate and pass through the middle.
+2. Press the right shoulder or F at the diamond. This starts the countdown. Easy gives you 32 seconds, Arcade and Remix give you 21, and Expert gives you 14. Before taking the diamond you can still leave through the front doors.
+3. Turn around and cross the moving gate. The ruby is on your right as you head back toward the exit. Press the right shoulder or F near it to add **$2,800**. You can skip it and go straight back under blue and over amber.
+4. Press the right shoulder or F at the exit before the shutters close. The diamond pays $3,900. Avoid every beam for a $1,600 bonus, bringing a clean two-jewel haul to **$8,300**. Three alarms or a timeout cost you the take.
+
+Press North or V after a successful escape to continue on the same street. Your parked vehicle stays outside.
+
 ## Coral Post
 
 Before accepting Mica’s job, press **West / C** to launch the newspaper’s drone. You can also launch on foot along the east waterfront between jobs, clear of police and stolen vehicles. There’s no deadline. Your character stays where you launched, so you can walk straight back into a conversation.

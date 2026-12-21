@@ -8,7 +8,7 @@ for (const name of process.argv.slice(2)) {
   const art = process.env.CW_GAME_ART;
   const job = art ? "wire" : process.env.CW_JOB;
   const gardens = name === "moth" && job === "gardens" && process.env.CW_GAME_DEEP;
-  const route = gardens ? "gardens" : name === "neon" && ["wire", "fence", "tour", "yard", "city", "press"].includes(job) ? job : "";
+  const route = gardens ? "gardens" : name === "neon" && ["wire", "fence", "tour", "yard", "city", "press", "gallery"].includes(job) ? job : "";
   const skyjack = name === "neon" && process.env.CW_SKYJACK === "1";
   const dir = resolve("out/gate", art ? name : route || (skyjack ? "skyjack" : name));
   mkdirSync(dir, { recursive: true });
@@ -404,7 +404,8 @@ for (const name of process.argv.slice(2)) {
         ],
         hydro: [30, 62, 85, 107, 145, 260, 407, 467, 620, 802, 840, 1370, 1718, 1780],
         neon:
-          route === "press"
+          route === "gallery" ? [160,222,278,322,369,395,445,510,540,563,590,605,622,676,721,838,918,945,989,1110,1190,1240]
+            : route === "press"
             ? [8, 34, 70, 96, 109, 140, 248, 415, 445, 567, 795, 1032, 1060]
             : route === "city"
             ? [1340, 1380, 1480, 1510, 1540, 1595, 1620, 1660, 1710, 1740,

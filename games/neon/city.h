@@ -1,9 +1,9 @@
 #pragma once
-static const char *stops[] = {"PIER PAYROLL", "WEST EXCHANGE", "GLASS VAULT", "MICA", "COURIER", "QUINN"};
+static const char *stops[] = {"PIER PAYROLL", "WEST EXCHANGE", "GLASS VAULT", "MICA", "COURIER", "QUINN", "ORCHID GALLERY"};
 static const char *models[] = {"SUNSET GT", "KITE 900", "ORCHID V8"};
 static const int prices[] = {0, 3500, 6000};
 static Vector2 stopAt(int i) {
-    return i < 3 ? vaults[i] : i == 3 ? mica : i == 4 ? route[0] : yard;
+    return i < 3 ? vaults[i] : i == 3 ? mica : i == 4 ? route[0] : i == 5 ? yard : galleryDoor;
 }
 // Use the same street directions on both maps. Cut through open plazas
 // when visible and keep the long legs of a detour on road centerlines.
@@ -92,6 +92,8 @@ static void dispatchCar(void) {
     ping(0);
 }
 static bool cityInput(void) {
+    if (insideGallery)
+        return false;
     bool open = pressed(GAMEPAD_BUTTON_RIGHT_FACE_UP, KEY_V);
     if (!cityOpen) {
         if (!open || (mode != PAUSE && !(mode == END && canContinue && age > 28)))
@@ -117,7 +119,7 @@ static bool cityInput(void) {
         message = NULL;
         ping(5);
     } else if (move) {
-        int n = tab ? 3 : 6;
+        int n = tab ? 3 : 7;
         choice = (choice + move + n) % n;
         message = NULL;
         ping(5);

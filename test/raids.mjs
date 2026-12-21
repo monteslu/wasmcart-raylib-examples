@@ -17,6 +17,7 @@ for (const [name, trace, unlock] of [
   ["neon", "neon-tour", 16],
   ["neon", "neon-fence", 16],
   ["neon", "neon-city", 17],
+  ["neon", "neon-gallery", 2048],
   ["neon", "neon-press", 63 << 5],
   ["wildwood", "wildwood", 0],
   ["crystal", "crystal", 0],
@@ -27,7 +28,7 @@ for (const [name, trace, unlock] of [
   const host = new CartHost();
   await host.load("dist/" + name + ".wasc", {});
   prepareReplay(host);
-  const expected = { neon: 13, starbreaker: 8, wildwood: 5, crystal: 3, ironworks: 5, hydro: 5 };
+  const expected = { neon: 16, starbreaker: 8, wildwood: 5, crystal: 3, ironworks: 5, hydro: 5 };
   assert.equal(host.getManifest().art.screenshots.length, expected[name]);
   const inputs = readFileSync(".work/" + trace + "-input.txt", "utf8")
     .trim()
@@ -54,6 +55,19 @@ for (const [name, trace, unlock] of [
   assert.equal(save.medals, 2);
   assert(save.record > 0);
   if (unlock) assert.equal(save.vaults, unlock);
+  if (trace === "neon-gallery") {
+    assert.equal(save.record, 8300);
+    assert.equal(save["port-account"], 8300 * 4);
+    // Load the gallery flag and then earn photo grades in the same ledger.
+    const restored = new CartHost();
+    await restored.load("dist/neon.wasc", { saveData: Buffer.from(host.getSaveData()) });
+    prepareReplay(restored);
+    const press = readFileSync(".work/neon-press-input.txt", "utf8").trim().split(/\s+/).map(Number);
+    for (const buttons of [0, 0, 64, ...press, 0, 0])
+      restored.runFrame([{ connected: true, buttons }]);
+    assert.equal(progress(restored).vaults, 2048 | (63 << 5));
+    assert.equal(progress(restored)["port-account"], 12800 * 4);
+  }
   if (trace === "neon-city") {
     // Publish, buy a V8, bank Pier Payroll, then reload and repeat both jobs.
     // Calling the V8 again should cost nothing and retain the first balance.

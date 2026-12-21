@@ -82,10 +82,10 @@ static void chartView(void) {
     }
     Vector2 from = chart(driver);
     drawDirections(stopAt(choice), chart, 4);
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 7; i++) {
         Vector2 p = chart(stopAt(i));
-        if (i == 3 || i == 4) {
-            Vector2 label = Vector2Add(p, i == 3 ? V(-16,-16) : V(16,12));
+        if (i == 3 || i == 4 || i == 6) {
+            Vector2 label = Vector2Add(p, i == 3 ? V(-16,-16) : i == 6 ? V(-25,4) : V(18,1));
             line(p, label, 1, MILK);
             p = label;
         }
@@ -125,10 +125,10 @@ static void cityPanel(void) {
     pill(446 + tab*155, 74, 155, 32, SEA);
     text("JOBS", 523, 82, 16, tab ? WHITE : INK);
     text("GARAGE", 678, 82, 16, tab ? INK : WHITE);
-    for (int i = 0; i < (tab ? 3 : 6); i++) {
-        int y = 119 + (tab ? 60 : 32) * i;
+    for (int i = 0; i < (tab ? 3 : 7); i++) {
+        int y = 114 + (tab ? 60 : 28) * i;
         Color ink = i == choice ? INK : MILK;
-        pill(446, y, 310, tab ? 53 : 28, i == choice ? SUN : C(17243c));
+        pill(446, y, 310, tab ? 53 : 25, i == choice ? SUN : C(17243c));
         seriesLeft(tab ? models[i] : TextFormat("%d   %s", i+1, stops[i]), 457, y+6, 15, 1, ink);
         text(tab ? vehicleOwned(i) ? "OWNED" : TextFormat("$%d", prices[i])
                  : TextFormat("%d M", (int)Vector2Distance(driver, stopAt(i))), 711, y+6, 14, ink);
@@ -138,7 +138,8 @@ static void cityPanel(void) {
     }
     const char *help[] = {"Raid on foot    /    $2500", "Raid on foot    /    $4250",
                           "Raid on foot    /    $6000", "Meet Mica at the record stand",
-                          "Arrive in your own ride    /    $4500", "Sell a stolen vehicle at the docks"};
+                          "Arrive in your own ride    /    $4500", "Sell a stolen vehicle at the docks",
+                          "Enter on foot    /    Up to $8300"};
     label(message ? message : tab ? "Delivery requires a quiet street" : help[choice],
           601, 322, 310, 15, SEA);
     cartHint(601, 354, 20, WC_DPAD, "", "Left / right tabs     Up / down select");

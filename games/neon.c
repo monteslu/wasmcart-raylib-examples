@@ -1,5 +1,5 @@
 #include <stdbool.h>
-static bool walking;
+static bool walking, insideGallery;
 static int districtStart = 4, banked;
 static bool roaming;
 static bool onWire(void);
@@ -16,7 +16,8 @@ static const int payouts[] = {2500, 4250, 6000, 8100, 9600};
 #define SECONDARY (walking || (mode == TITLE && districtStart != 3) ? "Jump" : "Drift")
 #define PROMPT "Enter"
 #define TIP                                                                                        \
-    (onWire() ? "North / V to talk. R / F for an alternate choice or decoy."             \
+    (insideGallery ? "Jump amber, duck blue, slip through the gap. R / F to take or exit."         \
+     : onWire()    ? "North / V to talk. R / F for an alternate choice or decoy."                  \
      : districtStart == 3 && !walking                                                              \
          ? "R / F fires EMP. Brake with Down and dismount with L / E."                             \
      : walking ? "Fire with North or F. Move off the red sights. Jump to dodge."                   \
@@ -93,9 +94,12 @@ static Vector2 traffic(int i);
 #include "neon/intercept.h"
 #include "neon/crowds.h"
 #include "neon/wire.h"
+static const Vector2 galleryDoor = {182.6f, 83};
 #include "neon/city.h"
 #include "neon/press.h"
+#include "neon/gallery.h"
 static void reset(void) {
+    insideGallery = false;
     press = (PressCamera){0};
     canContinue = cityOpen = false;
     pin = -1;
@@ -180,6 +184,12 @@ static void pursuit(void) {
         finish("BUSTED", false);
 }
 static void step(void) {
+    if (insideGallery) {
+        galleryStep();
+        return;
+    }
+    if (enterGallery())
+        return;
     elapsed += 1.f / 60;
     trafficStep();
     if (saleTicks)
@@ -641,7 +651,12 @@ static void mapPanel(void) {
 #include "neon/wire_art.h"
 #include "neon/city_art.h"
 static RenderTexture2D wetMirror;
+#include "neon/gallery_art.h"
 static void drawCity(bool mirror) {
+    if (insideGallery) {
+        galleryScene(mirror);
+        return;
+    }
     static Shader sh;
     if (!sh.id)
         sh = LoadShader("metropolis.vs", "metropolis.fs");
@@ -771,6 +786,8 @@ static void drawCity(bool mirror) {
         for (int j = -3; j < 3; j++)
             block(i, j, t);
     boardwalk(t);
+    if (Vector2Distance(driver, galleryDoor) < 64)
+        galleryEntrance();
     drawCrowds(cam, mirror);
     if (mode != TITLE && districtStart == 3)
         drawIntercept(t);
@@ -861,6 +878,11 @@ static void drawCity(bool mirror) {
         return;
     }
     mapPanel();
+    if (nearGallery()) {
+        pill(235, 383, 330, 44, Fade(INK, .95f));
+        cartHint(400, 405, 23, WC_KEY, "R/F", "Enter Orchid Gallery");
+        return;
+    }
     if (routing() && !walking) {
         pill(273, 16, 256, 35, Fade(INK, .92f));
         text(TextFormat("%s    %d M", stops[pin], (int)Vector2Distance(driver, stopAt(pin))),

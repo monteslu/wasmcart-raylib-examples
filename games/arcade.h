@@ -282,7 +282,7 @@ int main(void) {
 #if SHOWCASE == 2
     radioInit();
     readAccount(readNumber("port-account"));
-    banked=readNumber("vaults")&2047;
+    banked=readNumber("vaults")&4095;
 #elif SHOWCASE == 4
     battle = LoadMusicStream("hydra.ogg");
 #endif
