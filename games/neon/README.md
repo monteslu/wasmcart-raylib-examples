@@ -31,7 +31,7 @@ This is the opening job. Mica runs a record cart on the seafront. She knows some
 
 **Choose what happens to Jun.** Talk to the witness beside the terminal. Either ending works with either approach.
 
-- **Go public** for $7,700 before expenses. Walk Jun to the City Press van. If you get more than eleven meters ahead, turn back for her. Talk to the reporter when both of you are close to the van.
+- **Go public** for $7,700 before expenses. Walk Jun to the City Press van. If you get more than eleven meters ahead, turn back for her. Look for the blue van with a dish on its roof. Talk to the reporter when both of you are close to the van.
 - **Sell the records** for $9,600 before expenses. Meet the fence and make the exchange. Two agents close in. Keep moving until you reach the safe exit and press North or V to slip away.
 
 You have three lures. Use them once the cameras alert an agent or after choosing a side. Drop one and sprint away while the agents investigate. Don't let them grab you or Jun for long enough to fill the arrest meter. On Easy you have 140 seconds to finish, on Expert 80 and otherwise 105.
@@ -94,7 +94,7 @@ The map faces north. The white arrow shows your heading. Teal squares are open p
 |---|---|
 | ![Driving at sunset](cockpit.png) | ![Standing beside the parked car](walk.png) |
 
-Slow to 21 km/h or less before stepping out. Move and strafe with the left stick or turn with Left and Right and walk with Up and Down, sprint with South or Space and jump with East or X. Look around with the right stick or tilt the view with I and K. Your parked car stays on the map. Approach it and press Left Shoulder or E to get back in.
+Slow to 21 km/h or less before stepping out. Move and strafe with the left stick or turn with Left and Right and walk with Up and Down, sprint with South or Space and jump with East or X. Look around with the right stick or tilt the view with I and K. Cross traffic brakes when drivers anticipate a collision. The chase camera rises over nearby roofs. Your parked car stays on the map. Approach it and press Left Shoulder or E to get back in.
 
 You can collect the six plaza caches on foot or in the car. A live job keeps counting down while you walk.
 

@@ -33,6 +33,7 @@ static void checkBuyer(void) {
         }
         fprintf(trace, "%d\n", pad | taps);
         step();
+        assert(!inVan(driver, walking ? .38f : 1.36f));
     }
     fclose(trace);
     assert(lastSale && walking && !ride && !job && !wanted && score >= lastSale);

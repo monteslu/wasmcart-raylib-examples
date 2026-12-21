@@ -72,6 +72,43 @@ static void tuner(Camera3D cam, float t) {
     limb(weaponPoint(.068, -.042, .01), weaponPoint(.035 - action * .047, -.061, -.041), .021, .014,
          ink);
 }
+static void newsTruck(float t) {
+    if (mode != TITLE && Vector2Distance(driver, pressVan) > 85)
+        return;
+    coupe(pressVan.x, pressVan.y, C(15739a), false, 1, 0);
+    Color steel = finishCoat(C(bdcbd8), 252);
+    Vector3 base = local(0, 2.87f, .94f);
+    DrawCylinderEx(local(0, 2.06f, .94f), base, .16f, .103f, 10, steel);
+    Vector3 axis = Vector3Normalize(P(-.54f, .82f, .31f));
+    Vector3 u = Vector3Normalize(Vector3CrossProduct(axis, P(0, 1, 0)));
+    Vector3 v = Vector3CrossProduct(axis, u);
+    Vector3 feed = Vector3Add(base, Vector3Scale(axis, .96f));
+    Vector3 rim = {0}, last = {0};
+    for (int i = 0; i <= 24; i++) {
+        float a = PI * i / 12;
+        Vector3 spoke = Vector3Add(Vector3Scale(u, cosf(a)), Vector3Scale(v, sinf(a)));
+        Vector3 edge =
+            Vector3Add(base, Vector3Add(Vector3Scale(axis, .32f), Vector3Scale(spoke, .89f)));
+        Vector3 inner =
+            Vector3Add(base, Vector3Add(Vector3Scale(axis, .08f), Vector3Scale(spoke, .48f)));
+        if (i) {
+            DrawTriangle3D(base, last, inner, steel);
+            DrawTriangle3D(base, inner, last, steel);
+            quad(last, rim, edge, inner, steel);
+            DrawCylinderEx(rim, edge, .027f, .027f, 6, carCarbon);
+            if (i % 8 == 0)
+                DrawCylinderEx(edge, feed, .017f, .012f, 5, carCarbon);
+        }
+        rim = edge;
+        last = inner;
+    }
+    DrawSphereEx(feed, .083f, 6, 8, lit(fmodf(t, 1) < .23f ? ROSE : SEA));
+    for (int side = -1; side <= 1; side += 2) {
+        float x = 1.034f * side;
+        lamp(local(x, .84f, -1.4f), local(x, .84f, 1.91f), .036f, SEA);
+        lamp(local(x, .77f, -.64f), local(x, .77f, 1.91f), .022f, ROSE);
+    }
+}
 static void wireScene(Camera3D cam, float t, bool mirror) {
     Wire *w = &wire;
     wireContact(mica, 1, t, mirror);
@@ -134,7 +171,7 @@ static void wireScene(Camera3D cam, float t, bool mirror) {
     for (int j = 0; j < 6; j++)
         DrawCube(P(x, .38 + j * .081, z + .301), .78, .039, .036, silver);
     // The newspaper van, fence's bike and exit marker.
-    coupe(188, 61, C(b2b5b6), false, 1, 1.57);
+    newsTruck(t);
     motorbike(136, 31, .58, false);
     if (w->phase == EXTRACTION)
         pickupBeam(t);

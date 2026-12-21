@@ -27,7 +27,7 @@ Select a cover to open the game guide. Each row shows two moments from Arcade re
 | [<img src="art/wildwood/cover.png" width="120" alt="Wildwood cover">](games/wildwood/README.md)<br>**[Wildwood](games/wildwood/README.md)**<br>Free four companions. Call on their powers to break the curse on Alder. | ![The forest trail](art/wildwood/screenshot-1.png) | ![Breaking Alder’s armor](art/wildwood/screenshot-3.png) |
 | [<img src="art/crystal/cover.png" width="120" alt="Crystal Depths cover">](games/crystal/README.md)<br>**[Crystal Depths](games/crystal/README.md)**<br>Turn geared prisms to light the northern gates, then fight the vault hydra. | ![Directing light through Starwell](art/crystal/screenshot-2.png) | ![Vault hydra](art/crystal/screenshot-3.png) |
 | [<img src="art/starbreaker/cover.png" width="120" alt="Starbreaker cover">](games/starbreaker/README.md)<br>**[Starbreaker](games/starbreaker/README.md)**<br>Fight through the skyline, board the flagship and destroy its core. | ![First assault](art/starbreaker/screenshot-1.png) | ![Fighting inside the flagship](art/starbreaker/screenshot-4.png) |
-| [<img src="art/ironworks/cover.png" width="120" alt="Ironworks cover">](games/ironworks/README.md)<br>**[Ironworks](games/ironworks/README.md)**<br>Chain implosions across four furnaces. | ![First salvo](art/ironworks/screenshot-1.png) | ![Rotor meltdown](art/ironworks/screenshot-3.png) |
+| [<img src="art/ironworks/cover.png" width="120" alt="Ironworks cover">](games/ironworks/README.md)<br>**[Ironworks](games/ironworks/README.md)**<br>Pull the towers apart with magnetic shells, then break the dynamo’s spinning arms. | ![Waterworks implosion](art/ironworks/screenshot-2.png) | ![The spinning dynamo](art/ironworks/screenshot-4.png) |
 
 The D-pad and face button prompts use the [Cartwheel control icons](games/prompt.h). South starts or retries, East returns from results, and Start pauses. On a keyboard use the arrows, Space, X and Enter.
 
@@ -180,7 +180,7 @@ CW_JOB=fence CW_GAME_DEEP=1 node scripts/review.mjs neon
 # Leave the booth by car and return to Mica, or sell a stolen vehicle
 CW_JOB=tour CW_GAME_DEEP=1 node scripts/review.mjs neon
 CW_JOB=yard CW_GAME_DEEP=1 node scripts/review.mjs neon
-# Verify five Neon finishes plus Wildwood, Crystal Depths and Starbreaker
+# Verify five Neon finishes plus a victory in each of the other five 3D games
 WC_LOGIC_REPLAY=1 node test/raids.mjs
 # Optional 8-second gameplay clips with audio
 CW_GAME_VIDEO=1 node scripts/review.mjs $games
@@ -194,7 +194,7 @@ The standard run also captures the alternate views in Neon Pursuit and Starbreak
 
 The simulation tests exercise failures, restarts and wins on all four tiers. They also generate frame-by-frame Arcade inputs in `.work/`. The deep run sends those inputs through Romdev, captures later stages, the result and a retry in `out/gate/`. Inspect the result frames for medals and the retry frames for a reset HUD. The yard replay ends at a vehicle sale, which keeps the current run alive.
 
-To refresh the six 3D artwork sets after both reviews, run the following. The art build hides the HUD during real runs. [Romdev](scripts/review.mjs) replays the pad inputs to a selected moment, takes a background and an icon, then pauses for the [cover lettering](games/lettering.h). The last command restores the playable build with the full gallery embedded. Neon Pursuit includes four more screenshots from Skyjack and The Wire. Starbreaker includes two from inside the flagship.
+To refresh the six 3D artwork sets after both reviews, run the following. The art build hides the HUD during real runs. [Romdev](scripts/review.mjs) replays the pad inputs to a selected moment, takes a background and an icon, then pauses for the [cover lettering](games/lettering.h). The last command restores the playable build with the full gallery embedded. Neon Pursuit includes four more screenshots from Skyjack and The Wire. Starbreaker includes two from inside the flagship. Ironworks includes the dynamo fight and the final meltdown.
 
 ```sh
 CAPTURE_ART=1 scripts/build.sh $games

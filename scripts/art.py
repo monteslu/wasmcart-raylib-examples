@@ -23,7 +23,7 @@ def package_3d():
         'wildwood': ('WILDWOOD', 'ffee85', 118, 391, 1960, 'Valley trails|First rescue|Alder unbound'),
         'crystal': ('CRYSTAL DEPTHS', '75fff5', 79, 780, 1645, "Garden shrine|Starwell prisms|Vault hydra"),
         'starbreaker': ('STARBREAKER', 'ff9564', 20, 247, 918, 'City airspace|Dogfight|Flagship battle'),
-        'ironworks': ('IRONWORKS', 'ffb633', 372, 1330, 1855, 'Perfect magnet|Rotor arms|Meltdown'),
+        'ironworks': ('IRONWORKS', 'ffb633', 62, 372, 925, 'Smelter|Waterworks|Sky Dock'),
     }
     for name, (title, accent, first, second, third, labels) in gallery.items():
         src = Path('out/gate') / name
@@ -42,6 +42,7 @@ def package_3d():
         for stage, tick, label in {
             'neon': [('skyjack', 95, 'Helmet view · EMP'), ('skyjack', 511, 'Motorcycle getaway'),
                      ('fence', 330, 'Copying the records'), ('wire', 687, 'Jun at the terminal')],
+            'ironworks': [('ironworks', 1330, 'Dynamo'), ('ironworks', 1855, 'Meltdown')],
             'starbreaker': [('starbreaker', 1558, 'Boarding the flagship'), ('starbreaker', 1851, 'The reactor')],
         }.get(name, []):
             filename = f'screenshot-{len(spec["screenshots"])+1}.png'

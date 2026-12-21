@@ -51,7 +51,14 @@ static bool plaza(int x, int z) {
 }
 // All city blocks and the minimap use the same footprint. Open boardwalks
 // allow diagonal shortcuts that the patrol cars will not attempt.
+static const Vector2 pressVan = {185.5f, 52.5f};
+static bool inVan(Vector2 p, float pad) {
+    return districtStart == 4 && fabsf(p.x - pressVan.x) < 1.12f + pad &&
+           fabsf(p.y - pressVan.y) < 2.35f + pad;
+}
 static bool blocked(Vector2 p) {
+    if (inVan(p, .38f))
+        return true;
     if (fabsf(p.x) > 201.4f || fabsf(p.y) > 201.4f)
         return true;
     int ix = floorf(p.x / 64), iz = floorf(p.y / 64);
@@ -70,18 +77,12 @@ static const Color carPalette[] = {{83, 134, 193, 255},
                                    {153, 37, 74, 255},
                                    {95, 195, 182, 255},
                                    {220, 119, 18, 255}};
-static Vector2 traffic(int i) {
-    if (taken & (1u << i))
-        return V(600, 600);
-    int lane = i % 7;
-    float side = i % 2 ? -1 : 1;
-    float road = lane * 64 - 192 + side * 3.4f;
-    float f = fmodf(seed(i + 94) * 396 + elapsed * (8 + 7 * seed(i + 25)), 396) - 198;
-    return i < 14 ? V(road, -side * f) : V(side * f, road);
-}
 static void pursuit(void);
+static int squad(void);
+static Vector2 traffic(int i);
 #include "neon/walk.h"
 #include "neon/raid.h"
+#include "neon/traffic.h"
 #include "neon/buyer.h"
 #include "neon/intercept.h"
 #include "neon/crowds.h"
@@ -94,6 +95,7 @@ static void reset(void) {
     steer = heading = course = chase = motor = skid = elapsed = boostPower = 0;
     hit = job = flash = popup = nitro = score = ticket = scenic = 0;
     heat = danger = deadline = 0;
+    resetTraffic();
     newStreet();
     newFlight();
     resetCrowds();
@@ -167,6 +169,7 @@ static void pursuit(void) {
 }
 static void step(void) {
     elapsed += 1.f / 60;
+    trafficStep();
     if (saleTicks)
         saleTicks--;
     if (hit)
@@ -269,12 +272,12 @@ static void step(void) {
         Vector2 delta = Vector2Scale(facing(course), motor / 60);
         bool wall = false;
         Vector2 next = V(driver.x + delta.x, driver.y);
-        if (!blocked(next))
+        if (!blocked(next) && !inVan(next, 1.36f))
             driver = next;
         else
             wall = true;
         next = V(driver.x, driver.y + delta.y);
-        if (!blocked(next))
+        if (!blocked(next) && !inVan(next, 1.36f))
             driver = next;
         else
             wall = true;
@@ -632,6 +635,16 @@ static void drawCity(bool mirror) {
     Camera3D cam = {P(camPos.x, (ridingBike() ? 1.82f : 2.78f) + drift, camPos.y),
                     P(gaze.x, ridingBike() ? 1.04f : .62f, gaze.y), P(steer * .054f, 1, 0),
                     58 + boostPower * 8, CAMERA_PERSPECTIVE};
+    // Lift the boom while retaining the car's screen position. A wall
+    // behind the player also requires a steeper view over the roof.
+    float reach = Vector2Distance(driver, camPos);
+    float fullReach = ridingBike() ? 4.45f : 7.58f;
+    float tight = Clamp(1 - reach / fullReach, 0, 1);
+    if (mode != TITLE && !walking) {
+        cam.position.y += cameraLift + tight * 3.1f;
+        cam.target = Vector3Lerp(cam.target, P(driver.x, .65f, driver.y), tight);
+        cam.target.y -= cameraLift * (1-tight);
+    }
     if (mode == TITLE) {
         cam.position = P(driver.x - 2.77f + .38f * sinf(t * .43f), 2.04f, driver.y + 5.79f);
         cam.target = P(driver.x - .57f, -.24f, driver.y - 3.86f);
@@ -746,6 +759,9 @@ static void drawCity(bool mirror) {
         float yaw = (i < 14 ? 0 : PI * .5f) + (i % 2 ? PI : 0);
 
         coupe(v.x, v.y, carPalette[i % 5], false, i % 3, yaw);
+        if (drivers[i].yieldTicks)
+            for (int s = -1; s <= 1; s += 2)
+                lamp(local(.22f*s, .72f, 2.26f), local(.89f*s,.72f,2.26f),.078f,C(ff4735));
     }
     for (int i = 0; i < squad(); i++) {
         Vector2 p = patrol[i];

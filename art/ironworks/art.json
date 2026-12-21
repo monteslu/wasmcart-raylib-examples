@@ -7,14 +7,22 @@
   "screenshots": [
     {
       "path": "screenshot-1.png",
-      "label": "Perfect magnet"
+      "label": "Smelter"
     },
     {
       "path": "screenshot-2.png",
-      "label": "Rotor arms"
+      "label": "Waterworks"
     },
     {
       "path": "screenshot-3.png",
+      "label": "Sky Dock"
+    },
+    {
+      "path": "screenshot-4.png",
+      "label": "Dynamo"
+    },
+    {
+      "path": "screenshot-5.png",
       "label": "Meltdown"
     }
   ]

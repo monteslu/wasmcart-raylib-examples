@@ -5,6 +5,7 @@ in vec4 tint;
 uniform vec4 blast;
 uniform vec4 stacks[13];
 uniform float clock;
+uniform float zone;
 out vec4 finalColor;
 float hash(vec2 p){
  vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);
@@ -22,7 +23,8 @@ float billow(vec2 p){
 void main(){
  vec3 eye=vec3(0.,5.,17.);
  vec3 view=normalize(eye-pos),n=normalize(cross(dFdx(pos),dFdy(pos)));
- vec3 heat=vec3(1.,.234,.044);
+ vec3 heat=zone==1.?vec3(.056,.67,1.):zone==2.?vec3(1.,.32,.54):
+           zone==3.?vec3(.62,.21,1.):vec3(1.,.234,.044);
  vec3 c=tint.rgb;
  if(tint.a>.815 && tint.a<.84){
    float x=abs(pos.x)-9.3;
@@ -54,7 +56,17 @@ void main(){
    float f=billow(p+flow*3.);
    float crust=smoothstep(.02,.23,abs(.57-f));
    vec3 lava=mix(vec3(1.8,.77,.14),vec3(.99,.075,.006),crust);
-   if(tint.a<.3){
+   if(zone==1.) {
+     float foam=smoothstep(.59,.82,f+.065*sin(flow*32.));
+     float sheen=pow(max(0.,1.-abs(f-.6)*4.),6.);
+     c=mix(vec3(.012,.079,.17),vec3(.04,.46,.52),f)+heat*(foam+.42*sheen);
+     if(tint.a<.3) c*=.46+.25*sin(p.x+f*4.);
+     else c+=vec3(.74,.88,1.)*(foam*.41+.14);
+   } else if(zone>1.) {
+     float streak=pow(max(0.,1.-abs(flow-.57)*4.),5.);
+     c=vec3(.015,.022,.074)+heat*(.12+streak*.26+f*.15);
+     c+=heat*exp(-abs(pos.z-1.4)*2.)*.4;
+   } else if(tint.a<.3){
      c=mix(lava,vec3(.13,.036,.048),smoothstep(.13,.18,abs(.49-f)+.11*(flow-.5)));
      c*=.4+.19*grain(p*3.);
      c+=vec3(1.,.62,.09)*pow(clamp(1.-abs(.57-f)*27.,0.,1.),4.)*.44;
@@ -112,7 +124,11 @@ void main(){
  c+=bounce*(blast.w<0.?vec3(.03,.87,1.):vec3(1.,.44,.1));
  c+=(blast.w<0.?vec3(.07,.76,1.):vec3(1.,.65,.25))*abs(blast.w)/(1.+dot(pos-blast.xyz,pos-blast.xyz));
  float steam=exp(-abs(pos.y-2.)*.41)*.34;
- vec3 fog=mix(vec3(.093,.146,.215),vec3(.91,.285,.048),steam);
+ vec3 fog=mix(zone==2.?vec3(.27,.11,.28):zone==3.?vec3(.06,.03,.14):vec3(.093,.146,.215),heat,steam);
+ if(zone>0. && tint.a>.99) {
+    float grazing=pow(1.-abs(dot(view,n)),3.);
+    c+=heat*(.12+.24*grazing)*max(.0,dot(n,normalize(vec3(.35,.79,-.25))));
+ }
  float depth=max(0.,-pos.z-1.);
  c=mix(c,fog,1.-exp(-depth*.046));
  if(depth>1.) {

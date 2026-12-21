@@ -301,8 +301,16 @@ static void step(void) {
             b->p = add(b->p, b->v);
             b->v.y -= .009f;
             b->life--;
-            if (b->p.y < -1)
-                b->life = 0;
+            if (b->p.y < -1) {
+                if (stage == 1 && b->size > .14f && b->v.y < -.09f) {
+                    // Hot shards kick up a short spray on hitting the tailrace.
+                    b->p.y = -1;
+                    b->v.y *= -.54f;
+                    b->size = .065f;
+                    b->life = 22;
+                } else
+                    b->life = 0;
+            }
         }
     if (!reactors) {
         if (++delay == 90) {
@@ -331,6 +339,7 @@ static void conduit(Vector3 a, Vector3 b, float r, Color c) {
         bar(Vector3Lerp(a, b, u + .012f), Vector3Lerp(a, b, u + .03f), r * 1.32f, C(ba7953));
     }
 }
+#include "ironworks/mill.h"
 static void factory(float t) {
     DrawCube(P(0, -1.5f, 0), 70, .2f, 42, (Color){0, 0, 0, 45});
     DrawCube(P(0, -.58f, 0), 19, 1.2f, 2.5f, C(302a30));
@@ -345,6 +354,18 @@ static void factory(float t) {
         DrawCube(add(port, P(0, 0, .05f)), .29f, open, .025f, emissive(C(ff5b14)));
         if (i % 4 == 1)
             DrawCube(add(port, P(.24f, .26f, 0)), .1f, .91f, .19f, C(272d39));
+    }
+    if (stage == 1) {
+        quench(t / 60);
+        return;
+    }
+    if (stage == 2) {
+        skyport(t / 60);
+        return;
+    }
+    if (stage == 3) {
+        dynamo(t / 60);
+        return;
     }
     // The converter bowl, a distant blast house and a cable-stayed crane.
     Vector3 tank = P(-6, 5, -11);
@@ -594,6 +615,8 @@ static void render(void) {
                      squeeze  ? -2.5f
                      : magnet ? -heat * .15f
                               : heat * .17f};
+    float zone = stage;
+    SetShaderValue(sky, GetShaderLocation(sky, "zone"), &zone, SHADER_UNIFORM_FLOAT);
     SetShaderValue(sky, GetShaderLocation(sky, "clock"), &seconds, SHADER_UNIFORM_FLOAT);
     BeginShaderMode(sky);
     DrawRectangle(0, 0, 800, 450, WHITE);
@@ -605,6 +628,7 @@ static void render(void) {
     cam.fovy += .097f * kick;
     BeginMode3D(cam);
     BeginShaderMode(metal);
+    SetShaderValue(metal, GetShaderLocation(metal, "zone"), &zone, SHADER_UNIFORM_FLOAT);
     SetShaderValue(metal, GetShaderLocation(metal, "clock"), &seconds, SHADER_UNIFORM_FLOAT);
     SetShaderValue(metal, GetShaderLocation(metal, "blast"), &pulse, SHADER_UNIFORM_VEC4);
     // One column is represented by its actual lower and upper faces. As
@@ -639,10 +663,10 @@ static void render(void) {
                 DrawCubeV(b.p, P(b.size, b.size * .6f, b.size), C(915448));
             else
                 DrawCylinderEx(b.p, sub(b.p, mul(b.v, 2)), b.size, .001f, 4,
-                               emissive(b.life > 30 ? MILK : SUN));
+                               emissive(stage == 1 && b.size == .065f ? SEA : b.life > 30 ? MILK : SUN));
         }
     // Billowing steam catches firelight where each stream meets the slag pool.
-    for (int side = -1; side <= 1; side += 2) {
+    for (int side = -1; stage < 2 && side <= 1; side += 2) {
         float x = side * 9.3f;
         Vector3 a = P(x - 3, -1.46f, -1.44f), b = P(x + 3, -1.46f, -1.44f);
         Vector3 c = add(b, P(0, 10, 0)), d = add(a, P(0, 10, 0));
@@ -708,7 +732,7 @@ static void render(void) {
     pill(617, 14, 166, 41, Fade(INK, .86f));
     text(TextFormat("%07d", score), 700, 25, 19, MILK);
     text(stage == 3 ? (reactors > 1 ? "BREAK THE ARMS" : TextFormat("CORE   %d / 3", heart))
-                    : TextFormat("FURNACE   %d / 4", stage + 1),
+                    : (const char *[]){"01   SMELTER", "02   WATERWORKS", "03   SKY DOCK"}[stage],
          400, 23, 19, WHITE);
     pill(15, 387, 183, 49, Fade(INK, .87f));
     wcGlyph(WC_SOUTH, 36, 400, 22, "");

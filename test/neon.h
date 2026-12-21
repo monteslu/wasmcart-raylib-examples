@@ -1,8 +1,33 @@
 #include "buyer.h"
 #include "neon/wire_test.h"
 #include "skyjack.h"
+static void checkTraffic(void) {
+    reset();
+    assert(blocked(pressVan));
+    // Leave clearance for both intersecting lanes past the news truck.
+    for (int i = 0; i <= 12; i++) {
+        assert(!inVan(V(188.6f, 47 + i), 1.36f));
+        assert(!inVan(V(179 + i, 60.6f), 1.36f));
+    }
+    assert(shouldYield(V(9, -9), V(1, 0), 12, V(0, 12)));
+    assert(!shouldYield(V(9, -9), V(1, 0), 12, V(0, -12)));
+    walking = false;
+    driver = Vector2Add(traffic(4), V(0, -7));
+    for (int i = 0; i < 35; i++) {
+        elapsed += 1.f / 60;
+        trafficStep();
+    }
+    assert(drivers[4].yieldTicks && !drivers[4].speed);
+    assert(cameraLift > 2 && Vector2Distance(driver, traffic(4)) > 3);
+    driver = V(0, 0);
+    taken = (1u << 28) - 1;
+    for (int i = 0; i < 100; i++)
+        trafficStep();
+    assert(!drivers[4].yieldTicks && drivers[4].speed > 8 && cameraLift < .05f);
+}
 static void checkGame(void) {
     assert(districtStart == 4);
+    checkTraffic();
     mode = PLAY;
     reset();
     assert(onWire() && walking && nearbyRide() == 0);

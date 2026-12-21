@@ -149,6 +149,7 @@ static Color textile(Color c) {
 static void limb(Vector3 a, Vector3 b, float start, float end, Color c) {
     DrawCylinderEx(a, b, start, end, 6, textile(c));
 }
+#include "portrait.h"
 static void crowdPerson(const Citizen *p, float d, bool mirror) {
     tailored = p->role != 0;
     int id = p->id;
@@ -309,75 +310,50 @@ static void crowdPerson(const Citizen *p, float d, bool mirror) {
             limb(shoulder, hand, .073f, .048f, coat);
     }
     float y = hip + .687f, z = lean + .04f;
-    Vector3 skull = joint(f, 0, y, z);
-    DrawSphereEx(skull, .125f * unit,
-                 p->role  ? 12
-                 : detail ? 6
-                          : 3,
-                 p->role  ? 18
-                 : detail ? 8
-                          : 5,
-                 textile(skin));
-    if (detail) {
-        limb(joint(f, 0, y - .131f, z + .027f), skull, .076f, .118f, skin);
-        DrawSphereEx(joint(f, 0, y + .058f, z - .027f), .132f * unit, 5, 7, textile(hair));
-        if (style == 3)
-            limb(joint(f, 0, y - .14f, z - .067f), joint(f, 0, y + .066f, z - .04f), .154f, .128f,
-                 hair);
-        if (style == 4)
-            DrawSphereEx(joint(f, 0, y + .15f, z - .106f), .087f, 4, 6, textile(hair));
-        if (style == 1) {
-            limb(joint(f, 0, y + .043f, z), joint(f, 0, y + .184f, z), .152f, .108f, coat);
-            limb(joint(f, 0, y + .067f, z + .052f), joint(f, 0, y + .081f, z + .052f), .153f, .152f,
-                 coat);
-        }
-        if (p->role && nearby) {
-            if (p->role == 1 || p->role == 3 || p->role == 5) {
-                for (int j = -3; j <= 3; j++) {
-                    float sway = .009 * sinf(stride + j);
-                    limb(joint(f, j * .026, y + .165 + sway, z - .052),
-                         joint(f, j * .034, y + .078 + sway, z + .074), .052, .034, hair);
-                }
+    if (p->role && nearby) {
+        contactHead(f, p, y, z, skin, hair, coat);
+        limb(joint(f, -.118, hip + .411, lean + .177), joint(f, -.054, hip + .411, lean + .199),
+             .017, .017, p->role > 5 ? ROSE : SEA);
+    } else {
+        Vector3 skull = joint(f, 0, y, z);
+        DrawSphereEx(skull, .125f * unit,
+                     p->role  ? 12
+                     : detail ? 6
+                              : 3,
+                     p->role  ? 18
+                     : detail ? 8
+                              : 5,
+                     textile(skin));
+        if (detail) {
+            limb(joint(f, 0, y - .131f, z + .027f), skull, .076f, .118f, skin);
+            DrawSphereEx(joint(f, 0, y + .058f, z - .027f), .132f * unit, 5, 7, textile(hair));
+            if (style == 3)
+                limb(joint(f, 0, y - .14f, z - .067f), joint(f, 0, y + .066f, z - .04f), .154f,
+                     .128f, hair);
+            if (style == 4)
+                DrawSphereEx(joint(f, 0, y + .15f, z - .106f), .087f, 4, 6, textile(hair));
+            if (style == 1) {
+                limb(joint(f, 0, y + .043f, z), joint(f, 0, y + .184f, z), .152f, .108f, coat);
+                limb(joint(f, 0, y + .067f, z + .052f), joint(f, 0, y + .081f, z + .052f), .153f,
+                     .152f, coat);
             }
-            if (p->role == 3 || p->role == 2 || p->role == 4) {
+            if (nearby) {
                 for (int j = -1; j <= 1; j += 2) {
-                    limb(joint(f, j * .033, y - .003, z + .105),
-                         joint(f, j * .071, y - .003, z + .099), .016, .014, MILK);
-                    DrawSphereEx(joint(f, j * .05, y + .001, z + .127), .005, 4, 5, MILK);
+                    DrawSphereEx(joint(f, j * .046f, y - .005f, z + .114f), .013f, 3, 4, INK);
+                    DrawSphereEx(joint(f, j * .116f, y - .024f, z), .027f, 3, 4, textile(skin));
+                    limb(joint(f, j * .028f, y + .017f, z + .116f),
+                         joint(f, j * .067f, y + .026f, z + .102f), .007f, .006f, hair);
                 }
-            }
-            Color pin = p->role > 5 ? ROSE : SEA;
-            limb(joint(f, -.118, hip + .411, lean + .177), joint(f, -.054, hip + .411, lean + .199),
-                 .017, .017, pin);
-            if (p->role == 1 || p->role >= 5) {
-                for (int j = -1; j <= 1; j += 2)
-                    limb(joint(f, .012 * j, y + .007, z + .12),
-                         joint(f, .096 * j, y + .011, z + .095), .035, .029, C(151b35));
-                for (int h = -1; h <= 1; h += 2)
-                    limb(joint(f, .029 * h, y + .017, z + .157),
-                         joint(f, .064 * h, y + .014, z + .141), .003, .003, SEA);
-                limb(joint(f, -.1, y + .036, z + .1), joint(f, .1, y + .036, z + .1), .007, .007,
-                     C(e8b568));
-            }
-            if (p->role == 1) {
-                for (int j = -1; j <= 1; j += 2)
-                    limb(joint(f, .13 * j, y - .033, z), joint(f, .13 * j, y - .122, z), .014, .009,
-                         SUN);
+                limb(joint(f, 0, y + .014f, z + .109f), joint(f, 0, y - .039f, z + .144f), .012f,
+                     .022f, skin);
+                limb(joint(f, -.031f, y - .073f, z + .114f),
+                     joint(f, .031f, y - .073f + (p->role ? .009f * sinf(stride * 4) : 0),
+                           z + .114f),
+                     .007f, .007f, C(763f43));
             }
         }
-        if (nearby) {
-            for (int j = -1; j <= 1; j += 2) {
-                DrawSphereEx(joint(f, j * .046f, y - .005f, z + .114f), .013f, 3, 4, INK);
-                DrawSphereEx(joint(f, j * .116f, y - .024f, z), .027f, 3, 4, textile(skin));
-                limb(joint(f, j * .028f, y + .017f, z + .116f),
-                     joint(f, j * .067f, y + .026f, z + .102f), .007f, .006f, hair);
-            }
-            limb(joint(f, 0, y + .014f, z + .109f), joint(f, 0, y - .039f, z + .144f), .012f, .022f,
-                 skin);
-            limb(joint(f, -.031f, y - .073f, z + .114f),
-                 joint(f, .031f, y - .073f + (p->role ? .009f * sinf(stride * 4) : 0), z + .114f),
-                 .007f, .007f, C(763f43));
-        }
+    }
+    if (detail) {
         Vector3 floor = joint(f, 0, .005f, 0);
         limb(floor, Vector3Add(floor, P(0, .004f, 0)), .29f, .29f, C(151628));
     }

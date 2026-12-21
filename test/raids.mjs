@@ -1,5 +1,5 @@
 // Verify the packed cartridges with the same pad traces used for the videos.
-// Run scripts/expedition.sh neon starbreaker wildwood crystal before this optional long test.
+// Run scripts/expedition.sh before this optional long test.
 import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -19,11 +19,13 @@ for (const [name, trace, unlock] of [
   ["wildwood", "wildwood", 0],
   ["crystal", "crystal", 0],
   ["starbreaker", "starbreaker", 0],
+  ["ironworks", "ironworks", 0],
+  ["hydro", "hydro", 0],
 ]) {
   const host = new CartHost();
   await host.load("dist/" + name + ".wasc", {});
   prepareReplay(host);
-  const expected = { neon: 7, starbreaker: 5, wildwood: 3, crystal: 3 };
+  const expected = { neon: 7, starbreaker: 5, wildwood: 3, crystal: 3, ironworks: 5, hydro: 3 };
   assert.equal(host.getManifest().art.screenshots.length, expected[name]);
   const inputs = readFileSync(".work/" + trace + "-input.txt", "utf8")
     .trim()

@@ -25,14 +25,24 @@ Holding the magnet button as you fire pulls nearby blocks into the shell before 
 * **Casings** are worth 40 points. Collapse a column from below and the remaining blocks fall together.
 * **Unused shells** are worth 250 points each at the end of a furnace.
 
-The first furnace has three stationary towers. Try a shot between the left reactor and its orange neighbor. The second has a sliding platform. Lead it slightly, then wait for the blocks to settle. In the third furnace the center section and outer towers move in opposite directions. A well-timed magnetic shot can catch two towers.
+## Through the mill
 
-In the fourth furnace, five armored arms spin around a red core. Aim ahead of a moving arm. A perfect magnet can catch two adjacent arms near the ends of their orbit. Once the core turns cyan, hit it three times to destroy the mill.
+**Smelter** has three stationary towers. Try a shot between the left reactor and its orange neighbor.
+
+**Waterworks** has a sliding platform beside a waterwheel. Lead it slightly, then wait for the blocks to settle.
+
+**Sky Dock** sends the center section and outer towers in opposite directions under a freight airship. A well-timed magnetic shot can catch two towers.
+
+| Waterworks | Sky Dock |
+|---|---|
+| ![Waterwheel and spillways](../../art/ironworks/screenshot-2.png) | ![Airship overhead](../../art/ironworks/screenshot-3.png) |
+
+**Dynamo** has five armored arms spinning around a red core. Aim ahead of a moving arm. A perfect magnet can catch two adjacent arms near the ends of their orbit. Once the core turns cyan, hit it three times to destroy the mill.
 
 Use Up or Down on the title screen to change difficulty. Easy gives more shells and slower platforms. Expert starts with six shells and adds one per furnace. Win to unlock Remix, which moves the towers from the first shot.
 
-## Behind the scene
+## How it works
 
-[ironworks.c](../ironworks.c) models the stacks, debris, pressure gauge, counter-moving platforms and final turbine. [foundry.fs](foundry.fs) draws the molten metal, oxidized steel and moving blast light. [fumes.fs](fumes.fs) layers wind-driven smoke behind the mill.
+[ironworks.c](../ironworks.c) models the stacks, debris, pressure gauge, counter-moving platforms and final turbine. [mill.h](mill.h) builds the moving waterwheel, freight airship and dynamo. [foundry.fs](foundry.fs) draws the molten metal, oxidized steel and moving blast light. [fumes.fs](fumes.fs) layers wind-driven smoke behind the mill.
 
-![Later in the run](../../art/ironworks/screenshot-2.png)
+![Final meltdown](../../art/ironworks/screenshot-5.png)
