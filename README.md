@@ -1,8 +1,14 @@
-# WASMCart raylib examples
+# WASMCart games with raylib and Romdev
+
+**[WASMCart](https://wasmcart.org) · [raylib](https://www.raylib.com/) · [Romdev](https://github.com/monteslu/romdev)**
+
+**16 playable cartridges** · 12 original games in C and four public-domain ports in C and C++.
+
+Build a standalone `.wasc` with the [wasmcart-raylib SDK](https://github.com/wasmcart/wasmcart-raylib) and raylib 6.2. Use **Romdev** to play back controller inputs, compare screenshots, record video with sound and measure GPU frame times. Replaying the same run makes a camera, lighting or gameplay change easy to check.
+
+[Build a cartridge](#build-on-linux-x86-64) · [Replay a game in Romdev](#replaying-the-3d-games-in-romdev) · [Get the latest successful build](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml?query=branch%3Amain+is%3Asuccess)
 
 [![Raylib cartridges](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml/badge.svg)](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml)
-
-**16 cartridges** · 12 original games in C and 4 public-domain ports in C and C++. Each builds as a standalone [WASMCart](https://wasmcart.org) cartridge with [wasmcart-raylib](https://github.com/wasmcart/wasmcart-raylib) and raylib 6.2.
 
 **[Download the previous six originals](https://github.com/monteslu/wasmcart-raylib-examples/releases/tag/v1.5.0)**. Open a `.wasc` file in a GLES-capable WASMCart player. With Node 24 and a desktop display, try `npx --yes --package wasmcart@0.46.1 wasmcart-play brine.wasc` from your downloads folder.
 
