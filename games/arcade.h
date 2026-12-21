@@ -29,6 +29,8 @@ static Font font;
 static Music music;
 #ifdef SHOWCASE
 #include "foley.h"
+#elif defined(CIRCUIT_GAME)
+#include "circuit/audio.h"
 #endif
 static Sound tones[12];
 static bool replaying;
@@ -81,12 +83,19 @@ static int readNumber(const char *key) {
     return value;
 }
 static const char *scoreKey(void) {
+#ifdef CIRCUIT_GAME
+    static const char *bossKeys[] = {"mantis-easy","mantis","mantis-expert","mantis-remix"};
+    if (hunt) return bossKeys[difficulty];
+#endif
 #ifdef STORY_ACTIVE
     if (STORY_ACTIVE) return storyRecords[difficulty];
 #endif
     return records[difficulty];
 }
 static int badgeFor(bool multiplayer) {
+#ifdef CIRCUIT_GAME
+    if (hunt) return 1 << (difficulty+8);
+#endif
 #ifdef STORY_ACTIVE
     if (STORY_ACTIVE && !multiplayer) return 1 << (difficulty+8);
 #endif
@@ -265,7 +274,7 @@ int main(void) {
 #endif
     short sample[6000];
     for (int i = 0; i < 12; i++) {
-#ifdef SHOWCASE
+#if defined(SHOWCASE) || defined(CIRCUIT_GAME)
         makeCue(sample, i);
 #else
         for (int j = 0; j < 6000; j++) {
@@ -282,6 +291,13 @@ int main(void) {
     reset();
     while (!WindowShouldClose()) {
         if (mode == TITLE) {
+#ifdef CIRCUIT_GAME
+            if (wcAnyPress(L, KEY_LEFT) || wcAnyPress(R, KEY_RIGHT)) {
+                hunt = !hunt;
+                readRecords();
+                ping(4);
+            }
+#endif
 #if SHOWCASE == 2
             if(districtStart<3 && wcAnyPress(GAMEPAD_BUTTON_RIGHT_FACE_LEFT,KEY_C)){
                 chooseBike=!chooseBike;

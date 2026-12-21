@@ -40,7 +40,7 @@ Select a game below for its illustrated **how-to-play guide**. All six run at 19
 | [<img src="art/sunskip/cover.png" width="132" alt="sunskip cover">](games/sunskip/README.md) | [![Hoisting a survivor](art/sunskip/screenshot-3.png)](games/sunskip/README.md) | **[Sunskip](games/sunskip/README.md)**<br>Helicopter rescue, Slalom and split-screen Racing | 1–4 |
 | [<img src="art/court/cover.png" width="132" alt="court cover">](games/court/README.md) | [![A four-player volley](art/court/screenshot-6.png)](games/court/README.md) | **[Comet Court](games/court/README.md)**<br>Quick Strikes in Singles and team smashes in Doubles | 1–4 |
 | [<img src="art/reef/cover.png" width="132" alt="reef cover">](games/reef/README.md) | [![Chasing glowing pearls](art/reef/screenshot-3.png)](games/reef/README.md) | **[Reef Raiders](games/reef/README.md)**<br>Steal pearls, parry pulses and bank the crown | 1–4 |
-| [<img src="art/circuit/cover.png" width="132" alt="circuit cover">](games/circuit/README.md) | [![Reversing an electric rail](art/circuit/screenshot-1.png)](games/circuit/README.md) | **[Circuit Panic](games/circuit/README.md)**<br>Reverse live rails and knock rivals into their path | 1–4 |
+| [<img src="art/circuit/cover.png" width="132" alt="circuit cover">](games/circuit/README.md) | [![Breaking the Mantis shield](art/circuit/screenshot-5.png)](games/circuit/README.md) | **[Circuit Panic](games/circuit/README.md)**<br>Fight Mantis together or turn the rails against your rivals | 1–4 |
 | [<img src="art/brine/cover.png" width="132" alt="brine cover">](games/brine/README.md) | [![Evading the trench predator](art/brine/screenshot-2.png)](games/brine/README.md) | **[Brine & Brass](games/brine/README.md)**<br>Pilot a sub and explore flooded decks in a diving suit | 1 |
 | [<img src="art/moth/cover.png" width="132" alt="moth cover">](games/moth/README.md) | [![Turning branches in a garden](art/moth/screenshot-2.png)](games/moth/README.md) | **[Mothlight](games/moth/README.md)**<br>Connect flowers in 12 moonlit gardens | 1 |
 
@@ -48,11 +48,11 @@ Select a game below for its illustrated **how-to-play guide**. All six run at 19
 
 **Use Up or Down on the title or lobby screen to choose Easy, Arcade or Expert.** Arcade is the default. Complete the adventure or win a match with a human player to earn a medal and unlock Remix in that cartridge. Each mode and difficulty tracks its own best score and medal. Existing personal bests count toward Arcade. Start pauses play and shows a gameplay tip.
 
-Use Left or Right on the title screen to switch activities in Sunskip, Brine & Brass and Comet Court. Each mode has its own music and record.
+Use Left or Right on the title screen to switch activities in Sunskip, Brine & Brass and Comet Court. In Circuit Panic, Left or Right switches between Mantis and Live Rails. Each mode keeps its own record.
 
 **Read the filled dot on the diamond.** South is the bottom face button and East is the one on the right. These are physical positions regardless of the letters or symbols printed on your controller.
 
-* In Racing, Doubles, Reef Raiders and Circuit Panic, press South to join, East to leave, then Start on a joined controller to play. Seats fill in join order. The game supplies CPU opponents and teammates for open seats.
+* In Racing, Doubles, Reef Raiders and Circuit Panic, press South to join, East to leave, then Start on a joined controller to play. Seats fill in join order. The game supplies CPU opponents and teammates for open seats except in Mantis, where the boss scales to your squad.
 * One person can join on the keyboard with Space. Use the arrows to move, Space for South, X for East and Enter for Start.
 * If a controller drops out, play stops. Reconnect it on the same host port or press East on another pad to let a CPU finish that seat's match.
 * Start pauses. South resumes and East goes back to the title. After the result, South starts a rematch with the same seats and East returns to the lobby.
@@ -85,7 +85,9 @@ Watch for the roaming crown six seconds into the match. Carry it back to your ow
 
 [Open the illustrated Circuit Panic guide](games/circuit/README.md)
 
-Press Space to join and Enter to start, or use the bottom face button and Start on a controller. Look for **YOU**. The arrows at an edge show where a moving line will come from. Wait for the **Jump** prompt, then press Space or the bottom face button to jump in place. If you jump when the arrows first appear, you may land on the line. Pause with Enter or Start for a guide.
+**Mantis** opens with a team of one to four pilots against a mechanical insect. Join with South or Space and launch with Start or Enter. Hold West or C to fire, dash into gold shots with East or X, and jump red shockwaves with South or Space. Drive through the mint cells to break the shield. Fly over a downed teammate to revive them once.
+
+**Live Rails** is the competitive mode. Press Left or Right in the lobby to select it. Press Space to join and Enter to start, or use the bottom face button and Start on a controller. Look for **YOU**. The arrows at an edge show where a moving line will come from. Wait for the **Jump** prompt, then press Space or the bottom face button to jump in place. If you jump when the arrows first appear, you may land on the line. Pause with Enter or Start for a guide.
 
 Dodge rails as the arena contracts. South jumps, East dashes, and a gold pickup shields you. Three hits eliminate you for the round. Survive longest or have the most health at lockdown. A tie replays the round. Win three rounds to take the match.
 
@@ -149,7 +151,7 @@ Start with [the shared loop](games/arcade.h). It handles the title, pause and re
 
 For examples of how the games turn inputs into decisions, follow [Sunskip’s winch and crosswind simulation](games/sunskip/rescue.h), [the predator’s response to sonar and decoys](games/brine/trench.h) or [Crystal Depths’ equipment and shrine logic](games/crystal/logic.h). The [mission tests](test/missions.mjs) replay the winning controller inputs in the compiled games and reload their save files.
 
-The four lobby modes use the SDK's [wc_party.h](https://github.com/wasmcart/wasmcart-raylib/blob/39d02e5abf26c8a68791d6701ad0989b6dd56244/platform/wc_party.h) for seating and input. [Sunskip Racing](games/sunskip/race.h) renders independent cameras to textures before compositing. [horizon.fs](games/horizon.fs) draws sky, mountains and water. [flight.fs](games/sunskip/flight.fs) derives surface normals from the geometry for sunlight and rim lighting, then blends distant islands into haze. [island.h](games/island.h) mirrors nearby cliffs, trees and beacons below the waterline. The fragment shader breaks up their reflections with moving ripples.
+The four games with lobbies use the SDK's [wc_party.h](https://github.com/wasmcart/wasmcart-raylib/blob/39d02e5abf26c8a68791d6701ad0989b6dd56244/platform/wc_party.h) for seating and input. [Sunskip Racing](games/sunskip/race.h) renders independent cameras to textures before compositing. [horizon.fs](games/horizon.fs) draws sky, mountains and water. [flight.fs](games/sunskip/flight.fs) derives surface normals from the geometry for sunlight and rim lighting, then blends distant islands into haze. [island.h](games/island.h) mirrors nearby cliffs, trees and beacons below the waterline. The fragment shader breaks up their reflections with moving ripples.
 
 Each original uses an 800 × 450 coordinate system and rasterizes the world, interface and text at 1920 × 1080. Four-player Sunskip renders four 960 × 540 cameras. [bloom.fs](games/bloom.fs) isolates bright pixels and blurs them horizontally and vertically at 480 × 270. [light.fs](games/light.fs) composites that glow with the scene and adds effects such as moving underwater caustics. The games pass positions and colors to the shader each frame so lights track the submarine, divers, comet, moth and players on the circuit floor. Drawing the menus after this pass keeps the button glyphs sharp. [scenes.py](scripts/scenes.py) generates the layered backgrounds offline with Pillow and NumPy. Run it before building to regenerate those textures.
 
@@ -160,7 +162,7 @@ Each original uses an 800 × 450 coordinate system and rasterizes the world, int
 scripts/test.sh
 ```
 
-The [workflow](.github/workflows/carts.yml) builds every cart and uploads all 16 binaries. Rule tests exercise win conditions and save calls with a stub host. Node drives the packed games through GLES, checks their manifests and audio, captures the title and three gameplay frames per mode and checks player two in Comet Court. Chromium runs separate WebGL2 startup and input checks. The four lobby modes run 12 simulated CPU matches per difficulty each (192 matches) plus packed four-pad tests for joining, reconnecting, CPU substitution and restarting. The flight, dive and garden scripts play through Sunskip, Brine & Brass and Mothlight via the Node host and check saved scores and unlocks. On CI, the three long score replays skip fragment shading with GLES rasterizer discard. The separate screenshot and browser tests render full frames. The dive test replays the directional and sonar inputs from a native waypoint pilot against the packed cartridge.
+The [workflow](.github/workflows/carts.yml) builds every cart and uploads all 16 binaries. Rule tests exercise win conditions and save calls with a stub host. Node drives the packed games through GLES, checks their manifests and audio, captures title and gameplay frames and checks player two in Comet Court. Chromium runs separate WebGL2 startup and input checks. The four games with lobbies run 12 simulated CPU matches per difficulty each (192 matches) plus packed four-pad tests for joining, reconnecting, CPU substitution and restarting. The flight, dive and garden scripts play through Sunskip, Brine & Brass and Mothlight via the Node host and check saved scores and unlocks. The Mantis tests replay both a solo victory and a four-controller victory and check the saved scores. On CI, long score replays skip fragment shading with GLES rasterizer discard. The separate screenshot and browser tests render full frames. The dive test replays the directional and sonar inputs from a native waypoint pilot against the packed cartridge.
 
 ### Replaying the 3D games in Romdev
 
@@ -197,7 +199,7 @@ The standard run also captures the alternate views in Neon Pursuit and Starbreak
 
 The simulation tests exercise failures, restarts and wins on all four tiers. They also generate frame-by-frame Arcade inputs in `.work/`. The deep run sends those inputs through Romdev, captures later stages, the result and a retry in `out/gate/`. Inspect the result frames for medals and the retry frames for a reset HUD. The yard replay ends at a vehicle sale, which keeps the current run alive.
 
-To refresh the six 3D artwork sets after both reviews, run the following. The art build hides the HUD during real runs. [Romdev](scripts/review.mjs) replays the pad inputs to a selected moment, takes a background and an icon, then pauses for the [cover lettering](games/lettering.h). The last command restores the playable build with the full gallery embedded. Neon Pursuit includes four more screenshots from Skyjack and The Wire. Starbreaker includes two from inside the flagship. Ironworks includes the dynamo fight and the final meltdown.
+To refresh the six 3D artwork sets after both reviews, run the following. The art build hides the HUD during real runs. [Romdev](scripts/review.mjs) replays the pad inputs to a selected moment, takes a background and an icon, then pauses for the [cover lettering](games/lettering.h). The last command restores the playable build with the full gallery embedded. Neon Pursuit includes seven more screenshots from Skyjack, The Wire and the city replay. Starbreaker includes two from inside the flagship. Ironworks includes the dynamo fight and the final meltdown.
 
 ```sh
 CAPTURE_ART=1 scripts/build.sh $games
@@ -208,17 +210,18 @@ scripts/build.sh $games
 
 ### Earlier games and music
 
-Sunskip and Brine & Brass use winning mission replays for their artwork. Comet Court, Mothlight, Reef Raiders and Circuit Panic use [staged scenes](games/print.c) built from their own characters, lighting and scenery. To recreate their portraits, icons, backgrounds and titles with Romdev and Pillow, run the commands below. The first run captures actual gameplay for the gallery, including Racing and Doubles against CPU players. The deep run captures the two rescue missions. The art run creates the launcher images.
+Sunskip and Brine & Brass use winning mission replays for their artwork. Comet Court, Mothlight, Reef Raiders and Circuit Panic use [staged scenes](games/print.c) built from their own characters, lighting and scenery. To recreate their portraits, icons, backgrounds and titles with Romdev and Pillow, run the commands below. The first run captures actual gameplay for the gallery, including Racing and Doubles against CPU players. The deep run captures the two rescue missions and a solo Mantis victory. The art run creates the launcher images.
 
 ```sh
 classic="brine court sunskip moth reef circuit"
 scripts/rules.sh
 scripts/build.sh $classic
 node scripts/review.mjs $classic
-CW_GAME_DEEP=1 node scripts/review.mjs brine sunskip
+CW_GAME_DEEP=1 node scripts/review.mjs brine sunskip circuit
 CW_GAME_VIDEO=1 node scripts/review.mjs court circuit moth reef
 # Optional full mission recordings with sound
 CW_GAME_VIDEO=full node scripts/review.mjs brine sunskip
+CW_GAME_VIDEO=full CW_GAME_DEEP=1 node scripts/review.mjs circuit
 CAPTURE_ART=1 scripts/build.sh $classic
 CW_GAME_ART=1 node scripts/review.mjs $classic
 python3 scripts/art.py --classics

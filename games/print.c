@@ -26,13 +26,16 @@ static void arrangePrint(void) {
     for (int i = 0; i < 18; i++)
         trail[i] = V(376 + 5 * i, 191 - i * 4 + i * i * .081f);
 #elif STYLE == 4
-    for (int i = 0; i < 4; i++)
-        nodes[i].p = V(400 + (i % 2 ? 1 : -1) * (i < 2 ? 39 : 37), i < 2 ? 219 : 286);
-    nodes[0].jump = 44;
-    rails[0] = (Rail){252, 4, 0, false, false};
-    rails[1] = (Rail){402, -3, 0, true, true};
-    breakTime = 0;
-    elapsed = 449;
+    bug.eye = V(400,211);
+    bug.nextShot = 98;
+    bug.stage = 1;
+    bug.flash = 0;
+    elapsed = 96;
+    nodes[0] = (Node){.p = V(345,356),.bearing=-1.21f,.life=3};
+    nodes[1] = (Node){.p = V(472,368),.bearing=-1.9f,.life=3};
+    bug.bolts[0] = (Bolt){V(420,305),V(1,3),-1,1,true};
+    bug.bolts[1] = (Bolt){V(365,310),V(3,-7),0,1,false};
+    bug.bolts[2] = (Bolt){V(453,325),V(-3,-7),1,1,false};
 #elif STYLE == 5
     for (int i = 0; i < side * side; i++) {
         cell[i] = answer[i];

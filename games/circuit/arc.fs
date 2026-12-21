@@ -4,6 +4,7 @@ precision highp float;
 // A glass floor hangs above a spinning accelerator. Distances and velocities
 // are expressed in the same logical coordinates as the moving rail hitboxes.
 uniform vec4 bounds;
+uniform vec4 sentinel; // Eye position, phase (zero in versus), stun time
 uniform vec4 phase; // time, round, slow field, round break
 uniform vec4 pilots[4];
 uniform vec4 neon[4];
@@ -96,8 +97,51 @@ void main(){
     vec2 pull=vec2(0.);
     for(int i=0;i<4;i++) if(pilots[i].w>0.)pull+=(pilots[i].xy-vec2(400.,239.))*.019;
     vec3 brass=mix(vec3(1.,.29,.07),vec3(.88,.21,.71),.34+.31*style);
-    vec3 engine=reactor(p+pull,t,field,cold,brass);
-    vec2 d=abs(p)-bounds.zw*.5;
+    vec3 engine;
+    if(sentinel.z>0.){
+        // An orbital foundry. The glass spans two turbine halves above the
+        // glowing limb of a storm planet. The gantry follows the eye in depth.
+        vec2 eye=px-sentinel.xy;
+        vec2 offset=p+pull-vec2(.09*(sentinel.x-400.),-22.);
+        vec3 amber=mix(vec3(.97,.37,.05),vec3(.98,.05,.15),.5*(sentinel.z-1.));
+        if(sentinel.w>0.) amber=vec3(.06,.98,.77);
+        vec3 ice=mix(vec3(.05,.56,1.),vec3(.53,.17,.97),.36*(sentinel.z-1.));
+        vec2 planet=px-vec2(278.,1007.);
+        float altitude=length(planet)-819.;
+        float cloudbank=cloud(vec2(planet.x*.008+t*.1,altitude*.04)+field*1.4);
+        float terminator=exp(-abs(planet.x+130.)*.004);
+        vec3 weather=mix(ice,vec3(.94,.34,.25),terminator);
+        float limb=exp(-abs(altitude)*.037);
+        vec3 air=weather*(.52*limb+1.12*exp(-abs(altitude)*.28));
+        air+=weather*terminator*exp(-abs(altitude)*.011)*(.14+cloudbank*.49);
+        if(altitude<0.){
+            air+=ice*(.044+.52*cloudbank*cloudbank);
+            air+=vec3(1.,.57,.19)*smoothstep(.65,.91,field+.2*cloudbank)*step(.86,hash(floor(px*.71)));
+        }
+        engine=air+col*1.35;
+        float rr=length(offset*vec2(.87,1.));
+        float arc=rr-284.;
+        float u=atan(offset.y,offset.x);
+        float shine=.45+.42*sin(u*4.+field+t*.17);
+        float seam=abs(arc);
+        if(seam<22.){
+            engine*=.21;
+            engine+=vec3(.13,.20,.32)*(.22+shine*field);
+            engine+=ice*(.64*belt(arc+19.,1.8)+.16*belt(arc+15.,.73));
+            engine+=amber*pow(.5+.5*cos(u*3.+t),11.)*belt(arc-8.,3.5);
+            engine+=vec3(.46,.51,.62)*shine*belt(arc-18.,1.);
+        }
+        engine+=ice*.28*exp(-abs(arc+19.)*.07);
+        // The spindle and a hot reflection underneath the floating machine.
+        float weight=1.-smoothstep(112.,143.,length(offset));
+        if(weight>0.)engine=mix(engine,reactor(offset,t,field,ice,amber),.71*weight);
+        float halo=length((eye-vec2(0.,19.))*vec2(.52,1.));
+        engine*=.98-.78*exp(-halo*halo*.00026);
+        engine+=amber*(.68*exp(-halo*.016)+.16*exp(-abs(eye.x+11.*field)*.063)*field);
+        col+=weather*.05;
+        hue=ice;
+    }else engine=reactor(p+pull,t,field,cold,brass);
+    vec2 d=abs(px-bounds.xy-bounds.zw*.5)-bounds.zw*.5;
     float edge=max(d.x,d.y);
     if(edge>0.){
         col*=.48;

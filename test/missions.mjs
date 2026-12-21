@@ -11,7 +11,7 @@ const { CartHost } = await import(
   )
 );
 
-for (const name of ["brine", "sunskip"]) {
+for (const name of ["brine", "sunskip", "circuit"]) {
   const h = new CartHost();
   await h.load("dist/" + name + ".wasc", {});
   prepareReplay(h);
@@ -20,6 +20,7 @@ for (const name of ["brine", "sunskip"]) {
     .trim()
     .split(/\s+/)
     .map(Number);
+  const boss = name === "circuit";
   const direction = name === "brine" ? 2048 : 1024;
   for (const b of [
     0,
@@ -27,6 +28,7 @@ for (const name of ["brine", "sunskip"]) {
     0,
     direction === 2048 ? 1024 : 2048,
     0,
+    ...(boss ? [1, 0] : []),
     64,
     ...inputs,
     0,
@@ -35,7 +37,10 @@ for (const name of ["brine", "sunskip"]) {
     press(b);
   const save = progress(h);
   assert.equal(save.medals, 1 << 9, name);
-  assert(save["story-record"] > 0);
+  if (boss) {
+    assert.equal(save.mantis, 8372);
+    assert.equal(h.getManifest().art.screenshots.length, 6);
+  } else assert(save["story-record"] > 0);
   assert.equal(save.record, undefined);
   const restored = new CartHost();
   await restored.load("dist/" + name + ".wasc", {
@@ -47,3 +52,24 @@ for (const name of ["brine", "sunskip"]) {
   assert.deepEqual(progress(restored), save);
   console.log(name, inputs.length, "mission frames", save);
 }
+
+// Launch a fresh party with four pads, no computer wingmen, then split the
+// shield cells between P1 and P4. The result must survive a reload.
+const team = new CartHost();
+await team.load("dist/circuit.wasc", {});
+prepareReplay(team);
+const frame = (buttons) =>
+  team.runFrame(buttons.map((mask) => ({ connected: true, buttons: mask })));
+for (const mask of [0, 1, 0, 64]) frame([mask, mask & 1, mask & 1, mask & 1]);
+const squad = readFileSync(".work/squad-input.txt", "utf8").trim().split("\n");
+for (const row of squad) frame(row.split(" ").map(Number));
+frame([0, 0, 0, 0]);
+const saved = progress(team);
+assert.equal(saved.medals, 512);
+assert.equal(saved.mantis, 14373);
+console.log("Mantis, four controllers", squad.length, saved);
+const backup = new CartHost();
+await backup.load("dist/circuit.wasc", { saveData: Buffer.from(team.getSaveData()) });
+prepareReplay(backup);
+backup.runFrame([{ connected: true, buttons: 0 }]);
+assert.deepEqual(progress(backup), saved);

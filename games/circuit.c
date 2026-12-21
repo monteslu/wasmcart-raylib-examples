@@ -1,4 +1,6 @@
-#define TIP "Dash into a line to reverse it. Dash into rivals to shove them."
+#include <stdbool.h>
+static bool hunt = true;
+#define TIP hunt ? "Hold West or C to fire. Dash into gold. Jump over red." : "Dash into a line to reverse it. Dash into rivals to shove them."
 #define PARTY
 #define CIRCUIT_GAME
 #define NAME "CIRCUIT PANIC"
@@ -8,6 +10,7 @@
 #define SECONDARY "Dash"
 #define PROMPT "Play"
 #define STYLE 4
+static void circuitLobby(float t);
 static void circuitPortrait(int i, float x, float y, float t);
 #include "arcade.h"
 
@@ -83,13 +86,20 @@ static void newRound(void) {
     slow = 0;
     roundNo++;
 }
+#include "circuit/mantis.h"
 static void reset(void) {
     for (int i = 0; i < 4; i++)
         nodes[i].won = 0;
     score = roundNo = 0;
     newRound();
+    if (hunt)
+        wakeMantis();
 }
 static void step(void) {
+    if (hunt) {
+        mantisStep();
+        return;
+    }
     if (breakTime) {
         if (!--breakTime)
             newRound();
@@ -299,6 +309,8 @@ static void accelerator(int x, int y, int width, int height, float t) {
         Rail r = rails[i];
         sweeps[i] = (Vector4){r.pos, r.speed, r.vertical + 2 * r.returning, r.warn};
     }
+    Vector4 sentinel = {bug.eye.x, bug.eye.y, hunt ? 1 + bug.stage : 0, bug.stun};
+    SetShaderValue(glass, GetShaderLocation(glass, "sentinel"), &sentinel, SHADER_UNIFORM_VEC4);
     SetShaderValue(glass, GetShaderLocation(glass, "phase"), &phase, SHADER_UNIFORM_VEC4);
     SetShaderValue(glass, GetShaderLocation(glass, "bounds"), &bounds, SHADER_UNIFORM_VEC4);
     SetShaderValueV(glass, GetShaderLocation(glass, "pilots[0]"), pilots, SHADER_UNIFORM_VEC4, 4);
@@ -325,11 +337,16 @@ static void carriage(Vector2 p, Vector2 travel, Color c, float t, int side) {
     }
 }
 #include "circuit/skimmers.h"
+#include "circuit/mantis_art.h"
 static void circuitPortrait(int i, float x, float y, float t) {
     Node model = {.life = 3, .p = V(x, y), .bearing = -PI * .5f + .31f * sinf(t * 2 + i)};
     skimmer(i, model, wcColor(i), t);
 }
 static void render(void) {
+    if (hunt) {
+        mantisView();
+        return;
+    }
     float t = mode == TITLE ? age / 60.f : tick / 60.f;
     int x = 27 + 2 * inset, y = 67 + inset, w = 800 - 2 * x, h = 412 - y - inset;
     accelerator(x, y, w, h, t);
@@ -474,6 +491,11 @@ static void render(void) {
 }
 
 static void standings(void) {
+    if (hunt) {
+        text(TextFormat("SCORE   %d       BEST   %d", score, best), 400, 204, 20, MILK);
+        text(TextFormat("PLASMA RETURNS    %d", bug.returns), 400, 237, 16, SUN);
+        return;
+    }
     for (int i = 0; i < 4; i++) {
         int cx = 193 + 138 * i;
         text(TextFormat("P%d  %s", i + 1, human(i) ? "" : "CPU"), cx, 206, 18, wcColor(i));

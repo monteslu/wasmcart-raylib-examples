@@ -1,8 +1,32 @@
 # Circuit Panic
 
+Choose **Mantis** or **Live Rails** with Left or Right in the lobby. Up and Down change difficulty. Press South or Space to join. Once everyone is in, a joined player presses Start or Enter. Each mode keeps its own records and medals.
+
+## Mantis
+
+Take down the machine before the glass floor overloads in 60 seconds. You can fly solo or join forces with up to three friends. The armor scales with the size of your squad. Empty seats stay empty.
+
+![One pilot facing the first gold shot](../../art/circuit/screenshot-4.png)
+
+**Fire in bursts.** Hold the left face button or C. The cannons track the eye while you steer. The dots on your craft show hull health. The yellow bar below them shows heat. Release fire to cool off before the bar fills and your guns jam.
+
+**Send the gold shot back.** Wait until the ball is about one ship length away and tap the right face button or X. With the stick centered you dash toward the eye. A successful return cools your guns on impact and stuns the boss. Hold fire while the health bar is mint for triple damage. Every consecutive return hits harder until you take damage or reach the next phase.
+
+| Breaking the shield | Final volley |
+|---|---|
+| ![Pilot racing to the last mint cell](../../art/circuit/screenshot-5.png) | ![Red plasma flanking a gold shot](../../art/circuit/screenshot-6.png) |
+
+**Jump the red ring.** The red target marks a claw strike. Leave the target, then jump just before the expanding shockwave reaches you. Red shots can also be jumped. Stay on the floor to return gold shots.
+
+The boss shields its eye twice. Drive through the mint cell on the left the first time. On the second shield, split up to break both cells or reach them in either order on your own. Guns cool automatically while the shield is up.
+
+Each downed teammate can be rescued once. Fly into their repair circle to get them back with two health and a brief shield. If everyone goes down, the squad loses. Press South or Space to retry.
+
+## Live Rails
+
 **Stay alive while glowing lines sweep across the floor.** You control one numbered hovercraft. Each hit costs one of your three health dots. The first player to win three rounds wins the match.
 
-## Play your first round
+### Play your first round
 
 1. Choose **Easy** with Up or Down. Press the bottom face button or Space to join. Friends can join on their own pads. Start or Enter launches the match and fills empty seats with computer players.
 2. Find your number. If you joined first, you are the mint **1** in the upper left. Keep still for the first line so you can practice timing.
@@ -12,7 +36,7 @@
 
 ![The mint player is on the left. Gold arrows at the bottom warn of a line moving up.](first-round.png)
 
-## Controls
+### Live Rails controls
 
 | Action | Controller | Keyboard |
 |---|---|---|
@@ -23,7 +47,7 @@
 
 While paused, press the bottom button or Space to resume. The right button or X returns to the lobby.
 
-## Send a rail back
+### Send a rail back
 
 When the rail reaches the nose of your hovercraft, dash straight into it. A successful counter flashes **REVERSE**, turns the rail your color and sends it back. You get a short shield and can jump again immediately. Each rail can be reversed once.
 
@@ -31,7 +55,7 @@ For an assisted counter, let go of the stick and tap East or X just before impac
 
 ![A mint rail reversing toward the other pilots](../../art/circuit/screenshot-1.png)
 
-## Read the arena
+### Read the arena
 
 - **Pink lines** travel sideways. **Yellow lines** travel up or down. Either can hit you. At a crossing, one well-timed jump can clear both.
 - **Dots** are health for this round. **Stars** are rounds won. The colored bar refills your jump and the white bar refills your dash.
@@ -42,4 +66,4 @@ The arena shrinks. The last surviving hovercraft takes the round. If the 30-seco
 
 Easy gives you longer breaks between lines. Expert opponents look for chances to shove you. Win a match to unlock Remix, where purple lines double back after a warning.
 
-[Game source](../circuit.c) · [All games](../../README.md)
+[Mantis behavior](mantis.h) · [Boss artwork](mantis_art.h) · [Live Rails source](../circuit.c) · [All games](../../README.md)

@@ -33,6 +33,9 @@ static void controlBar(int y) {
 #ifdef PARTY
 static void joinScene(void) {
     float t = GetTime();
+#ifdef CIRCUIT_GAME
+    circuitLobby(t);
+#else
 #ifdef REEF_GAME
     reefLobby(t);
 #else
@@ -67,8 +70,6 @@ static void joinScene(void) {
         reefPortrait(i, x, y, t);
 #elif defined(COURT_GAME)
         courtPortrait(i, x, y, t);
-#elif defined(CIRCUIT_GAME)
-        circuitPortrait(i, x, y, t);
 #else
         for (int j = -1; j <= 1; j += 2)
             DrawEllipse(x + 12 * j, y + 19, 9, 5, c);
@@ -97,6 +98,7 @@ static void joinScene(void) {
         wcHint(577, 403, 23, WC_KEY, "X", SECONDARY);
     } else
         controlBar(403);
+#endif
 }
 #endif
 #ifdef SHOWCASE

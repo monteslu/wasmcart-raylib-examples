@@ -66,7 +66,7 @@ def classics():
         'court': ([1, 3, 5], 'First serve|Comet return|Second volley|Team serve|In the air|Return volley'),
         'brine': ([414, 1320, 703, 1970, 3650], 'Docking at the wreck|The predator|Radio salon|Rescue pods|Turbine hall'),
         'reef': ([1, 5, 11], 'Pearl rush|Pulse|Crown chase'),
-        'circuit': ([6, 3, 8], 'Rail reversal|Dodge the surge|Shield pickup'),
+        'circuit': ([6, 3, 8], 'Rail reversal|Dodge the surge|Shield pickup|Return the plasma|Break the shield|Final attack'),
         'moth': ([1, 11, 19], 'Red root|Branch rotation|Twilight garden'),
     }
     for name, (frames, labels) in selections.items():
@@ -78,6 +78,8 @@ def classics():
             copyfile(src / spec[key], dest / spec[key])
         prefix = 'tick' if name in ('brine', 'sunskip') else 'play'
         shots = [f'{prefix}-{frame}' for frame in frames]
+        if name == 'circuit':
+            shots.extend(['tick-85', 'tick-1145', 'tick-1422'])
         if name in ('sunskip', 'court'):
             shots.extend(['multi-1', 'multi-2', 'multi-3'])
         spec['screenshots'] = [dict(path=f'screenshot-{i+1}.png') for i in range(len(shots))]

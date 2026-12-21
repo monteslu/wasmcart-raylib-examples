@@ -25,7 +25,7 @@ for NAME; do
     sunskip) TITLE=Sunskip; DESCRIPTION='Winch survivors to safety, fly a slalom or race four gliders in split screen.'; PLAYERS=4;;
     court) TITLE='Comet Court'; DESCRIPTION='Time a Quick Strike or set up a teammate for a smash. First to seven wins.'; PLAYERS=4;;
     reef) TITLE='Reef Raiders'; DESCRIPTION='Parry rivals, steal the crown and bring the richest haul back to your reef.'; PLAYERS=4;;
-    circuit) TITLE='Circuit Panic'; DESCRIPTION='Pilot a hovercraft, reverse live rails and shove rivals into the current.'; PLAYERS=4;;
+    circuit) TITLE='Circuit Panic'; DESCRIPTION='Bring down Mantis together or reverse live rails in a hovercraft showdown.'; PLAYERS=4;;
     hydro) TITLE='Hydro Rush'; DESCRIPTION='Draft Vega, roll a twin-jet hydroplane over six ramps and race for gold.';;
     neon) TITLE='Neon Pursuit'; DESCRIPTION='Rob vaults, intercept a drone or steal evidence and decide who gets it in Port Coral.';;
     wildwood) TITLE='Wildwood'; DESCRIPTION='Play as a fox, hare, badger, owl and fawn to break the curse on Alder.';;
@@ -63,7 +63,7 @@ for NAME; do
       cp "$ASSETS/palm.ogg" "$ASSETS/breaks.ogg" "$ASSET_DIR/"
     fi
     if [[ $NAME == crystal ]]; then controls=dpad,left_stick,a,b,x,y,start; cp "$ASSETS/hydra.ogg" "$ASSET_DIR/"; fi
-    if [[ $NAME == circuit ]]; then cp "$ASSETS/arc.fs" "$ASSET_DIR/"; fi
+    if [[ $NAME == circuit ]]; then controls=dpad,left_stick,a,b,x,start; cp "$ASSETS/arc.fs" "$ASSET_DIR/"; fi
     if [[ $NAME == court ]]; then cp "$ASSETS/cosmos.fs" "$ASSET_DIR/"; fi
     scene=$ASSETS/scene.jpg
     if [[ $NAME == reef ]]; then scene=games/brine/scene.jpg; fi

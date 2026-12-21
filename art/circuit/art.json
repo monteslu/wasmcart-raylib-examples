@@ -16,6 +16,18 @@
     {
       "path": "screenshot-3.png",
       "label": "Shield pickup"
+    },
+    {
+      "path": "screenshot-4.png",
+      "label": "Return the plasma"
+    },
+    {
+      "path": "screenshot-5.png",
+      "label": "Break the shield"
+    },
+    {
+      "path": "screenshot-6.png",
+      "label": "Final attack"
     }
   ]
 }

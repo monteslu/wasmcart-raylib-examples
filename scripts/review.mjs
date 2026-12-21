@@ -42,7 +42,8 @@ for (const name of process.argv.slice(2)) {
     await call("frame", { op: "step", frames: name === "neon" ? (route ? 8 : 2) : 12 });
     // These are the same held inputs as the simulation, indexed by game tick.
     // Start launches without swallowing a South press on the first tick.
-    const mission = name === "brine" || name === "sunskip";
+    const mantis = name === "circuit" && process.env.CW_GAME_DEEP && !art;
+    const mission = mantis || name === "brine" || name === "sunskip";
     const original = [
       "brine",
       "reef",
@@ -113,12 +114,13 @@ for (const name of process.argv.slice(2)) {
       return timeline;
     }
     async function replay(first, last) {
-      const timeline = schedule(first, last);
+      const timeline = schedule(first, last, mantis ? 17 : 14);
+      if (mantis && !first) timeline.unshift({frame: 14, until: 15, buttons: ["south"]});
       if (timeline.length)
         await call("input", {
           op: "timeline",
           timeline,
-          untilFrame: 15 + last,
+          untilFrame: (mantis ? 18 : 15) + last,
         });
       else await call("frame", { op: "step", frames: last - first });
     }
@@ -210,8 +212,8 @@ for (const name of process.argv.slice(2)) {
       if (name === "court" || name === "moth") input[0].buttons = ["south"];
       if (name === "reef" || name === "circuit")
         input.unshift({ frame: 51, buttons: ["south"], hold: 2 });
-      if (name === "circuit")
-        input.unshift({ frame: 41, buttons: ["up"], hold: 1 });
+      if (name === "circuit" && !mantis)
+        input.unshift({ frame: 41, buttons: ["right", "up"], hold: 1 });
       const video = await call("frame", {
         op: "video",
         path: resolve(dir, full ? "full.mp4" : "game.mp4"),
@@ -235,6 +237,7 @@ for (const name of process.argv.slice(2)) {
         brine: [1100, 145, 720],
         sunskip: [610, 152, 720],
         moth: [620, 276, 680],
+        circuit: [718, 198, 484],
       }[name] || [600, 252, 720];
       await shot("background");
       await call("frame", {
@@ -272,6 +275,7 @@ for (const name of process.argv.slice(2)) {
       }
       const party = ["circuit", "reef"].includes(name);
       if (name === "circuit") {
+        await play("right");
         await play("up");
         await play(null, 1);
       }
@@ -376,6 +380,7 @@ for (const name of process.argv.slice(2)) {
 
     if (process.env.CW_GAME_DEEP) {
       const samples = {
+        circuit: [85,132,203,218,252,384,451,525,669,812,979,1030,1145,1260,1310,1355,1422,1500,1601,1648],
         sunskip: [52, 163, 214, 345, 604, 829, 978, 1120, 1390, 1470, 1800],
         brine: [
           14, 250, 414, 494, 598, 703, 736, 941, 1150, 1286, 1320, 1370, 1730,

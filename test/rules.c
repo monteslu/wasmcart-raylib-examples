@@ -8,7 +8,10 @@
 #undef main
 
 static int button, saved;
-#if defined(BRINE) || defined(SUNSKIP)
+#ifdef CIRCUIT
+static int wing[4];
+#endif
+#if defined(BRINE) || defined(SUNSKIP) || defined(CIRCUIT)
 static int pad;
 #endif
 bool IsGamepadAvailable(int pad) { return true; }
@@ -16,11 +19,15 @@ int GetRandomValue(int min, int max) { return min + rand() % (max - min + 1); }
 bool IsKeyPressed(int key) { return false; }
 bool IsKeyDown(int key) { return false; }
 bool IsGamepadButtonPressed(int port, int key) {
-#if defined(BRINE) || defined(SUNSKIP)
+#if defined(BRINE) || defined(SUNSKIP) || defined(CIRCUIT)
     int flag = key == A ? 1 : key == GAMEPAD_BUTTON_RIGHT_FACE_LEFT ? 4 :
                key == GAMEPAD_BUTTON_RIGHT_FACE_UP ? 8 :
                key == GAMEPAD_BUTTON_LEFT_TRIGGER_1 ? 16 :
                key == GAMEPAD_BUTTON_RIGHT_TRIGGER_1 ? 32 : key == B ? 2 : key == U ? 256 : key == D ? 512 : key == L ? 1024 : key == R ? 2048 : 0;
+#ifdef CIRCUIT
+    if (port > 0 && port < 4 && (wing[port] & flag))
+        return true;
+#endif
     if (!port && (pad & flag))
         return true;
 #endif
@@ -88,6 +95,8 @@ static void navigate(void) {
 #include "moth-upgrade.h"
 #elif defined(REEF)
 #include "reef-upgrade.h"
+#elif defined(CIRCUIT)
+#include "mantis.h"
 #elif defined(COURT)
 #include "court-upgrade.h"
 #endif
@@ -111,6 +120,9 @@ static void mechanics(void) {
     step();
     assert(carrier == -1 && divers[0].bank >= 50 && crownWait > 0);
 #elif defined(CIRCUIT)
+    mantisTests();
+    hunt = false;
+    reset();
     nodes[0].dash = 100;
     nodes[0].v = V(10, 0);
     nodes[1].p = Vector2Add(nodes[0].p, V(40, 0));
