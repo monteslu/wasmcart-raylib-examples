@@ -6,6 +6,18 @@
 
 **[Download the six originals](https://github.com/monteslu/wasmcart-raylib-examples/releases/latest)**. Open a `.wasc` file in a GLES-capable WASMCart player. With Node 24 and a desktop display, try `npx --yes --package wasmcart@0.46.1 wasmcart-play brine.wasc` from your downloads folder.
 
+## Six new 3D games in development
+
+These are live gameplay captures from 1920 × 1080 cartridges running in Romdev. Click a frame to inspect the full resolution.
+
+| Hydro Rush | Neon Pursuit |
+|---|---|
+| ![Boosting through offshore gates](art/hydro/screenshot-1.png) | ![Hunting couriers on a wet expressway](art/neon/screenshot-1.png) |
+| **Wildwood** | **Crystal Depths** |
+| ![A fox leaping for sunbuds](art/wildwood/screenshot-1.png) | ![Closing on a spire in a flooded cave](art/crystal/screenshot-1.png) |
+| **Starbreaker** | **Ironworks** |
+| ![Taking on an orbital patrol](art/starbreaker/screenshot-1.png) | ![Breaking down a furnace tower](art/ironworks/screenshot-1.png) |
+
 ## 6 original cartridges
 
 Select a game below for its illustrated **how-to-play guide**. All six run at 1920 × 1080.
