@@ -148,4 +148,23 @@ static void checkGame(void) {
             }
             assert(cash == payouts[k] && armor > 0 && wanted == rankAt(k));
         }
+
+    // A searchlight can reacquire someone who slipped the ground units.
+    raid = 0;
+    wanted = 2;
+    airTicks = 0;
+    driver = V(vaults[0].x, vaults[0].y + 17);
+    flySearch();
+    assert(illuminated);
+    driver.x -= 9;
+    flySearch();
+    assert(!illuminated);
+    wanted = 0;
+    driver = V(192, 192);
+    alertCops(4);
+    for (int i = 0; i < wanted; i++) {
+        assert(!blocked(patrol[i]) && Vector2Distance(patrol[i], driver) > 44);
+        for (int j = 0; j < i; j++)
+            assert(Vector2Distance(patrol[i], patrol[j]) > 12);
+    }
 }

@@ -20,11 +20,30 @@ static bool sight(Vector2 a, Vector2 b) {
             return false;
     return true;
 }
+// The patrol helicopter sweeps the street where the robbery happened.
+// It cannot see through facades or follow a car around a blind corner.
+static Vector2 aircraft, spot;
+
+static bool illuminated;
+static int airTicks;
+static void flySearch(void) {
+    illuminated = false;
+    if (wanted < 2 || raid < 0)
+        return;
+    float t = airTicks++ / 60.f;
+    Vector2 center = vaults[raid];
+    aircraft = V(center.x + 6 * sinf(t * .69f), center.y - 24 + 13 * sinf(t * .39f));
+    spot = V(center.x + 10 * sinf(t * 1.4f), center.y + 17 * cosf(t * .83f));
+    illuminated = Vector2Distance(driver, spot) < 4.1f && sight(aircraft, driver);
+}
+
 static void alertCops(int n) {
     while (wanted < n) {
         Vector2 p = crossing(driver);
-        for (int i = 0; i < 4; i++) {
-            Vector2 a = Vector2Add(p, Vector2Scale(facing((i + wanted + 1) * PI * .5f), 64));
+        // Search outward when a waterfront cuts off the nearest exits.
+        for (int i = 0; i < 12; i++) {
+            Vector2 a =
+                Vector2Add(p, Vector2Scale(facing((i + wanted + 1) * PI * .5f), 64 * (1 + i / 4)));
             bool free = !blocked(a) && Vector2Distance(driver, a) > 44;
             for (int j = 0; j < wanted; j++)
                 free &= Vector2Distance(a, patrol[j]) > 12;
@@ -38,6 +57,8 @@ static void alertCops(int n) {
     unseen = 0;
 }
 static void newStreet(void) {
+    airTicks = 0;
+    illuminated = false;
     walking = mode != TITLE;
     if (walking && districtStart)
         driver = Vector2Add(vaults[districtStart], V(3.3f, 17));
@@ -160,7 +181,8 @@ static void streetStep(void) {
         pursuit();
         if (mode == END)
             return;
-        bool seen = false;
+        flySearch();
+        bool seen = illuminated;
         for (int i = 0; i < wanted; i++)
             if (Vector2Distance(driver, patrol[i]) < 38 && sight(driver, patrol[i]))
                 seen = true;

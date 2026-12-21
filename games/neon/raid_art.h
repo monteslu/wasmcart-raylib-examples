@@ -132,7 +132,8 @@ static void drawVaults(float t, Camera3D cam, bool mirror) {
 }
 static void streetHud(Camera3D cam) {
     int k = raid < 0 ? closestVault() : raid;
-    const char *goal = cash        ? (wanted ? "LOSE THE POLICE" : "BANK AT PORT CORAL")
+    const char *goal = cash ? (wanted ? (illuminated ? "EVADE SEARCHLIGHT" : "LOSE THE POLICE")
+                                      : "BANK AT PORT CORAL")
                        : raid >= 0 ? (remaining() ? "DISABLE SECURITY" : "GRAB THE CASE")
                        : wanted    ? "BREAK LINE OF SIGHT"
                                    : vaultNames[k];
@@ -182,8 +183,8 @@ static void streetHud(Camera3D cam) {
         }
     }
     if (danger > .01f) {
-        pill(270, 74, 260, 26, INK);
-        text("ARREST", 317, 81, 12, ROSE);
-        pill(362, 84, danger * 151, 6, ROSE);
+        pill(16, 74, 255, 26, INK);
+        text("ARREST", 60, 81, 12, ROSE);
+        pill(100, 84, danger * 151, 6, ROSE);
     }
 }

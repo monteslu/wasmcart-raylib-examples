@@ -297,6 +297,17 @@ static void coupe(float x, float z, Color base, bool player, int model, float an
     carZ = z;
     carCos = cosf(angle);
     carSin = sinf(angle);
+    // Three nested footprints taper the contact shadow at the tires.
+    roll = 0;
+    for (int i = 0; i < 3; ++i) {
+        float w = 1.39f - .19f * i, d = 2.69f - .27f * i, y = .016f + .007f * i;
+        Color shadow = Fade(C(010212), .18f + .108f * i);
+        for(int j=0;j<12;j++){
+            float a=j*PI/6, b=(j+1)*PI/6;
+            DrawTriangle3D(local(0,y,0), local(w*cosf(b),y,d*sinf(b)),
+                           local(w*cosf(a),y,d*sinf(a)), shadow);
+        }
+    }
     roll = player && !walking ? steer * (model == 1 ? .135f : .075f) : 0;
     carChrome = finishCoat(C(9aa6bd), 252);
     carCarbon = finishCoat(C(0a0c17), 251);

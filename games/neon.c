@@ -109,6 +109,7 @@ static void pursuit(void) {
     for (int i = 0; i < squad(); i++) {
         Vector2 p = patrol[i], aim = pursuitPoint(p, i);
         float d = Vector2Distance(p, driver);
+        nearest = fminf(nearest, d);
         float speed = (difficulty == EASY     ? 13
                        : difficulty == EXPERT ? 21
                                               : 17) +
@@ -129,7 +130,6 @@ static void pursuit(void) {
         else
             patrol[i] = Vector2MoveTowards(p, crossing(p), .32f);
         policeYaw[i] = atan2f(aim.x - p.x, p.y - aim.y);
-        nearest = fminf(nearest, d);
     }
     heat = Clamp(1 - nearest / 64, 0, 1);
     danger = Clamp(
@@ -289,6 +289,7 @@ static Vector3 local(float x, float y, float z) {
     return P(carX + x * carCos - z * carSin, y - x * roll * .28f, carZ + z * carCos + x * carSin);
 }
 #include "neon/vehicle.h"
+#include "neon/airwatch.h"
 #include "neon/landmarks.h"
 #include "neon/street.h"
 // Streaks in world space follow the tail lights through bends and
@@ -510,6 +511,8 @@ static void mapPanel(void) {
         DrawCircleV(p, 6, INK);
         DrawCircleV(p, 4, SEA);
     }
+    if (wanted >= 2 && raid >= 0)
+        DrawCircleLinesV(marker(spot), 4, illuminated ? SUN : WHITE);
     Vector2 dot = marker(driver);
     Vector2 aim =
         marker(!cash && !job && (walking || raid >= 0) ? vaults[raid >= 0 ? raid : closestVault()]
@@ -590,6 +593,9 @@ static void drawCity(bool mirror) {
     SetShaderValue(sh, GetShaderLocation(sh, "run"), &params, SHADER_UNIFORM_VEC4);
     SetShaderValue(sh, GetShaderLocation(sh, "state"), &state, SHADER_UNIFORM_VEC4);
     SetShaderValue(sh, GetShaderLocation(sh, "police"), &police, SHADER_UNIFORM_VEC4);
+    Vector4 watch = {spot.x, spot.y, wanted >= 2 && raid >= 0 && sight(aircraft, spot),
+                     illuminated};
+    SetShaderValue(sh, GetShaderLocation(sh, "watch"), &watch, SHADER_UNIFORM_VEC4);
     // Bind the road sampler immediately before the ground batch. Subsequent
     // raylib flushes can release the slot while drawing the skyline.
     if (!mirror) {
@@ -662,6 +668,8 @@ static void drawCity(bool mirror) {
         if (motor > 5 || mode == TITLE)
             plumes(t);
     }
+    if (mode != TITLE)
+        drawAircraft();
     EndShaderMode();
     EndMode3D();
     if (mirror)

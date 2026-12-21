@@ -3,6 +3,7 @@ precision highp float;
 in vec4 tint;
 in vec3 pos;
 uniform vec3 eye;
+uniform vec4 watch;
 uniform sampler2D streetMirror;
 uniform vec4 state, police; // direction, heat, skid and nearest lights
 uniform vec4 run;           // east, time, south, turbo
@@ -247,6 +248,10 @@ void main() {
         c *= 1.43;
         if (tint.a > .94)
             c += .48 * pow(tint.rgb, vec3(3.));
+    }
+    if(watch.z>.5){
+        float beam = 1.-smoothstep(3.45,4.2,length(pos.xz-watch.xy)+max(0.,pos.y)*.34);
+        c+=mix(vec3(.24,.37,.53),vec3(.56,.31,.09),watch.w)*beam;
     }
     finalColor = vec4(vapor(c, pos, view, depth), tint.a);
 }

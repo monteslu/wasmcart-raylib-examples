@@ -9,7 +9,8 @@ static void checkGame(void) {
     assert(mode == END && !hp && !earned);
     reset();
     mode = PLAY;
-    den = rescue[0];
+    assert(!freeGround(rescue[0]));
+    den = Vector2Add(rescue[0], V(0, 2.5f));
     taps = 2;
     for (int i = 0; i < FLOWERS; i++)
         picked[i] = true;
@@ -54,6 +55,7 @@ static void checkGame(void) {
                 fprintf(trace, "%d\n", pad | taps);
             step();
         }
+        assert(freeGround(rescue[0]));
         assert(mode == END && earned && arrival && saved == 4 && defeated && hp);
     }
     fclose(trace);

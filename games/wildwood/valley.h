@@ -83,6 +83,10 @@ static void reset(void) {
         }
 }
 static bool freeGround(Vector2 p) {
+    // Keep the fox's muzzle clear of the brambles until the rescue.
+    for (int i = 0; i < 4; ++i)
+        if (!freed[i] && Vector2DistanceSqr(rescue[i], p) < 2.4f * 2.4f)
+            return false;
     if (fabsf(p.x) > 42 || fabsf(p.y) > 42)
         return false;
     for (int i = 0; i < treeCount; i++) {

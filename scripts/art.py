@@ -19,8 +19,8 @@ def lettering(draw, center, label, size, color, width):
 def package_3d():
     gallery = {
         'hydro': ('HYDRO RUSH', '3bf6ff', 107, 840, 1780, 'Jump timing|Perfect landing|Sunset finish'),
-        'neon': ('NEON PURSUIT', 'ff5293', 32, 528, 788, 'Pier payroll|Getaway|Breaking contact'),
-        'wildwood': ('WILDWOOD', 'ffee85', 118, 391, 1897, 'Valley trails|First rescue|The keepers'),
+        'neon': ('NEON PURSUIT', 'ff5293', 32, 457, 788, 'Pier payroll|Getaway|Breaking contact'),
+        'wildwood': ('WILDWOOD', 'ffee85', 118, 391, 1953, 'Valley trails|First rescue|The keepers'),
         'crystal': ('CRYSTAL DEPTHS', '75fff5', 52, 312, 1180, 'Sun pearl|Echo upgrade|Vault hydra'),
         'starbreaker': ('STARBREAKER', 'ff9564', 20, 247, 918, 'City airspace|Dogfight|Flagship battle'),
         'ironworks': ('IRONWORKS', 'ffb633', 372, 1330, 1855, 'Perfect magnet|Rotor arms|Meltdown'),

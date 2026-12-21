@@ -6,7 +6,7 @@ Explore an island after a rainstorm. The Sunset Strip faces the sea. Follow it n
 
 ## The vault jobs
 
-Select a district with Left or Right on the title screen. Walk up to the illuminated case, aim at it and hold **North, right shoulder, V or F** to fire. Each shot pulls toward a nearby drone in the reticle. The sidearm reloads automatically after ten rounds. Watch the red beams. Move away from the marked spot or jump just before the shot lands.
+Select a district with Left or Right on the title screen. Face the illuminated case from the street, aim at it and hold **North, right shoulder, V or F** to fire. Each shot pulls toward a nearby drone in the reticle. The sidearm reloads automatically after ten rounds. Watch the red beams. Move away from the marked spot or jump just before the shot lands.
 
 | District | Security drones | Take | Permanent upgrade |
 |---|---:|---:|---|
@@ -16,7 +16,7 @@ Select a district with Left or Right on the title screen. Walk up to the illumin
 
 Walk up to the case once the last drone falls. Get back to your car or take another one. Each pink marker on the map is a vault. The cyan dot is your parked car. The gold route leads to Port Coral once you have the money.
 
-Turn a corner to break line of sight or put at least 38 meters between you and every patrol. Stay out of sight for six seconds while the mint bar fills. Switching cars while hidden drops one wanted level. Drive or walk into the Port Coral ring after the search ends to bank the take. Each vault saves its upgrade. Collect all three to claim the island.
+Turn a corner to break line of sight or put at least 38 meters between you and every patrol. Stay clear of the helicopter’s searchlight. The white circle on your map turns gold when the beam finds you. Stay out of sight for six seconds while the mint bar fills. Switching cars while hidden drops one wanted level. Drive or walk into the Port Coral ring after the search ends to bank the take. Each vault saves its upgrade. Collect all three to claim the island.
 
 ## Driving
 
