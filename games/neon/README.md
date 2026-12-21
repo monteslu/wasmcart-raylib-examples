@@ -10,6 +10,14 @@ Walk up to the record stand to hear Mica’s offer. Or press **L1 / E** at the s
 
 **Sell a stolen car.** Walk up to passing traffic and press L1 / E. Get out of sight of the patrols. Quinn’s truck waits on the south waterfront. The buyer pays $1,800 for a GT, $2,250 for a van or $3,200 for a V8. Each of the first five dents costs $250. Slow below 11 km/h in the green ring and press the right shoulder or F. The sale adds to both your score and your account. You continue on foot. Your original car stays where you left it.
 
+## Park a getaway car
+
+Stop a stolen vehicle between jobs and press **L1 / E** to step out. You can leave several cars around Port Coral. Orange dots on the radar and city map mark them. The mint dot marks your personal ride. Walk over to a parked car to see what Quinn will pay, then press **L1 / E** to get back in. Dents still count.
+
+![A parked van at the docks with a $2,000 resale offer](../../art/neon/screenshot-17.png)
+
+Try leaving a V8 near a vault, then arriving for the raid in your own car. If you reach it while the police are searching somewhere else, switching vehicles takes a unit off your tail. Getting back into the same vehicle keeps the search going. Once the streets are quiet you can take another job or order a car from the garage while the stolen one waits. Use **North / V** on the results screen to keep your parked cars between jobs. A new run clears them.
+
 ## Losing a patrol
 
 ![A stolen van slips away as police search the last reported intersection](search.jpg)

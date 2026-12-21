@@ -46,7 +46,7 @@ def package_3d():
                      ('city', 2400, 'Escaping in the V8'), ('press', 140, 'Pier Wheel'),
                      ('press', 415, 'North Light'), ('press', 1060, 'South Sails'),
                      ('gallery', 322, 'Orchid Gallery'), ('gallery', 590, 'The diamond'),
-                     ('gallery', 918, 'Ruby detour')],
+                     ('gallery', 918, 'Ruby detour'), ('yard', 1265, 'Getaway at the docks')],
             'crystal': [('crystal', 1450, 'Prism cut'), ('crystal', 1610, 'Last crown')],
             'hydro': [('hydro', 407, 'Cockpit roll'), ('hydro', 840, 'The Narrows')],
             'wildwood': [('wildwood', 1720, 'Fern charges'), ('wildwood', 1850, 'Breaking the binding'),

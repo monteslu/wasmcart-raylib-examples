@@ -93,6 +93,14 @@ static void chartView(void) {
         DrawCircleV(p, 8, choice == i ? SUN : i < 3 ? ROSE : SEA);
         text(TextFormat("%d", i+1), p.x, p.y - 6, 12, INK);
     }
+    for (int i = 0; i < 28; i++)
+        if (getaway[i].present) {
+            Vector2 p = chart(getaway[i].pos);
+            DrawCircleV(p, 6, INK);
+            DrawCircleV(p, 4, C(ff943e));
+        }
+    if (hotCar())
+        DrawCircleV(chart(homeCar), 4, SEA);
     if (walking)
         DrawCircleV(chart(parked), 4, SEA);
     for (int i = 0; i < squad(); i++)
@@ -105,7 +113,7 @@ static void chartView(void) {
     text("GLASS MILE", 271, 222, 11, MILK);
     text("PORT CORAL", 217, 40, 13, SEA);
     text("N", 394, 54, 14, WHITE);
-    text("YOU   /   WHITE      CAR   /   MINT", 217, 392, 12, MILK);
+    text("YOU   WHITE     CAR   MINT     GETAWAY   ORANGE", 217, 392, 12, MILK);
 }
 static void cityPanel(void) {
     if (!tab) {

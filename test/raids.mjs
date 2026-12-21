@@ -30,7 +30,7 @@ for (const [name, trace, unlock] of [
   const host = new CartHost();
   await host.load("dist/" + name + ".wasc", {});
   prepareReplay(host);
-  const expected = { neon: 16, starbreaker: 10, wildwood: 7, crystal: 5, ironworks: 5, hydro: 5 };
+  const expected = { neon: 17, starbreaker: 10, wildwood: 7, crystal: 5, ironworks: 5, hydro: 5 };
   assert.equal(host.getManifest().art.screenshots.length, expected[name]);
   const inputs = readFileSync(".work/" + trace + "-input.txt", "utf8")
     .trim()
@@ -43,7 +43,7 @@ for (const [name, trace, unlock] of [
   const save = progress(host);
   console.log(trace, inputs.length, save);
   if (trace === "neon-yard") {
-    // A dented van pays the buyer fee without ending free roam.
+    // Park, reclaim and sell a dented van without losing the damage discount.
     assert.equal(save["port-account"], 2000 * 4);
     assert(!save.medals);
     const restored = new CartHost();

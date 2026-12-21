@@ -237,6 +237,8 @@ static void streetHud(Camera3D cam) {
             pill(225, 397, 341, 36, INK);
             text(r == 0 && ride == BIKE
                      ? raid < 0 ? "F  RAID      L1 / E  MOUNT BIKE" : "L1 / E   MOUNT BIKE"
+                 : r > 0 && getaway[r - 1].present
+                     ? TextFormat("L1 / E    GETAWAY    $%d", resale(r - 1, getaway[r - 1].damage))
                  : r > 0  ? "L1 / E   TAKE VEHICLE"
                  : r == 0 ? raid < 0 ? "F  RAID      L1 / E  ENTER CAR" : "L1 / E   ENTER CAR"
                           : "FIRE AT A VAULT TO START",

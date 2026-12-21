@@ -117,6 +117,9 @@ static void reset(void) {
     resetCrowds();
     roaming = false;
     startWire();
+    for (int i = 0; i < 28; i++)
+        getaway[i] = (Getaway){0};
+    lastDriven = ride;
     saleTicks = dents = lastSale = 0;
 }
 // Patrols stay on the street grid at range, cutting across the final
@@ -203,6 +206,12 @@ static void pursuit(void) {
     if (danger >= 1)
         finish("BUSTED", false);
 }
+static bool roadClear(Vector2 p) {
+    if (blocked(p) || inVan(p, 1.36f) || nearGetaway(p, ridingBike() ? 2.6f : 3.7f))
+        return false;
+    return !hotCar() || Vector2Distance(p, homeCar) >= 3.7f ||
+           Vector2Distance(p, homeCar) > Vector2Distance(driver, homeCar);
+}
 static void step(void) {
     if (insideGallery) {
         galleryStep();
@@ -260,18 +269,30 @@ static void step(void) {
         homeCar = parked;
         homeYaw = parkedYaw;
     }
+    bool wasWalking = walking;
+    unsigned beforeTheft = taken;
     changeRide();
-    if (ride != oldRide && !job) {
+    if (!wasWalking && walking && hotCar()) {
+        getaway[ride - 1] = (Getaway){parked, parkedYaw, dents, true};
+        ride = homeRide;
+        parked = homeCar;
+        parkedYaw = homeYaw;
+        target = route[0];
+    }
+    bool switched = wasWalking && !walking && lastDriven != ride;
+    if (!walking)
+        lastDriven = ride;
+    if (!walking && ride != oldRide && !job) {
         pin = -1;
-        if (hotCar()) {
-            dents = 0;
+        if (hotCar())
             target = yard;
-        }
+    }
+    if (!job && switched) {
         if (wanted && unseen > 0) {
             wanted -= ((banked & 16) && wanted > 1) ? 2 : 1;
             unseen = 165;
             danger = heat = 0;
-        } else if (!wanted)
+        } else if (!wanted && beforeTheft != taken)
             alertCops(1);
     }
     streetStep();
@@ -323,12 +344,12 @@ static void step(void) {
         Vector2 delta = Vector2Scale(facing(course), motor / 60);
         bool wall = false;
         Vector2 next = V(driver.x + delta.x, driver.y);
-        if (!blocked(next) && !inVan(next, 1.36f))
+        if (roadClear(next))
             driver = next;
         else
             wall = true;
         next = V(driver.x, driver.y + delta.y);
-        if (!blocked(next) && !inVan(next, 1.36f))
+        if (roadClear(next))
             driver = next;
         else
             wall = true;
@@ -657,11 +678,16 @@ static void mapPanel(void) {
             DrawCircleV(marker(vaults[i]), 3.5f, ROSE);
     if (roaming && !job && raid < 0 && !cash)
         DrawCircleV(marker(mica), 4, C(ff72db));
+    if (hotCar())
+        DrawCircleV(marker(homeCar), 4, SEA);
     if (walking && (!onWire() || wire.phase == TIPOFF)) {
         Vector2 p = marker(parked);
         DrawCircleV(p, 6, INK);
         DrawCircleV(p, 4, SEA);
     }
+    for (int i = 0; i < 28; i++)
+        if (getaway[i].present)
+            DrawCircleV(marker(getaway[i].pos), 3.5f, C(ff943e));
     if (wanted >= 2 && raid >= 0)
         DrawCircleLinesV(marker(spot), 4, illuminated ? SUN : WHITE);
     Vector2 dot = marker(driver);
@@ -863,8 +889,19 @@ static void drawCity(bool mirror) {
         }
     }
     for (int i = 0; i < 28; i++) {
+        Getaway car = getaway[i];
+        if (car.present && Vector2Distance(driver, car.pos) < 112) {
+            coupe(car.pos.x, car.pos.y, carPalette[i % 5], false, i % 3, car.yaw);
+            if ((tick + i * 5) % 72 < 20)
+                for (int side = -1; side <= 1; side += 2)
+                    for (int end = -1; end <= 1; end += 2)
+                        lamp(local(.76f * side, .76f, end * 2.27f),
+                             local(.94f * side, .76f, end * 2.27f), .085f, C(ff8825));
+        }
+    }
+    for (int i = 0; i < 28; i++) {
         Vector2 v = traffic(i);
-        if (walking && Vector2Distance(v, parked) < 4.65f)
+        if ((walking && Vector2Distance(v, parked) < 4.65f) || nearGetaway(v, 4.65f))
             continue;
         if (Vector2Distance(driver, v) > 112)
             continue;
@@ -884,6 +921,13 @@ static void drawCity(bool mirror) {
         for (int j = -1; j <= 1; j += 2)
             lamp(local(.08f * j, 1.54f, .1f), local(.54f * j, 1.54f, .1f), .11f,
                  (tick % 16 < 8) == (j == 1) ? C(178fff) : C(ff123f));
+    }
+    if (hotCar() && Vector2Distance(homeCar, driver) < 112) {
+        if (homeRide == BIKE)
+            motorbike(homeCar.x, homeCar.y, homeYaw, false);
+        else
+            coupe(homeCar.x, homeCar.y, homeRide ? carPalette[(homeRide - 1) % 5] : C(483687),
+                  false, homeRide ? 2 : 0, homeYaw);
     }
     if (mode == TITLE && (districtStart == 3 || chooseBike))
         motorbike(driver.x, driver.y, -.72f, false);

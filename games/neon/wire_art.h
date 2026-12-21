@@ -301,7 +301,9 @@ static void wireHud(Camera3D cam) {
         pill(624,394,158,37,Fade(INK,.91f));
         cartHint(703,412,21,WC_WEST,"","Photo job");
         pill(237, 394, 385, 37, Fade(INK, .91f));
-        text(nearbyRide() ? "L1 / E   Steal a vehicle for the buyer"
+        int car = nearbyRide();
+        text(car > 0 && getaway[car - 1].present ? "L1 / E   Retrieve getaway car"
+             : car ? "L1 / E   Steal a vehicle for the buyer"
                           : "L1 / E   Take the car and explore Port Coral", 430, 403, 14, WHITE);
     }
     if (note || action || alt) {

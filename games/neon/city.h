@@ -51,7 +51,7 @@ static bool parkingSpace(Vector2 *spot) {
     for (int i = 0; i < 16; i++) {
         float yaw = heading + (i % 2 ? -1 : 1) * ((i + 1) / 2) * PI / 8;
         Vector2 p = Vector2Add(driver, Vector2Scale(facing(yaw), 4.9f));
-        bool clear = sight(driver, p);
+        bool clear = sight(driver, p) && !nearGetaway(p, 5);
         Vector2 contacts[] = {mica, broadcast, kade, dealer, wire.jun, relay, yard};
         for (int k = 0; k < 7 && clear; k++)
             clear = Vector2Distance(p, contacts[k]) > 3.4f;
@@ -130,7 +130,7 @@ static bool cityInput(void) {
             message = "Finish the current job or lose the heat";
             ping(0);
         } else if (hotCar() && choice != 5) {
-            message = "Deliver the stolen car to Quinn first";
+            message = "Exit to park it, or sell to Quinn";
             ping(0);
         } else {
             pin = choice;

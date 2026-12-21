@@ -87,7 +87,8 @@ static void shell(float s, int model, bool close) {
               roof = s * stations[j][3], h = stations[j][4];
         if (model == 1) {
             // Forward cab followed by a level cargo roof and split barn doors.
-            roof = s * .83f;
+            // Keep the upper panels planar over the flared wheel arches.
+            roof = s * .85f;
             belt = .93f - .2f * Clamp(-z - 1.4f, 0, 1);
             h = .93f + Clamp((z + 1.61f) * 1.28f, 0, 1) * 1.08f;
             if (z > 2.08f)
@@ -114,6 +115,10 @@ static void shell(float s, int model, bool close) {
                          local(roof, h, z),
                          local(roof * .79f, h + .032f, z),
                          local(0, h + .043f, z)};
+        if (model == 1 && z > -1.63f) {
+            row[6] = local(.93f * s, belt + .024f, z);
+            row[7] = local(.865f * s, belt + span * .81f + .018f, z);
+        }
         if (j) {
             for (int k = 0; k < 10; k++) {
                 bool glass = (side && (k == 6 || k == 7) && j != 17) ||
@@ -147,18 +152,20 @@ static void shell(float s, int model, bool close) {
             prev[k] = row[k];
     }
 }
-static void bodywork(float s, bool player) {
-    // A-pillar, mirror, door release, lower intake and a folded sill.
-    DrawCylinderEx(local(s * .87f, .825f, -.99f), local(s * .695f, 1.26f, -.28f), .023f, .034f, 6,
-                   bodyPaint);
-    DrawCylinderEx(local(s * .886f, .843f, -.66f), local(s * 1.046f, .913f, -.75f), .032f, .052f, 6,
-                   carCarbon);
-    DrawCylinderEx(local(s * 1.031f, .916f, -.75f), local(s * 1.226f, .947f, -.744f), .092f, .059f,
-                   9, bodyPaint);
-    DrawCylinderEx(local(s * 1.034f, .914f, -.68f), local(s * 1.21f, .939f, -.683f), .037f, .029f,
-                   8, carChrome);
-    DrawCylinderEx(local(.999f * s, .694f, .16f), local(1.024f * s, .697f, .367f), .017f, .02f, 7,
-                   carChrome);
+static void bodywork(float s, bool player, bool van) {
+    if (!van) {
+        // A-pillar, mirror, door release, lower intake and a folded sill.
+        DrawCylinderEx(local(s * .87f, .825f, -.99f), local(s * .695f, 1.26f, -.28f), .023f, .034f,
+                       6, bodyPaint);
+        DrawCylinderEx(local(s * .886f, .843f, -.66f), local(s * 1.046f, .913f, -.75f), .032f,
+                       .052f, 6, carCarbon);
+        DrawCylinderEx(local(s * 1.031f, .916f, -.75f), local(s * 1.226f, .947f, -.744f), .092f,
+                       .059f, 9, bodyPaint);
+        DrawCylinderEx(local(s * 1.034f, .914f, -.68f), local(s * 1.21f, .939f, -.683f), .037f,
+                       .029f, 8, carChrome);
+        DrawCylinderEx(local(.999f * s, .694f, .16f), local(1.024f * s, .697f, .367f), .017f, .02f,
+                       7, carChrome);
+    }
     quad(local(s * .993f, .164f, -1.01f), local(s * 1.069f, .137f, .97f),
          local(s * 1.078f, .245f, .962f), local(s * 1.008f, .196f, -1.02f), carCarbon);
     quad(local(s * 1.042f, .305f, .59f), local(s * 1.077f, .293f, .915f),
@@ -185,8 +192,52 @@ static void bodywork(float s, bool player) {
     lamp(local(.30f * s, .504f, -2.354f), local(.85f * s, .551f, -2.278f), .018f, C(aeedff));
     lamp(local(.849f * s, .55f, -2.278f), local(.956f * s, .602f, -2.136f), .014f, SUN);
 }
+// Raised enamel sign on the sliding door. Offset each layer along the
+// sloped side so the painted details stay clear in motion.
+static Vector3 doorPoint(float s, float u, float v, int layer) {
+    return local(s * (.95f - .073f * v + layer * .005f), 1.f + v, .018f + u);
+}
+static void decal(float s, int layer, Color c, Vector2 a, Vector2 b, Vector2 d, Vector2 e) {
+    quad(doorPoint(s, a.x, a.y, layer), doorPoint(s, b.x, b.y, layer),
+         doorPoint(s, d.x, d.y, layer), doorPoint(s, e.x, e.y, layer), finishCoat(c, 254));
+}
+static void deliveryMark(float s) {
+    Color ink = C(10172e), ivory = C(fff1bd);
+    int brand = bodyPaint.g > 165 ? 0 : bodyPaint.r > 120 ? 1 : 2;
+    decal(s, 0, ink, V(.01f, .03f), V(1.99f, .03f), V(1.99f, .90f), V(.01f, .90f));
+    if (!brand) {
+        // Last ferry to the keys. Sun sinks behind two ridgelines.
+        for (int i = 0; i < 22; i++) {
+            float a = i * PI / 11, b = (i + 1) * PI / 11;
+            Vector2 p = V(1.26f, .48f);
+            decal(s, 1, C(ff9e53), p, V(p.x + .37f * cosf(a), p.y + .37f * sinf(a)),
+                  V(p.x + .37f * cosf(b), p.y + .37f * sinf(b)), p);
+        }
+        decal(s, 2, C(b53970), V(.12f, .19f), V(.70f, .62f), V(1.4f, .19f), V(1, .16f));
+        decal(s, 3, C(632965), V(.55f, .15f), V(1.53f, .48f), V(1.92f, .14f), V(1, .12f));
+        decal(s, 4, C(29cbd3), V(.05f, .11f), V(1.94f, .08f), V(1.82f, .27f), V(.17f, .27f));
+        decal(s, 5, ivory, V(.21f, .26f), V(.73f, .26f), V(.66f, .17f), V(.35f, .18f));
+        decal(s, 5, ivory, V(.52f, .32f), V(.52f, .75f), V(.29f, .32f), V(.29f, .32f));
+        decal(s, 5, C(f56549), V(.56f, .32f), V(.56f, .59f), V(.69f, .32f), V(.69f, .32f));
+    } else if (brand == 1) {
+        decal(s, 1, C(fb4b36), V(.1f, .14f), V(.84f, .44f), V(.73f, .78f), V(.37f, .77f));
+        decal(s, 2, ivory, V(.34f, .08f), V(1.11f, .59f), V(.82f, .44f), V(.38f, .44f));
+        decal(s, 3, ivory, V(.65f, .35f), V(1.88f, .82f), V(1.22f, .81f), V(.99f, .65f));
+    } else {
+        decal(s, 1, C(fb5b8c), V(.13f, .18f), V(.93f, .32f), V(.82f, .47f), V(.72f, .49f));
+        decal(s, 2, ivory, V(.63f, .19f), V(1.56f, .19f), V(1.78f, .75f), V(.85f, .75f));
+        decal(s, 3, C(2868b6), V(.83f, .71f), V(1.22f, .36f), V(1.8f, .71f), V(1.22f, .47f));
+    }
+    DrawCylinderEx(local(s * .958f, 1.015f, -.081f), local(s * .88f, 1.92f, -.081f), .026f, .034f,
+                   6, carCarbon);
+    DrawCylinderEx(local(s * 1.012f, .81f, .08f), local(s * 1.012f, .81f, .32f), .039f, .039f, 7,
+                   carCarbon);
+    DrawCylinderEx(local(s * 1.021f, .87f, -.95f), local(s * 1.18f, 1.17f, -.97f), .039f, .051f, 7,
+                   carCarbon);
+    DrawCylinderEx(local(s * 1.18f, 1.10f, -.97f), local(s * 1.18f, 1.37f, -.97f), .11f, .089f, 9,
+                   bodyPaint);
+}
 static void vanDetails(float s, bool close) {
-    Color stripe = finishCoat(C(efe5bd), 254);
     quad(local(.054f * s, 1.18f, 2.229f), local(.736f * s, 1.18f, 2.229f),
          local(.713f * s, 1.81f, 2.229f), local(.054f * s, 1.81f, 2.229f), autoGlass);
     lamp(local(.832f * s, .57f, 2.23f), local(.79f * s, 1.48f, 2.23f), .046f, ROSE);
@@ -204,10 +255,8 @@ static void vanDetails(float s, bool close) {
                        carCarbon);
         DrawCylinderEx(local(.803f * s, 1.92f, z), local(.8f * s, 2.14f, z), .033f, .032f, 5,
                        carChrome);
-        float u = .17f + .51f * i;
-        quad(local(.961f * s, 1.08f, u), local(.961f * s, 1.08f, u + .24f),
-             local(.937f * s, 1.69f, u + .42f), local(.937f * s, 1.69f, u + .18f), stripe);
     }
+    deliveryMark(s);
     lamp(local(.29f * s, 1.928f, 2.194f), local(0, 1.928f, 2.194f), .024f, ROSE);
 }
 static void muscleDetails(float s, bool close) {
@@ -320,7 +369,7 @@ static void coupe(float x, float z, Color base, bool player, int model, float an
     for (int s = -1; s <= 1; s += 2) {
         shell(s, model, close);
         if (close)
-            bodywork(s, player);
+            bodywork(s, player, model == 1);
         else
             lamp(local(.42f * s, .43f, -2.34f), local(.72f * s, .43f, -2.34f), .062f, WHITE);
         for (int axle = -1; axle <= 1; axle += 2)

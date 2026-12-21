@@ -1,14 +1,16 @@
 #pragma once
 // A stolen car keeps its damage even if you step out to hide from patrols.
 static const Vector2 yard = {160, 188};
-static int dents, saleTicks, lastSale;
-static Vector2 homeCar;
+static int saleTicks, lastSale;
 static float homeYaw;
 static bool hotCar(void) {
     return roaming && !job && raid < 0 && ride > 0 && ride < BIKE;
 }
+static int resale(int index, int damage) {
+    return ((int[]){1800, 2250, 3200})[index % 3] - damage * 250;
+}
 static int offerPrice(void) {
-    return ((int[]){1800, 2250, 3200})[(ride - 1) % 3] - dents * 250;
+    return resale(ride - 1, dents);
 }
 static bool atHandoff(void) {
     return roaming && !job && !walking && raid < 0 && !wanted &&

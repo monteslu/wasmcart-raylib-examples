@@ -1,13 +1,40 @@
 #pragma once
-static Vector2 parked;
+static Vector2 parked, homeCar;
+static bool hotCar(void);
 static float parkedYaw, stride, jumpY, lift, pitchView;
-static int doorHint;
+static int doorHint, dents, lastDriven;
+// Index by traffic identity. A parked getaway car is still missing from its lane.
+typedef struct {
+    Vector2 pos;
+    float yaw;
+    int damage;
+    bool present;
+} Getaway;
+static Getaway getaway[28];
+static bool nearGetaway(Vector2 p, float radius) {
+    for (int i = 0; i < 28; i++)
+        if (getaway[i].present && Vector2DistanceSqr(p, getaway[i].pos) < radius * radius)
+            return true;
+    return false;
+}
 
 static int nearbyRide(void) {
-    if (Vector2Distance(parked, driver) <= 5.6f)
-        return 0;
+    float closest = Vector2Distance(parked, driver);
+    int pick = closest <= 5.6f ? 0 : -1;
+    for (int i = 0; i < 28; i++) {
+        if (!getaway[i].present)
+            continue;
+        float d = Vector2Distance(driver, getaway[i].pos);
+        if (d <= 5.6f && d < closest) {
+            closest = d;
+            pick = i + 1;
+        }
+    }
+    if (pick >= 0)
+        return pick;
     for (int i = 0; i < 28; i++)
-        if (Vector2Distance(traffic(i), driver) < 5.8f && !blocked(traffic(i)))
+        if (Vector2Distance(traffic(i), driver) < 5.8f && !blocked(traffic(i)) &&
+            Vector2Distance(traffic(i), parked) >= 4.65f && !nearGetaway(traffic(i), 4.65f))
             return i + 1;
     return -1;
 }
@@ -25,9 +52,17 @@ static void changeRide(void) {
         if (choice) {
             ride = choice;
             int i = ride - 1;
-            parked = traffic(i);
-            parkedYaw = (i < 14 ? 0 : PI * .5f) + (i % 2 ? PI : 0);
-            taken |= 1u << i;
+            if (getaway[i].present) {
+                parked = getaway[i].pos;
+                parkedYaw = getaway[i].yaw;
+                dents = getaway[i].damage;
+                getaway[i].present = false;
+            } else {
+                parked = traffic(i);
+                parkedYaw = (i < 14 ? 0 : PI * .5f) + (i % 2 ? PI : 0);
+                taken |= 1u << i;
+                dents = 0;
+            }
         }
         driver = parked;
         heading = chase = course = parkedYaw;
@@ -42,7 +77,8 @@ static void changeRide(void) {
         for (int i = 0; i < 4; i++) {
             float exitYaw = heading + PI * (i == 0 ? -.5f : i == 1 ? .5f : i == 2 ? 1 : 0);
             Vector2 p = Vector2Add(driver, Vector2Scale(facing(exitYaw), 3.35f));
-            if (blocked(p))
+            if (blocked(p) || nearGetaway(p, 2.25f) ||
+                (hotCar() && Vector2Distance(p, homeCar) < 2.25f))
                 continue;
             driver = p;
             walking = true;
@@ -56,6 +92,9 @@ static void changeRide(void) {
     ping(1);
 }
 
+static bool clearSidewalk(Vector2 p) {
+    return !blocked(p) && Vector2Distance(p, parked) > 2.2f && !nearGetaway(p, 2.2f);
+}
 static void explore(float vertical) {
     float turn = GetGamepadAxisMovement(0, GAMEPAD_AXIS_RIGHT_X);
     float pitch = GetGamepadAxisMovement(0, GAMEPAD_AXIS_RIGHT_Y);
@@ -83,10 +122,10 @@ static void explore(float vertical) {
     if (Vector2Length(move) > .175f)
         move = Vector2Scale(Vector2Normalize(move), .175f);
     Vector2 p = V(driver.x + move.x, driver.y);
-    if (!blocked(p) && Vector2Distance(p, parked) > 2.2f)
+    if (clearSidewalk(p))
         driver = p;
     p = V(driver.x, driver.y + move.y);
-    if (!blocked(p) && Vector2Distance(p, parked) > 2.2f)
+    if (clearSidewalk(p))
         driver = p;
 }
 static void streetCamera(Camera3D *cam) {
