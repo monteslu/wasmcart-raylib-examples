@@ -337,8 +337,11 @@ static void hydra(float t) {
         Vector3 head = heightAt(p, 2.63f + .28f * sinf(t * 4 + i));
         Vector3 prev = heart;
         bool ready = fight && i == exposed() && breath() >= 32 && breath() < 111;
-        Color glow = ready ? SUN : C(ff386b);
+        Color enamel = (Color[]){C(176c82), C(752f86), C(94284c)}[i];
+        Color glow = ready ? SUN : (Color[]){C(4dffe7), C(de8bff), C(ff386b)}[i];
+        Color hide = Fade(ready ? C(ce671a) : enamel, .69f);
         if (ready || (fight && i == exposed() && breath() < 32)) {
+            if (!ready) glow = ROSE;
             for (int j = 0; j < 20; j++) {
                 float a = t * 3 + j * PI * .1f;
                 ball(
@@ -351,14 +354,27 @@ static void hydra(float t) {
             Vector3 v = Vector3Lerp(heart, head, q);
             v.y += sinf(q * PI) * (i == 1 ? 3.94f : 2.58f);
             v.x += sinf(q * PI) * ((i - 1) * 2 + .67f * sinf(t * 2 + q * PI + i));
-            link3(prev, v, .94f - .36f * q, .91f - .36f * q, j % 3 ? black : scale);
+            link3(prev, v, .94f - .36f * q, .91f - .36f * q, j % 3 ? hide : black);
             if (j % 2 == 0)
                 link3(v, Vector3Add(v, P((i - 1) * .47f, 1.29f, -.4f)), .32f, .02f, glow);
             prev = v;
         }
-        ball(head, 1.24f, ready ? C(d89228) : scale);
+        ball(head, 1.24f, hide);
+        // The middle crown is a fan, the western head has long barbels,
+        // and the eastern head has two pairs of curled tusks.
+        if (i == 1)
+            for (int j = -3; j <= 3; j++) {
+                float a = .35f * j;
+                Vector3 root = Vector3Add(head, P(.92f * sinf(a), .84f * cosf(a), -.25f));
+                Vector3 point = Vector3Add(root, P(1.7f * sinf(a), 1.65f * cosf(a), -1.2f));
+                link3(root, point, .35f, .035f, hide);
+                link3(Vector3Lerp(root, point, .75f), point, .123f, .01f, glow);
+            }
         Vector3 jaw = Vector3Add(head, P(0, -.39f, 1.08f));
-        link3(jaw, Vector3Add(jaw, P(0, .49f, 0)), 1, .83f, ready ? C(b7641f) : black);
+        link3(jaw, Vector3Add(jaw, P(0, .49f, 0)), 1, .83f, hide);
+        float gape = fight && i == exposed() ? .58f * Clamp(1 - fabsf(breath() - 17) / 17, 0, 1) : 0;
+        Vector3 chin = Vector3Add(jaw, P(0, -.48f - gape, .09f));
+        link3(chin, Vector3Add(chin, P(0, .22f, .11f)), .73f, .93f, hide);
         ball(Vector3Add(jaw, P(0, -.13f, .61f)), .52f, glow);
         for (int dir = -1; dir <= 1; dir += 2) {
             Vector3 eye = Vector3Add(head, P(.66f * dir, .52f, .88f));
@@ -367,8 +383,26 @@ static void hydra(float t) {
             link3(brow, Vector3Add(brow, P(.78f * dir, .56f, -.23f)), .145f, .046f, black);
             link3(Vector3Add(eye, P(0, .21f, .18f)), Vector3Add(eye, P(0, -.014f, .284f)), .089f,
                   .058f, INK);
+            if (i == 0) {
+                Vector3 root = Vector3Add(jaw, P(.68f * dir, .03f, .51f));
+                for (int k = 1; k <= 10; k++) {
+                    float u = k * .1f;
+                    Vector3 tip = Vector3Add(jaw, P(dir * (.68f + u * 2.39f),
+                        .48f * sinf(5 * u + t * 2) * u - .78f * u, .51f + 1.61f * sinf(3 * u)));
+                    link3(root, tip, .093f - .056f * u, .076f - .046f * u, glow);
+                    root = tip;
+                }
+                ball(root, .14f, SEA);
+            } else if (i == 2) {
+                Vector3 base = Vector3Add(chin, P(.71f * dir, 0, .39f));
+                Vector3 bend = Vector3Add(base, P(.57f * dir, .38f, .64f));
+                link3(base, bend, .26f, .17f, MILK);
+                link3(bend, Vector3Add(bend, P(-.12f * dir, .83f, -.12f)), .17f, .01f, MILK);
+            }
             Vector3 horn = Vector3Add(head, P(.71f * dir, .7f, -.35f));
-            link3(horn, Vector3Add(horn, P(dir * .72f, 1.42f, -.74f)), .41f, .017f, SUN);
+            if (i != 1)
+                link3(horn, Vector3Add(horn, P(dir * (i ? .67f : 1.12f), i ? 1.55f : .73f, -.74f)),
+                      .41f, .017f, ready ? SUN : glow);
             Vector3 tooth = Vector3Add(jaw, P(.58f * dir, .1f, .65f));
             for (int toothNo = 0; toothNo < 3; toothNo++) {
                 Vector3 cusp = Vector3Add(jaw, P((.13f + .14f * toothNo) * dir, .079f, .91f));
@@ -485,6 +519,10 @@ static void render(void) {
         float f = Clamp((13.f - Vector2Length(hull)) / 6.f, 0, 1);
         look = Vector3Lerp(look, P(0, 1, 1.5f), .87f*f*f*(3-2*f));
     }
+    if (fight) {
+        float f = Clamp((17 - Vector2Distance(hull, lake[HYDRA])) / 10, 0, 1);
+        look = Vector3Lerp(look, heightAt(lake[HYDRA], 2.25f), .76f * f * f * (3 - 2 * f));
+    }
     Vector3 eye = Vector3Add(look, P(0, 28, 39.598f));
     Camera3D cam = {eye, look, P(0, 1, 0), 19.3f + .56f * sinf(PI * turbo / 12.f),
                     CAMERA_ORTHOGRAPHIC};
@@ -532,6 +570,10 @@ static void render(void) {
             rays[i+1] = (Vector4){q.x,q.y,b.x,b.y};
         }
     }
+    if (thread.planted) {
+        rays[0] = (Vector4){thread.origin.x, thread.origin.y, hull.x, hull.y};
+        rays[1] = (Vector4){0};
+    }
     SetShaderValueV(basin,rayLoc,rays,SHADER_UNIFORM_VEC4,4);
     if (mode == TITLE) {
         titleCavern(t);
@@ -551,6 +593,7 @@ static void render(void) {
                 relic(i, t);
         if (unlocked() && Vector2Distance(hull, lake[7]) < 21)
             hydra(t);
+        prismLine(t);
         hunters(t);
         fx(t);
     }
@@ -608,7 +651,20 @@ static void render(void) {
     }
     if (!victory) {
         pill(237, 388, 326, 39, Fade(INK, .86f));
-        text(hint(), 400, 398, 16, MILK);
+        if (inVault()) {
+            float reach = Vector2Distance(thread.origin, hull);
+            text(!thread.planted ? "R / F   PLANT A PRISM"
+                 : reach > 11 ? "R / F   MOVE PRISM"
+                 : thread.recharge ? "SHIELD ACTIVE"
+                                   : "CROSS THE GOLD HEAD",
+                 400, 398, 16, MILK);
+            if (thread.planted) {
+                pill(243, 423, 314 * reach / THREAD_LIMIT, 4, reach > 11 ? ROSE : SEA);
+                if (thread.recharge)
+                    pill(243, 389, 314 * (1 - (float)thread.recharge / REFRACT), 4, SUN);
+            }
+        } else
+            text(hint(), 400, 398, 16, MILK);
         if (gateTime && room == 4)
             pill(243, 424, 314 * gateTime / 216.f, 4, ROSE);
     }

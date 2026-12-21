@@ -16,7 +16,7 @@ clips = [
     ('ironworks', 8, 2), ('ironworks', 26, 2),
     ('moth', 22.75, 4),
     ('sunskip', 1.4, 2), ('sunskip', 17.1, 2),
-    ('crystal', 10, 2), ('crystal', 27, 2),
+    ('crystal', 13, 2), ('crystal', 23.9, 2),
     ('starbreaker', 4, 2), ('starbreaker', 20.5, 4), ('starbreaker', 26, 2),
     ('starbreaker', 31, 2),
 ]

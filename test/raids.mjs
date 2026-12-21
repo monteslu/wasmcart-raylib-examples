@@ -29,7 +29,7 @@ for (const [name, trace, unlock] of [
   const host = new CartHost();
   await host.load("dist/" + name + ".wasc", {});
   prepareReplay(host);
-  const expected = { neon: 16, starbreaker: 10, wildwood: 5, crystal: 3, ironworks: 5, hydro: 5 };
+  const expected = { neon: 16, starbreaker: 10, wildwood: 5, crystal: 5, ironworks: 5, hydro: 5 };
   assert.equal(host.getManifest().art.screenshots.length, expected[name]);
   const inputs = readFileSync(".work/" + trace + "-input.txt", "utf8")
     .trim()
@@ -68,6 +68,7 @@ for (const [name, trace, unlock] of [
   assert.equal(save.medals, 2);
   assert(save.record > 0);
   if (unlock) assert.equal(save.vaults, unlock);
+  if (name === "crystal") assert.equal(save.record, 23625);
   if (name === "starbreaker") assert.equal(save.record, 24915);
   if (trace === "neon-gallery") {
     assert.equal(save.record, 8300);

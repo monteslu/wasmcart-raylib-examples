@@ -62,7 +62,7 @@ for NAME; do
       controls=dpad,left_stick,right_stick,a,b,x,y,l,r,start
       cp "$ASSETS/palm.ogg" "$ASSETS/breaks.ogg" "$ASSET_DIR/"
     fi
-    if [[ $NAME == crystal ]]; then controls=dpad,left_stick,a,b,x,y,start; cp "$ASSETS/hydra.ogg" "$ASSET_DIR/"; fi
+    if [[ $NAME == crystal ]]; then controls=dpad,left_stick,a,b,x,y,r,start; cp "$ASSETS/hydra.ogg" "$ASSET_DIR/"; fi
     if [[ $NAME == circuit ]]; then controls=dpad,left_stick,a,b,x,start; cp "$ASSETS/arc.fs" "$ASSET_DIR/"; fi
     if [[ $NAME == moth ]]; then controls=dpad,left_stick,a,b,x,start; cp "$ASSETS/pond.fs" "$ASSET_DIR/"; fi
     if [[ $NAME == court ]]; then controls=dpad,left_stick,a,b,x,start; cp "$ASSETS/cosmos.fs" "$ASSET_DIR/"; fi

@@ -61,6 +61,34 @@ static void checkGame(void) {
     hull = headPos(0);
     step();
     assert(heads[0] == life - 1);
+    // Stretch the beam across a gold head, and check both sides of the shield.
+    pad = 0;
+    fight = 43;
+    Vector2 crown = headPos(0);
+    hull = Vector2Add(crown, V(-4, 0));
+    taps = 32;
+    step();
+    assert(thread.planted && !thread.hits);
+    taps = 0;
+    hull = Vector2Add(crown, V(4, 0));
+    shots[0] = (Shard){Vector2Add(crown, V(1, .2f)), V(0, 0), 60};
+    shots[1] = (Shard){Vector2Add(crown, V(1, 1)), V(0, 0), 60};
+    int hp = remaining;
+    step();
+    assert(thread.hits == 1 && thread.recharge && remaining < hp);
+    assert(!shots[0].ttl && shots[1].ttl && thread.deflected);
+    assert(!splitCrown(crown));
+    hull = Vector2Add(crown, V(10, 0));
+    step();
+    assert(!thread.planted);
+    taps = 32;
+    hull = lake[HYDRA];
+    step();
+    assert(thread.planted && thread.recharge);
+    hull = lake[0];
+    taps = 0;
+    step();
+    assert(!thread.planted);
     // A north seal needs the corresponding shrine even with the right attack.
     reset();
     pad = 1;
@@ -127,6 +155,11 @@ static void checkGame(void) {
                 target = keySpot(i, i == 3 ? flower : i == 4 && gateMask == 1 ? 1 : 0);
             if (i == 7 && fight && exposed() >= 0)
                 target = headPos(exposed());
+            bool useBeam = i == HYDRA && fight && !shortcut && exposed() >= 0 && !victory;
+            if (useBeam && thread.planted && !thread.recharge) {
+                Vector2 through = Vector2Normalize(Vector2Subtract(target, thread.origin));
+                target = Vector2Add(target, Vector2Scale(through, 3.5f));
+            }
             bool align = !i && powered() && !unlocked();
             if (align)
                 target = post(beamEnd());
@@ -139,13 +172,15 @@ static void checkGame(void) {
                                                               : SONAR;
             pad = 1;
             taps = 0;
+            if (useBeam && (!thread.planted || thread.recharge == 1))
+                taps |= 32;
             if (align && d < 2 && tick % 15 == 1)
                 taps |= 32;
             if (tick % 3 == 2 && select != weapon && (select != SAWS || sawsUnlocked()))
                 taps |= 4;
             if (checkpoint == 7 && armored())
                 taps |= 8;
-            if (d > (fight ? 3.9f : .6f)) {
+            if (d > (fight && !useBeam ? 3.9f : .6f)) {
                 if (fabsf(v.x) > .4f)
                     pad |= v.x < 0 ? 1024 : 2048;
                 if (fabsf(v.y) > .4f)
@@ -158,6 +193,10 @@ static void checkGame(void) {
             step();
             used |= 1 << weapon;
         }
+        printf("Run %d cuts %d interceptions %d health %d frames %d score %d\n", run,
+               thread.hits, thread.deflected, shield, tick, score);
+        assert(!thread.planted && !thread.arc);
+        assert(shortcut ? !thread.hits : thread.hits > 0);
         assert(used == 7 && unlocked() && shore == (shortcut ? -1 : 1));
         if (shortcut) {
             assert(!has(ECHO) && has(SHELL) && !has(1));

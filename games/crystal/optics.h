@@ -73,3 +73,52 @@ static void starwell(float t) {
         }
     }
 }
+
+// A cut leaves a fan of spectral rays at the point of contact while the
+// shield keeps following the delver. Brass petals fold shut as it recharges.
+static void prismLine(float t) {
+    if (!thread.planted)
+        return;
+    float charge = 1 - thread.recharge / (float)REFRACT;
+    float distance = Vector2Distance(hull, thread.origin);
+    Color color = distance > 11 ? ROSE : thread.recharge ? C(52caff) : SUN;
+    Vector3 core = heightAt(thread.origin, 1.65f);
+    Vector3 hand = heightAt(hull, 1.3f);
+    column(heightAt(thread.origin, 0), heightAt(thread.origin, .44f), .82f, .54f, 7, C(b56b44));
+    gem(heightAt(thread.origin, .39f), heightAt(thread.origin, 2.66f), .51f, color);
+    for (int i = 0; i < 6; i++) {
+        float a = t * 1.7f + PI * i / 3;
+        Vector3 rim = Vector3Add(core, P(cosf(a), -.34f, sinf(a)));
+        Vector3 point = Vector3Lerp(core, rim, .47f + .63f * charge);
+        link3(heightAt(thread.origin, .48f), point, .125f, .047f, C(ffae55));
+        ball(point, .109f, color);
+    }
+    if (distance > .5f) {
+        starlight(core, hand, t, 31, color);
+        Vector3 side = Vector3Normalize(Vector3CrossProduct(Vector3Subtract(hand, core), P(0,1,0)));
+        for (int j = -1; j <= 1; j += 2) {
+            Vector3 prior = core;
+            for (int i = 1; i <= 24; i++) {
+                float u = i / 24.f, a = 14 * u - 6 * t;
+                float width = .32f * j * sinf(PI * u);
+                Vector3 p = Vector3Add(Vector3Lerp(core, hand, u), Vector3Scale(side, width * cosf(a)));
+                p.y += width * sinf(a);
+                link3(prior, p, .039f, .039f, j > 0 ? SEA : C(f977ff));
+                prior = p;
+            }
+        }
+    }
+    if (!thread.arc)
+        return;
+    float age = 1 - thread.arc / 23.f;
+    Vector3 hit = heightAt(thread.impact, 2.49f);
+    Color spectrum[] = {ROSE, SUN, MILK, SEA, C(669aff), C(c477ff)};
+    for (int i = 0; i < 35; i++) {
+        float a = i * 2.4f, speed = 2 + fraction(39 * i) * 4;
+        Vector3 dir = P(cosf(a), fraction(i + 93) * 1.7f - .29f, sinf(a));
+        Vector3 tip = Vector3Add(hit, Vector3Scale(dir, speed * age));
+        tip.y -= 1.7f * age * age;
+        link3(Vector3Lerp(hit, tip, .55f + .39f * age), tip, .086f * (1 - age), .012f,
+              spectrum[i % 6]);
+    }
+}

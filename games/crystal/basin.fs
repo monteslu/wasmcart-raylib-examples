@@ -110,6 +110,13 @@ void main() {
             if (abs(p.y) < 6.)
                 rgb += vec3(.17, .55, .81) * caustics(q + p.y * vec2(.43, .6) + granite * 1.27) *
                        .37 * exp(-abs(p.y) * .34);
+        } else if (abs(tint.a - .69) < .004) {
+            vec3 refl = reflect(v, n);
+            float wet = pow(max(0., dot(refl, normalize(vec3(-.43,.85,.31)))), 14.);
+            float facets = .78 + .45 * dot(n, normalize(vec3(-.2,.88,.43)));
+            float flecks = noise(p.xz * 9.4 + p.y * 3.5);
+            rgb *= facets * (.77 + .32 * flecks);
+            rgb += .38 * rim * vec3(.51,.91,1.) + .61 * wet + .15 * glitter;
         } else if (tint.a < .9) {
             float prism = .4 + .44 * sin(7.2 * n.x + 4.4 * n.z + 1.7 * n.y);
             float band = pow(.5 + .5 * cos(7. * p.y + p.x * 1.88 + noise(q) * 7. + t * .62), 8.);
@@ -157,7 +164,7 @@ void main() {
         }
     }
     // The vanes cast moving shafts onto the flooded floor and nearby masonry.
-    if (rays[0].z != 0. && abs(p.y) < 2.5 && dot(q,q) < 138.) {
+    if (abs(p.y) < 2.5 && (rays[0].y < -20. || (rays[0].z != 0. && dot(q,q) < 138.))) {
         for (int i = 0; i < 4; i++) {
             vec2 span = rays[i].zw - rays[i].xy;
             float l2 = dot(span, span);
@@ -167,12 +174,19 @@ void main() {
             vec2 gap = offset - u * span;
             float penumbra = exp(-dot(gap, gap)*1.73 - abs(p.y)*.54);
             float crest = pow(.5+.5*cos(u*6.28 - t*4.2 + float(i)), 5.);
+            if (rays[0].y < -20.) {
+                if (p.y > .54) break;
+                float spread = length(gap);
+                float band = sin(spread * 3. + 17. * u - t * 7. + noise(q + t));
+                rgb += exp(-spread * 1.37) * (.67 + .25 * band) *
+                       mix(vec3(.07, .78, 1.), vec3(.84, .16, 1.), .5 + .5 * band);
+            }
             rgb += penumbra * (.34+.38*crest) * (i == 0 ? vec3(1.,.56,.13) : vec3(.08,.86,1.));
         }
     }
     if (sound.z > 0. && tint.a > .15) {
         float glow = exp(-abs(length(q - sound.xy) - sound.z) * 1.37 - abs(p.y) * .32);
-        rgb += glow * vec3(.3, .8, 1.) * (1. - sound.z / 12.);
+        rgb += (q.y < -24. ? .43 : 1.) * glow * vec3(.3, .8, 1.) * (1. - sound.z / 12.);
     }
     rgb = mix(rgb, ambient, smoothstep(8., iso ? 28. : 65., d) * .82);
     if (iso) {

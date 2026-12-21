@@ -11,7 +11,7 @@ A royal ferry lies wrecked in Starwell. Under the broken mast sits a machine tha
 | Dash | Right face button | X |
 | Cycle weapons | Left face button | E |
 | Swap charms once you have both | Top face button | Q |
-| Turn a nearby prism clockwise | Right shoulder | F |
+| Turn a Starwell prism or plant a vault prism | Right shoulder | F |
 | Pause | Start | Enter |
 
 You can walk straight off the edge of a terrace into shallow water. Look for fragments of paving between chambers. Your delver automatically steps up onto the next ledge.
@@ -58,7 +58,15 @@ Weaving eels and pursuing hunters will close the distance. Stationary sentries f
 
 Inside the vault, a red ring marks the hydra head preparing a volley. Dodge, intercept the shards, or dash through them. **Only the gold head takes damage.** Its glowing dots count remaining hits. Watch for the opening to move between heads. Destroy all three for victory and 500 points per remaining health point.
 
-![Vault encounter](../../art/crystal/screenshot-3.png)
+### Prism cut
+
+Tap **right shoulder / F** inside the vault to plant a prism at your feet. Move away and a beam links you to the prism. Dash past the gold head so it sits **between you and the prism**. The cut takes up to two hits off its crown and adds 450 bonus points. You can still use your weapons.
+
+The beam catches shards for 50 points each, even during the 1.27 seconds it takes to recharge after a cut. The gold bar shows the recharge. The lower bar turns red just before the beam breaks at 13 meters. Tap the same button to move the prism, or let the beam break and plant it again. Moving it preserves the cooldown.
+
+| Watch for the volley | Dash across the head | Shield the last approach |
+|---|---|---|
+| ![Hydra firing shards](../../art/crystal/screenshot-3.png) | ![Prism cut connecting](../../art/crystal/screenshot-4.png) | ![Beam across the last crown](../../art/crystal/screenshot-5.png) |
 
 Use Up and Down on the title screen to choose a difficulty. Complete a run to unlock Remix, which redistributes the enemies.
 
@@ -69,4 +77,4 @@ Use Up and Down on the title screen to choose a difficulty. Complete a run to un
 | Expert | 5 | 12 | 4 |
 | Remix | 4 | 12 | 5 |
 
-[Source](../crystal.c) · [Simulation](logic.h) · [Equipment and puzzles](gear.h) · [All games](../../README.md)
+[Source](../crystal.c) · [Simulation](logic.h) · [Equipment and puzzles](gear.h) · [Prism cuts](thread.h) · [All games](../../README.md)

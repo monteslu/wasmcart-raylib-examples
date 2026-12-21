@@ -21,7 +21,7 @@ def package_3d():
         'hydro': ('HYDRO RUSH', '3bf6ff', 62, 467, 1718, 'Slingshot|Racing Vega|Sunset roll'),
         'neon': ('NEON PURSUIT', 'ff5293', 58, 528, 991, 'Returning a drone strike|Seafront getaway|Breaking contact'),
         'wildwood': ('WILDWOOD', 'ffee85', 391, 828, 1390, 'Pip takes the lead|Ash lands a slam|Wisp glides'),
-        'crystal': ('CRYSTAL DEPTHS', '75fff5', 79, 780, 1645, "Garden shrine|Starwell prisms|Vault hydra"),
+        'crystal': ('CRYSTAL DEPTHS', '75fff5', 79, 780, 1390, "Garden shrine|Starwell prisms|Vault hydra"),
         'starbreaker': ('STARBREAKER', 'ff9564', 20, 247, 918, 'City airspace|Dogfight|Flagship battle'),
         'ironworks': ('IRONWORKS', 'ffb633', 62, 372, 925, 'Smelter|Waterworks|Sky Dock'),
     }
@@ -47,6 +47,7 @@ def package_3d():
                      ('press', 415, 'North Light'), ('press', 1060, 'South Sails'),
                      ('gallery', 322, 'Orchid Gallery'), ('gallery', 590, 'The diamond'),
                      ('gallery', 918, 'Ruby detour')],
+            'crystal': [('crystal', 1450, 'Prism cut'), ('crystal', 1610, 'Last crown')],
             'hydro': [('hydro', 407, 'Cockpit roll'), ('hydro', 840, 'The Narrows')],
             'wildwood': [('wildwood', 1720, 'Fern charges'), ('wildwood', 1850, 'Breaking the binding')],
             'ironworks': [('ironworks', 1330, 'Dynamo'), ('ironworks', 1855, 'Meltdown')],

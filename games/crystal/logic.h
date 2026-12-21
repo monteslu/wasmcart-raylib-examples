@@ -53,10 +53,12 @@ static float coast(Vector2 p, bool open) {
     return closest;
 }
 static Vector2 headPos(int i);
+#include "thread.h"
 #include "gear.h"
 static float range(void) { return resonant() ? 7.2f : 5.7f; }
 static void reset(void) {
     clearGear();
+    thread = (struct LightThread){0};
     shore = 1;
     dawn = 0;
     for (int i = 0; i < 3; i++) {
@@ -164,6 +166,10 @@ static void step(void) {
     if (flash)
         flash--;
     if (victory) {
+        if (thread.arc)
+            thread.arc--;
+        else
+            thread.planted = false;
         if (victory % 12 == 0) {
             explosion(Vector2Add(lake[7], V(6 * sinf(victory), 5 * cosf(victory))));
             ping(11 - victory / 12);
@@ -233,6 +239,7 @@ static void step(void) {
             announce("THE GUARD WAKES");
         fight++;
     }
+    spool();
     bool fired = !cooldown && (down(A, KEY_SPACE) || pressed(A, KEY_SPACE));
     bool blast = fired && weapon == SONAR;
     puzzle(fired);
@@ -321,10 +328,13 @@ static void step(void) {
             for (int j = -2; j <= 2; j++)
                 fire(m, .29f * j);
         }
-        if (i == vulnerable && breath() >= 32 && breath() < 111 && strike(PACK + i, m, blast)) {
-            heads[i]--;
-            remaining--;
-            score += 300;
+        bool open = i == vulnerable && breath() >= 32 && breath() < 111;
+        bool cut = open && splitCrown(m);
+        if (open && (cut || strike(PACK + i, m, blast))) {
+            int hits = cut && heads[i] >= 2 ? 2 : 1;
+            heads[i] -= hits;
+            remaining -= hits;
+            score += 300 * hits;
             ping(8 + i);
             explosion(m);
             if (!remaining) {
@@ -352,7 +362,13 @@ static void step(void) {
         b->ttl--;
         if (coast(b->p, unlocked()) > .4f)
             b->ttl = 0;
-        else if ((blast && Vector2Distance(b->p, hull) < range()) || bladesAt(b->p)) {
+        else if (spans(b->p, .64f, 0)) {
+            b->ttl = 0;
+            thread.deflected++;
+            score += 50;
+            if (thread.deflected % 3 == 1)
+                ping(7);
+        } else if ((blast && Vector2Distance(b->p, hull) < range()) || bladesAt(b->p)) {
             b->ttl = 0;
             score += 50;
             ping(5);
