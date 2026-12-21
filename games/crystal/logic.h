@@ -24,7 +24,7 @@ static int treasures, harvest, shield, grace, pulse, flash, turbo, boostWait, ro
 static int heads[3], fight, remaining, victory;
 static const char *caption;
 static float fraction(unsigned k);
-static float range(void) { return (treasures & (1 << 5)) ? 7.2f : 5.7f; }
+static float range(void);
 static bool unlocked(void) { return harvest >= 3; }
 static Vector2 delta(int route) {
     return Vector2Subtract(lake[routes[route][1]], lake[routes[route][0]]);
@@ -43,7 +43,11 @@ static float coast(Vector2 p, bool open) {
         closest = fminf(closest, river(i, p));
     return closest;
 }
+static Vector2 headPos(int i);
+#include "gear.h"
+static float range(void) { return resonant() ? 7.2f : 5.7f; }
 static void reset(void) {
+    clearGear();
     hull = V(0, 1);
     yaw = 0;
     velocity = source = burst = V(0, 0);
@@ -51,14 +55,15 @@ static void reset(void) {
     shield = (int[]){9, 7, 5, 4}[difficulty];
     treasures = harvest = grace = pulse = flash = turbo = boostWait = room = message = combo =
         score = fight = remaining = victory = 0;
-    caption = "";
+    caption = "THE LAST FERRY SANK HERE";
+    message = 92;
     for (int i = 0; i < PACK; i++) {
-        int kind = (i + (difficulty == REMIX)) % 3;
+        int kind = (i + (difficulty == REMIX)) % 5;
         int home = 1 + i % 6;
         float a = i * .78f;
         creatures[i] = (Hunter){Vector2Add(lake[home], V(4 * cosf(a), 4 * sinf(a))),
                                 difficulty == EASY && i >= 6 ? 0
-                                : kind == 1                  ? 2
+                                : kind == 1 || kind == 3     ? 2
                                                              : 1,
                                 kind, 0};
     }
@@ -126,11 +131,13 @@ static void collect(int i) {
         announce(harvest == 3   ? "NORTH GATES OPEN"
                  : harvest == 4 ? "FULL SET   +3 HULL"
                                 : "SUN PEARL   +1 HULL");
-    } else if (i == 5)
-        announce("ECHO   WIDER PULSE");
-    else {
+    } else if (i == 5) {
+        charm = ECHO;
+        announce("ECHO   BELL KEY");
+    } else {
+        charm = SHELL;
         shield = 10;
-        announce("SHELL   FULL REPAIR");
+        announce("SHELL   RAM KEY");
     }
 }
 static void step(void) {
@@ -147,6 +154,7 @@ static void step(void) {
         }
         return;
     }
+    animateGear();
     if (pulse)
         pulse--;
     if (grace)
@@ -181,22 +189,36 @@ static void step(void) {
         float d = Vector2Distance(hull, lake[i]);
         if (d < radius[i] && room != i) {
             room = i;
-            if (!message)
-                announce(names[i]);
+            static const char *memories[] = {"THE FERRY BELL IS MISSING", "RING THE FERRY BELL",
+                                             "THE LOCK STILL HOLDS",      "THE GARDEN REMEMBERS",
+                                             "THE FORGE LIES COLD",       "THE BELL KEEPER SLEEPS",
+                                             "THE ARMORER LEFT A KEY",    "THE GUARD WAKES"};
+            announce(memories[i]);
         }
     }
     if (fight || (unlocked() && Vector2Distance(hull, lake[HYDRA]) < 14)) {
         if (!fight)
-            announce("PULSE THE GOLD HEAD");
+            announce("THE GUARD WAKES");
         fight++;
     }
-    bool blast = !pulse && (down(A, KEY_SPACE) || pressed(A, KEY_SPACE));
-    if (blast) {
-        source = hull;
-        pulse = 36;
-        ping(3);
+    bool fired = !cooldown && (down(A, KEY_SPACE) || pressed(A, KEY_SPACE));
+    bool blast = fired && weapon == SONAR;
+    puzzle(fired);
+    if (fired) {
+        cooldown = weaponDelay();
+        if (blast) {
+            source = hull;
+            pulse = 36;
+            ping(3);
+        } else if (weapon == HARPOON) {
+            launchSpear();
+            ping(5);
+        } else {
+            orbitTime = 54;
+            ping(7);
+        }
         for (int i = 1; i < HYDRA; i++)
-            if (!(treasures & (1 << i)) && Vector2Distance(hull, lake[i]) < 3.7f)
+            if (!has(i) && unsealed(i) && Vector2Distance(hull, lake[i]) < 3.7f)
                 collect(i);
     }
     for (int i = 0; i < PACK; i++) {
@@ -207,11 +229,19 @@ static void step(void) {
             mob->hit--;
         Vector2 diff = Vector2Subtract(hull, mob->p);
         float d = Vector2Length(diff);
-        if (d > 14)
+        if (d > 19)
             continue;
-        if (blast && d <= range()) {
+        int damage = strike(i, mob->p, blast);
+        if (damage) {
             mob->hit = 17;
-            if (!--mob->life) {
+            mob->life -= damage;
+            if (mob->life <= 0) {
+                mob->life = 0;
+                rankKills++;
+                if (rankKills == 4)
+                    announce("RANK II   TWIN SAWS");
+                if (rankKills == 8)
+                    announce("RANK III   RAPID FIRE");
                 score += 175 + 50 * combo++;
                 ping(7);
                 explosion(mob->p);
@@ -220,7 +250,22 @@ static void step(void) {
         }
         if (mob->hit)
             continue;
-        if (mob->kind == 1) {
+        if (mob->kind == 3) {
+            if ((tick + i * 31) % 152 == 0) {
+                for (int j = -1; j <= 1; j++)
+                    fire(mob->p, j * .44f);
+            }
+            Vector2 lead = Vector2Rotate(Vector2Normalize(diff), 1.34f);
+            Vector2 pos = Vector2Add(mob->p, Vector2Scale(lead, .069f));
+            if (coast(pos, unlocked()) < 0)
+                mob->p = pos;
+        } else if (mob->kind == 4) {
+            float charge = (tick + i * 17) % 104;
+            float speed = charge < 28 ? .223f : charge > 75 ? 0 : .034f;
+            Vector2 pos = Vector2Add(mob->p, Vector2Scale(Vector2Normalize(diff), speed));
+            if (coast(pos, unlocked()) < 0)
+                mob->p = pos;
+        } else if (mob->kind == 1) {
             if ((tick + i * 17) % (124 - 13 * difficulty) == 0)
                 fire(mob->p, 0);
         } else {
@@ -244,7 +289,7 @@ static void step(void) {
             for (int j = -2; j <= 2; j++)
                 fire(m, .29f * j);
         }
-        if (blast && d <= range() && i == vulnerable && breath() >= 32 && breath() < 111) {
+        if (i == vulnerable && breath() >= 32 && breath() < 111 && strike(PACK + i, m, blast)) {
             heads[i]--;
             remaining--;
             score += 300;
@@ -275,7 +320,7 @@ static void step(void) {
         b->ttl--;
         if (coast(b->p, unlocked()) > .4f)
             b->ttl = 0;
-        else if (blast && Vector2Distance(b->p, hull) < range()) {
+        else if ((blast && Vector2Distance(b->p, hull) < range()) || bladesAt(b->p)) {
             b->ttl = 0;
             score += 50;
             ping(5);

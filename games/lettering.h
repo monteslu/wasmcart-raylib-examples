@@ -1,6 +1,6 @@
 // Print layouts use the same two typefaces packed with Rink Slider.
 // Each portrait has 300 x 450 logical units, centered at x = 400.
-#ifdef SHOWCASE
+#if defined(SHOWCASE) || defined(STORY_ACTIVE)
 static const bool livePhoto = true;
 #else
 static const bool livePhoto = false;
@@ -60,11 +60,13 @@ static void printTitle(void) {
 #elif STYLE == 1 && !defined(PARTY)
     word(display, "BRINE", 390, 47, 201, 0, -5, WHITE, C(00233c), 3);
     word(display, "& BRASS", 409, 99, 219, -1, -5, SUN, C(042840), 3);
+    word(font, "THE LAST DESCENT", 400, 400, 196, 2, 0, C(a7fffb), night, 2);
 #elif STYLE == 1
     word(display, "Reef", 385, 43, 156, 0, 5, C(b3fff2), C(021f41), 3);
     word(display, "Raiders", 410, 99, 240, 0, 5, C(ffca26), C(021f41), 3);
 #elif STYLE == 2
     word(font, "SUNSKIP", 400, 71, 266, -1, -6, C(fffada), C(882944), 2);
+    word(font, "AIR RESCUE", 400, 398, 182, 2, 0, C(ffe795), night, 2);
     for (int k = 0; k < 3; k++)
         line(V(287 + 10 * k, 113 + k * 7), V(508, 90 + k * 7), 4, k == 0 ? SUN : ROSE);
 #elif STYLE == 3

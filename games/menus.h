@@ -22,7 +22,7 @@ static void marquee(const char *title, int y, int maximum) {
     text(title, 400, y - 1, px, WHITE);
 }
 static void difficultyBar(int y, bool multiplayer) {
-    int badge = 1 << (difficulty + (multiplayer ? 4 : 0));
+    int badge = badgeFor(multiplayer);
     const char *suffix = (medals & badge) ? "CLEARED" : medals ? "REMIX OPEN" : "WIN TO UNLOCK REMIX";
     label(TextFormat("UP / DOWN    %s     |     %s", tiers[difficulty], suffix), 400, y, 640, 16, MILK);
 }
@@ -90,7 +90,14 @@ static void joinScene(void) {
 #ifdef SHOWCASE
 #include "showcase.h"
 #endif
+#ifdef STORY_ACTIVE
+#include "mission_menu.h"
+#endif
 static void overlay(void) {
+#ifdef STORY_ACTIVE
+    if (mode==TITLE) { missionMenu(); return; }
+    if (mode==PAUSE && STORY_ACTIVE) { missionPause(); return; }
+#endif
 #ifdef SHOWCASE
     if(mode==TITLE) seriesTitle();
     else if(mode!=PLAY) seriesIntermission();

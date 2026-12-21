@@ -43,6 +43,18 @@ static Music matchTheme;
 #define matchMode false
 #endif
 #endif
+#ifdef RACE_GAME
+static bool rescueMode = true;
+#define STORY_ACTIVE (rescueMode && !matchMode)
+#elif defined(BRINE_GAME)
+static bool abyssMode = true;
+static float diveMusicVolume(void);
+#define STORY_ACTIVE abyssMode
+#endif
+#ifdef STORY_ACTIVE
+static Music storyMusic;
+static const char *storyRecords[] = {"story-easy", "story-record", "story-expert", "story-remix"};
+#endif
 static int best, score, tick, age;
 enum { EASY, ARCADE, EXPERT, REMIX };
 static int difficulty = ARCADE, medals;
@@ -67,8 +79,20 @@ static int readNumber(const char *key) {
     }
     return value;
 }
+static const char *scoreKey(void) {
+#ifdef STORY_ACTIVE
+    if (STORY_ACTIVE) return storyRecords[difficulty];
+#endif
+    return records[difficulty];
+}
+static int badgeFor(bool multiplayer) {
+#ifdef STORY_ACTIVE
+    if (STORY_ACTIVE && !multiplayer) return 1 << (difficulty+8);
+#endif
+    return 1 << (difficulty + (multiplayer ? 4 : 0));
+}
 static void readRecords(void) {
-    best = readNumber(records[difficulty]);
+    best = readNumber(scoreKey());
 #ifdef MODE_PICKER
     matchBest = readNumber(matchRecords[difficulty]);
 #endif
@@ -145,9 +169,9 @@ static void finish(const char *reason, bool cleared) {
 #endif
         if (score > best) {
         best = score;
-        SaveFileData(records[difficulty], &best, sizeof best);
+        SaveFileData(scoreKey(), &best, sizeof best);
     }
-    int badge = 1 << (difficulty + (matchMode ? 4 : 0));
+    int badge = badgeFor(matchMode);
     earned = cleared && !(medals & badge);
     if (earned) {
         medals |= badge;
@@ -195,6 +219,23 @@ static void render(void);
 static void arrangePrint(void);
 #include "lettering.h"
 #endif
+#ifdef MODE_PICKER
+// Return to the same title selection and score as a fresh launch.
+static void leaveMatch(void) {
+    matchMode = false;
+    matchSelected = false;
+    wcPartyReset(&party, 4);
+    StopMusicStream(matchTheme);
+#ifdef RACE_GAME
+    rescueMode = true;
+    PlayMusicStream(storyMusic);
+#else
+    PlayMusicStream(music);
+#endif
+    readRecords();
+    reset();
+}
+#endif
 int main(void) {
     InitWindow(SCREEN_W, SCREEN_H, NAME);
     SetTargetFPS(60);
@@ -203,14 +244,19 @@ int main(void) {
     font = LoadFontEx("russo_one_regular.ttf", 128, NULL, 0);
     SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);
     music = LoadMusicStream("theme.ogg");
+#ifdef STORY_ACTIVE
+    storyMusic = LoadMusicStream("story.ogg");
+    PlayMusicStream(storyMusic);
+#else
     PlayMusicStream(music);
+#endif
 #if SHOWCASE == 2
     radioInit();
     banked=readNumber("vaults")&7;
 #elif SHOWCASE == 4
     battle = LoadMusicStream("hydra.ogg");
 #endif
-    medals = readNumber("medals") & 255;
+    medals = readNumber("medals") & 4095;
     readRecords();
 #ifdef MODE_PICKER
     matchTheme = LoadMusicStream("match.ogg");
@@ -238,6 +284,26 @@ int main(void) {
             int pick=wcAnyPress(R,KEY_RIGHT)-wcAnyPress(L,KEY_LEFT);
             if(pick){districtStart=(districtStart+3+pick)%3;ping(4);}
 #endif
+#ifdef STORY_ACTIVE
+            int shift=wcAnyPress(R, KEY_RIGHT)-wcAnyPress(L, KEY_LEFT);
+            if (!matchMode && shift) {
+                bool wasStory=STORY_ACTIVE;
+#ifdef RACE_GAME
+                int selection=((matchSelected?2:rescueMode?1:0)+3+shift)%3;
+                matchSelected=selection==2;
+                rescueMode=selection==1;
+#else
+                abyssMode=!abyssMode;
+#endif
+                if (wasStory!=STORY_ACTIVE){
+                    StopMusicStream(wasStory?storyMusic:music);
+                    PlayMusicStream(STORY_ACTIVE?storyMusic:music);
+                }
+                readRecords();
+                reset();
+                ping(4);
+            }
+#endif
             int change = wcAnyPress(D, KEY_DOWN) - wcAnyPress(U, KEY_UP);
             if (change) {
                 int count = medals ? 4 : 3;
@@ -253,7 +319,14 @@ int main(void) {
             }
 #endif
         }
-#ifdef MODE_PICKER
+#ifdef STORY_ACTIVE
+#ifdef RACE_GAME
+        UpdateMusicStream(matchMode ? matchTheme : rescueMode ? storyMusic : music);
+#else
+        if(abyssMode)SetMusicVolume(storyMusic,diveMusicVolume());
+        UpdateMusicStream(abyssMode ? storyMusic : music);
+#endif
+#elif defined(MODE_PICKER)
         UpdateMusicStream(matchMode ? matchTheme : music);
 #elif SHOWCASE == 2
         radioTick();
@@ -281,10 +354,12 @@ int main(void) {
         if (mode == TITLE) {
 #ifdef MODE_PICKER
             if (!matchMode) {
+#ifndef RACE_GAME
                 if (wcAnyPress(L, KEY_LEFT) || wcAnyPress(R, KEY_RIGHT)) {
                     matchSelected = !matchSelected;
                     ping(4);
                 }
+#endif
                 if (matchSelected && (action || start)) {
                     matchMode = true;
                     wcPartyReset(&party, 4);
@@ -296,10 +371,7 @@ int main(void) {
             } else {
                 launch = wcLobbyUpdate(&party);
                 if (back && !wcHumans(&party)) {
-                    matchMode = false;
-                    matchSelected = false;
-                    StopMusicStream(matchTheme);
-                    PlayMusicStream(music);
+                    leaveMatch();
                 }
             }
 #else
@@ -346,7 +418,7 @@ int main(void) {
                 reset();
             }
         } else if (mode == PLAY) {
-#if !defined(CAPTURE_ART) || defined(SHOWCASE)
+#if !defined(CAPTURE_ART) || defined(SHOWCASE) || defined(STORY_ACTIVE)
             tick++;
             step();
 #endif
@@ -357,12 +429,7 @@ int main(void) {
 #ifdef PARTY
 #ifdef MODE_PICKER
         if (mode == TITLE && !age && matchMode) {
-            matchMode = false;
-            matchSelected = false;
-            wcPartyReset(&party, 4);
-            StopMusicStream(matchTheme);
-            PlayMusicStream(music);
-            reset();
+            leaveMatch();
         }
 #endif
         if (mode == TITLE && matchMode) {
@@ -407,7 +474,10 @@ int main(void) {
 #ifdef CAPTURE_ART
         if (mode == PAUSE || (mode == PLAY && age >= 24 && !livePhoto))
         {
-#if SHOWCASE == 6
+#ifdef BRINE_GAME
+            EndMode2D();
+            BeginMode2D((Camera2D){.offset = V(360, 0), .zoom = SCREEN_W / 800.f});
+#elif SHOWCASE == 6
             EndMode2D();
             BeginMode2D((Camera2D){.offset = V(-440, 0), .zoom = SCREEN_W / 800.f});
 #endif

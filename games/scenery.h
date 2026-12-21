@@ -9,7 +9,7 @@ static void emitter(int i, Vector2 p, float z, float w, Color c) {
 static Shader optics, blur;
 static RenderTexture2D world, highlights[2];
 static Texture2D scenery;
-static int clockLoc, deltaLoc, haloLoc;
+static int clockLoc, deltaLoc, haloLoc, sceneLoc;
 // A reusable shaded sprite. Bake the diffuse band, rim and specular lobe only once.
 static Texture2D enamelMap;
 static void enamel(float x, float y, float w, float h, Color c) {
@@ -58,11 +58,12 @@ static void lightInit(void) {
     wavesLoc = GetShaderLocation(optics, "waves[0]");
     huesLoc = GetShaderLocation(optics, "hues[0]");
     haloLoc = GetShaderLocation(optics, "halo");
+    sceneLoc=GetShaderLocation(optics,"scene");
     int style = STYLE;
 #ifdef SHOWCASE
     style = 5 + SHOWCASE;
 #endif
-    SetShaderValue(optics, GetShaderLocation(optics, "scene"), &style, SHADER_UNIFORM_INT);
+    SetShaderValue(optics, sceneLoc, &style, SHADER_UNIFORM_INT);
     world = LoadRenderTexture(SCREEN_W, SCREEN_H);
     SetTextureFilter(world.texture, TEXTURE_FILTER_BILINEAR);
     for (int i = 0; i < 2; i++) {
@@ -86,12 +87,16 @@ static void composite(void) {
     }
     float t = GetTime();
     BeginShaderMode(optics);
+#ifdef STORY_ACTIVE
+    int scene=STORY_ACTIVE ? (STYLE==1?9:6) : STYLE;
+    SetShaderValue(optics, sceneLoc, &scene, SHADER_UNIFORM_INT);
+#endif
     SetShaderValue(optics, clockLoc, &t, SHADER_UNIFORM_FLOAT);
     SetShaderValueV(optics, sourcesLoc, sources, SHADER_UNIFORM_VEC4, 4);
     SetShaderValueV(optics, wavesLoc, waves, SHADER_UNIFORM_VEC4, 4);
     SetShaderValueV(optics, huesLoc, hues, SHADER_UNIFORM_VEC4, 4);
     SetShaderValueTexture(optics, haloLoc, highlights[1].texture);
-#if defined(CAPTURE_ART) && !defined(SHOWCASE)
+#if defined(CAPTURE_ART) && !defined(SHOWCASE) && !defined(STORY_ACTIVE)
     // Frame the action on a portrait crop, leaving the scoreboard outside.
     const float z=(float[]){1,2.12f,1.36f,1.66f,1.79f,1.43f}[STYLE];
     const float cy=(float[]){0,197,196,206,220,214}[STYLE];

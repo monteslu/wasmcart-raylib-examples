@@ -30,47 +30,118 @@ static void checkGame(void) {
     assert(unlocked() && coast(lake[7], true) < 0);
     collect(5);
     collect(6);
-    assert(range() > 7 && shield == 10);
+    assert(armored() && shield == 10);
+    taps = 8;
+    step();
+    taps = 0;
+    assert(resonant() && range() > 7);
     hull = headPos(0);
     int life = heads[0];
     pad = 1;
     step();
     assert(fight && heads[0] == life);
-    pulse = 0;
+    cooldown = pulse = 0;
     fight = 40;
     hull = headPos(0);
     step();
     assert(heads[0] == life - 1);
+    // A north seal needs the corresponding shrine even with the right attack.
+    reset();
+    pad = 1;
+    hull = keySpot(1, 0);
+    step();
+    assert(!unsealed(1));
+    collect(ECHO);
+    cooldown = 0;
+    step();
+    assert(unsealed(1));
+    reset();
+    pad = 0;
+    room = 3;
+    hull = keySpot(3, 2);
+    step();
+    assert(!flower);
+    room = 4;
+    hull = keySpot(4, 0);
+    turbo = 3;
+    step();
+    assert(gateMask == 1);
+    gateTime = 1;
+    turbo = 0;
+    step();
+    assert(!gateMask);
+    reset();
+    taps = 4;
+    pad = 1;
+    creatures[1].p = Vector2Add(hull, V(0, -4));
+    creatures[1].kind = 1;
+    creatures[1].life = 2;
+    step();
+    taps = pad = 0;
+    for (int i = 0; i < 10; i++)
+        step();
+    assert(weapon == HARPOON && creatures[1].life == 0);
+    rankKills = 4;
+    taps = 4;
+    pad = 1;
+    cooldown = 0;
+    step();
+    assert(weapon == SAWS && orbitTime);
+    shots[0] = (Shard){sawPos(0), V(0, 0), 12};
+    step();
+    assert(!shots[0].ttl);
     FILE *trace = fopen(".work/crystal-input.txt", "w");
     assert(trace);
-    for (difficulty = EASY; difficulty <= REMIX; difficulty++) {
+    // Replay a full vault run in every tier plus the short eastern route.
+    for (int run = EASY; run <= REMIX + 1; run++) {
+        bool shortcut = run > REMIX;
+        difficulty = shortcut ? ARCADE : run;
         mode = PLAY;
         reset();
         assert(!fight && !harvest && !score && shield > 0);
-        int order[] = {3, 5, 1, 0, 4, 6, 2, 7};
-        int checkpoint = 0;
-        for (tick = 1; tick < 5000 && mode == PLAY; tick++) {
+        int complete[] = {3, 5, 1, 0, 4, 6, 2, 7};
+        int east[] = {3, 0, 4, 6, 2, 7};
+        int *order = shortcut ? east : complete;
+        int checkpoint = 0, used = 0;
+        for (tick = 1; tick < 6000 && mode == PLAY; tick++) {
             int i = order[checkpoint];
             Vector2 target = lake[i];
-            if (i == 7 && fight) {
-                if (exposed() >= 0)
-                    target = headPos(exposed());
-            }
-            float d = Vector2Distance(hull, target);
-            if (i != 7 && d < 1.2f && (!i || (treasures & (1 << i))))
-                checkpoint++;
+            bool puzzleHere = i > 0 && i <= 4 && room == i && !unsealed(i);
+            if (puzzleHere)
+                target = keySpot(i, i == 3 ? flower : i == 4 && gateMask == 1 ? 1 : 0);
+            if (i == 7 && fight && exposed() >= 0)
+                target = headPos(exposed());
             Vector2 v = Vector2Subtract(target, hull);
+            float d = Vector2Length(v);
+            if (i != 7 && d < 1.2f && (!i || has(i)))
+                checkpoint++;
+            int select = checkpoint <= 1                      ? HARPOON
+                         : checkpoint == 4 || checkpoint == 5 ? SAWS
+                                                              : SONAR;
             pad = 1;
+            taps = 0;
+            if (tick % 3 == 2 && select != weapon && (select != SAWS || sawsUnlocked()))
+                taps |= 4;
+            if (checkpoint == 7 && armored())
+                taps |= 8;
             if (d > (fight ? 3.9f : .6f)) {
                 if (fabsf(v.x) > .4f)
                     pad |= v.x < 0 ? 1024 : 2048;
                 if (fabsf(v.y) > .4f)
                     pad |= v.y < 0 ? 256 : 512;
             }
-            taps = d > 7 && !boostWait ? 2 : 0;
-            if (difficulty == ARCADE)
+            if (!boostWait && (puzzleHere ? ((i == 4 || i == 2) && d < 2.3f) : d > 7))
+                taps |= 2;
+            if (difficulty == ARCADE && !shortcut)
                 fprintf(trace, "%d\n", pad | taps);
             step();
+            used |= 1 << weapon;
+        }
+        assert(used == 7);
+        if (shortcut) {
+            assert(!has(ECHO) && has(SHELL) && !has(1));
+            assert(mode == END && !earned && shield && harvest == 3 && !remaining && fight);
+            continue;
         }
         assert(mode == END && earned && shield && harvest == 4 && !remaining && fight);
     }

@@ -20,9 +20,9 @@ for NAME; do
       controls=dpad,a,start WIDTH=1280 HEIGHT=720 ASSETS=ports/rink/assets; files=(ports/rink/main.cpp);;
     keyout) TITLE=Keyout; AUTHOR=svn; DESCRIPTION='Connect pairs of letters to bounce a ball through an ever changing wall.'
       controls=dpad,a,b WIDTH=490 HEIGHT=500 ASSETS=''; files=(ports/keyout/src/*.cpp);;
-    brine) TITLE='Brine & Brass'; DESCRIPTION='Salvage pearls from a glowing reef and surface before your air runs out.';;
+    brine) TITLE='Brine & Brass'; DESCRIPTION='Rescue a wreck crew in the abyss or dive for pearls in five reefs.';;
     moth) TITLE='Mothlight'; DESCRIPTION='Rotate the branches and awaken every lantern in a twilight garden.';;
-    sunskip) TITLE=Sunskip; DESCRIPTION='Fly the solo slalom or race four gliders in split screen.'; PLAYERS=4;;
+    sunskip) TITLE=Sunskip; DESCRIPTION='Winch survivors to safety, fly a slalom or race four gliders in split screen.'; PLAYERS=4;;
     court) TITLE='Comet Court'; DESCRIPTION='Play singles or team up in doubles. First to seven wins.'; PLAYERS=4;;
     reef) TITLE='Reef Raiders'; DESCRIPTION='Grab pearls, disrupt rival divers and bank the richest haul before sunset.'; PLAYERS=4;;
     circuit) TITLE='Circuit Panic'; DESCRIPTION='Dodge live circuits, jump the current and survive a shrinking electrical arena.'; PLAYERS=4;;
@@ -61,14 +61,20 @@ for NAME; do
       controls=dpad,left_stick,right_stick,a,b,x,y,l,r,start
       cp "$ASSETS/palm.ogg" "$ASSETS/breaks.ogg" "$ASSET_DIR/"
     fi
-    if [[ $NAME == crystal ]]; then cp "$ASSETS/hydra.ogg" "$ASSET_DIR/"; fi
+    if [[ $NAME == crystal ]]; then controls=dpad,left_stick,a,b,x,y,start; cp "$ASSETS/hydra.ogg" "$ASSET_DIR/"; fi
     if [[ $NAME == circuit ]]; then cp "$ASSETS/arc.fs" "$ASSET_DIR/"; fi
     if [[ $NAME == court ]]; then cp "$ASSETS/cosmos.fs" "$ASSET_DIR/"; fi
     scene=$ASSETS/scene.jpg
     if [[ $NAME == reef ]]; then scene=games/brine/scene.jpg; fi
     if [[ -f $scene ]]; then cp "$scene" "$ASSET_DIR/"; fi
     if [[ -f "$ASSETS/match.ogg" ]]; then cp "$ASSETS/match.ogg" "$ASSET_DIR/"; fi
-    if [[ "$NAME" == sunskip ]]; then cp games/horizon.fs games/sunskip/flight.{vs,fs} "$ASSET_DIR/"; fi
+    if [[ $NAME == sunskip ]]; then
+      controls=dpad,left_stick,a,b,l,r,start
+      cp games/horizon.fs "$ASSETS"/*.{vs,fs} "$ASSETS/story.ogg" "$ASSET_DIR/"
+    elif [[ $NAME == brine ]]; then
+      controls=dpad,left_stick,a,b,x,y,start
+      cp "$ASSETS"/*.fs "$ASSETS/story.ogg" "$ASSET_DIR/"
+    fi
     ASSETS=$ASSET_DIR
   fi
   "$SDK/scripts/cart.sh" "${files[@]}"

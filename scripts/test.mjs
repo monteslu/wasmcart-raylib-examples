@@ -33,6 +33,8 @@ assert(manifest.controls.includes("a"));
 mkdirSync(".work/" + name + "-shots", { recursive: true });
 const multi = ["reef", "race", "doubles", "circuit"].includes(name);
 const expedition = [
+  "brine",
+  "sunskip",
   "hydro",
   "neon",
   "wildwood",
@@ -57,9 +59,7 @@ const frames = expedition
       rink: [5, 74, 105, 230],
       keyout: [5, 60, 208, 380],
       rainbow: [5, 72, 185, 324],
-      brine: [5, 70, 150, 260],
       moth: [5, 40, 110, 175],
-      sunskip: [5, 70, 206, 352],
       court: [5, 70, 143, 210],
     }[name];
 function buttons(i) {
@@ -102,16 +102,6 @@ function buttons(i) {
           184: 1,
         }[i] || 0
       );
-    case "brine":
-      return i === 133
-        ? 2
-        : i < 90
-          ? 512
-          : i < 156
-            ? 2048
-            : i < 220
-              ? 512
-              : 1024;
     case "moth":
       return i % 10 ? 0 : [1, 2048, 1, 512, 1, 1024, 1, 256][(i / 10) % 8];
     case "court":
@@ -119,13 +109,6 @@ function buttons(i) {
         (i % 90 < 40 ? 2048 : 1024) |
         (i % 62 === 0 ? 1 : 0) |
         (i % 89 === 0 ? 2 : 0)
-      );
-    case "sunskip":
-      return (
-        (i >= 140 && i < 171 ? 2048 : 0) |
-        (i >= 140 && i < 158 ? 256 : 0) |
-        (i >= 228 && i < 239 ? 512 : 0) |
-        (i >= 245 && i < 259 ? 2048 : 0)
       );
   }
 }

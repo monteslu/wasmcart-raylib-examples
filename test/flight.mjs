@@ -12,6 +12,7 @@ await h.load("dist/sunskip.wasc", {});
 prepareReplay(h);
 const frame = (buttons) => h.runFrame([{ connected: true, buttons }]);
 frame(0);
+frame(1024); // Select classic Slalom.
 frame(0);
 frame(1);
 let path = 0,

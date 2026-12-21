@@ -3,17 +3,10 @@
 #include PHOTO_GAME
 
 static void arrangePrint(void) {
-#ifndef SHOWCASE
+#if !defined(SHOWCASE) && !defined(STORY_ACTIVE)
     mode = PLAY;
     tick = 94;
-#if STYLE == 1 && !defined(PARTY)
-    boat = pulse = V(399, 212);
-    face = 1;
-    jet = 10;
-    sonar = 234;
-    pearl[0] = V(451, 208);
-    pearl[1] = V(355, 302);
-#elif STYLE == 1
+#if STYLE == 1
     crownWait = 0;
     carrier = -1;
     crown = V(400, 219);
@@ -26,10 +19,6 @@ static void arrangePrint(void) {
     }
     divers[3].charge = 0;
     gems[0] = V(411, 328);
-#elif STYLE == 2
-    path = 23;
-    roll = .38f;
-    dash = 2;
 #elif STYLE == 3
     side[0].p = V(361, 236);
     side[1].p = V(443, 282);

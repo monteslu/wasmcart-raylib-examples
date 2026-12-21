@@ -7,15 +7,15 @@
   "screenshots": [
     {
       "path": "screenshot-1.png",
-      "label": "Below the buoy"
+      "label": "Docking at the wreck"
     },
     {
       "path": "screenshot-2.png",
-      "label": "Sonar pulse"
+      "label": "The predator"
     },
     {
       "path": "screenshot-3.png",
-      "label": "Jellyfish crossing"
+      "label": "Floodgate escape"
     }
   ]
 }

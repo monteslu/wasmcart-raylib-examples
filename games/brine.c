@@ -1,3 +1,4 @@
+#define BRINE_GAME
 #define TIP "Blue vents refill air. Bank the relic for a bonus and an extra life."
 #define STYLE 1
 #define NAME "BRINE & BRASS"
@@ -7,6 +8,8 @@
 #define SECONDARY "Stun pulse"
 #define PROMPT "Dive"
 #include "arcade.h"
+#include "brine/trench.h"
+#include "brine/interior.h"
 
 static Vector2 boat, vel, pearl[10], pulse;
 static Rectangle shelf[] = {{0, 176, 239, 29},
@@ -63,11 +66,19 @@ static void reef(void) {
     }
 }
 static void reset(void) {
+    if (abyssMode) {
+        resetDive();
+        return;
+    }
     level = notice = score = 0;
     lives = 3;
     reef();
 }
 static void step(void) {
+    if (abyssMode) {
+        stepDive();
+        return;
+    }
     if (ventCool)
         ventCool--;
     if (!ventCool && air < tank * .76f && Vector2Distance(boat, vent()) < 32) {
@@ -180,6 +191,10 @@ static void step(void) {
     }
 }
 static void render(void) {
+    if (abyssMode) {
+        renderDive();
+        return;
+    }
     float t = GetTime();
     emitter(0, boat, face, 1, SUN);
     waves[0] = (Vector4){pulse.x, pulse.y, 10 * (240 - sonar), sonar > 201};
@@ -350,6 +365,7 @@ static void render(void) {
             DrawEllipse(x + face * 12 + j * 2, y + 1, 1.1f, 2.24f, MILK);
         DrawCircle(x + face * 9, y - 4, 2.26f, WHITE);
     }
+    if (mode == TITLE) return;
     DrawRectangle(0, 0, 800, 43, INK);
     text(TextFormat("REEF  %d/5", level + 1), 71, 10, 19, MILK);
     text(TextFormat("BANK  %d/%d    +%d", bank, goal(), cargo), 245, 10, 19, SUN);

@@ -16,6 +16,8 @@ static void prepareViews(void);
 #include "arcade.h"
 #define P(x, y, z) ((Vector3){x, y, z})
 #include "island.h"
+#include "sunskip/rescue.h"
+#include "sunskip/dispatch.h"
 static bool golden(int i) { return i % 3 == 1; }
 static Vector3 bonus(Vector3 r, int i) { return P(r.x + (i % 2 ? 2.12f : -2.12f), r.y, r.z); }
 static void coin(Vector3 r, int i) {
@@ -42,6 +44,10 @@ static Vector3 ring(int i) {
     return P(cx, cy, -34 - 26 * i);
 }
 static void reset(void) {
+    if (rescueMode && !matchMode) {
+        rescueReset();
+        return;
+    }
     if (matchMode) {
         race_reset();
         return;
@@ -53,6 +59,10 @@ static void reset(void) {
     hull = difficulty == EXPERT ? 3 : 5;
 }
 static void step(void) {
+    if (rescueMode && !matchMode) {
+        rescueStep();
+        return;
+    }
     if (matchMode) {
         race_step();
         return;
@@ -112,6 +122,11 @@ static void step(void) {
 }
 
 static void render(void) {
+    if (rescueMode && !matchMode) {
+        rescueRender();
+        return;
+    }
+    rotorLevel = 0;
     if (matchMode) {
         race_render();
         return;
@@ -131,7 +146,10 @@ static void render(void) {
             float a = j * PI / 12, b = (j + 1) * PI / 12;
             Vector3 p = P(r.x + 3.65f * cosf(a), r.y + 3.65f * sinf(a), r.z);
             Vector3 q = P(r.x + 3.65f * cosf(b), r.y + 3.65f * sinf(b), r.z);
-            DrawCylinderEx(p, q, .235f, .235f, 6, j % 6 < 2 ? MILK : i == gate ? C(ff6237) : C(364574));
+            DrawCylinderEx(p, q, .235f, .235f, 6,
+                           j % 6 < 2   ? MILK
+                           : i == gate ? C(ff6237)
+                                       : C(364574));
         }
         DrawCube(P(r.x, .04f, r.z), 7, .08f, .4f, SUN);
     }
@@ -142,6 +160,7 @@ static void render(void) {
 #ifdef CAPTURE_ART
     return;
 #endif
+    if (mode == TITLE) return;
     Vector3 target = ring(gate);
     float dx = target.x - x, dy = target.y - y;
     Vector2 p = GetWorldToScreenEx(target, cam, 800, 450);

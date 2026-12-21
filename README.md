@@ -12,6 +12,8 @@ Build a standalone `.wasc` with the [wasmcart-raylib SDK](https://github.com/was
 
 **[Download the previous six originals](https://github.com/monteslu/wasmcart-raylib-examples/releases/tag/v1.5.0)**. Open a `.wasc` file in a GLES-capable WASMCart player. With Node 24 and a desktop display, try `npx --yes --package wasmcart@0.46.1 wasmcart-play brine.wasc` from your downloads folder.
 
+On `main`, [Sunskip](games/sunskip/) opens with a helicopter rescue in a storm. [Brine & Brass](games/brine/) opens with a submarine crew venturing under the ice. You can still select the glider and pearl-diving games from their title screens.
+
 ## Six new 3D games in development
 
 All six solo games are playable from source on `main`. [Build a cartridge](#build-on-linux-x86-64) or download the artifact from a [successful main build](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml?query=branch%3Amain). The v1.5.0 release predates these games.
@@ -23,7 +25,7 @@ Select a cover to open the game guide. Each row shows two moments from an Arcade
 | [<img src="art/hydro/cover.png" width="120" alt="Hydro Rush cover">](games/hydro/README.md)<br>**[Hydro Rush](games/hydro/README.md)**<br>Time your landings to chain jumps and race the clock. | ![Taking a jump](art/hydro/screenshot-1.png) | ![Sunset finish](art/hydro/screenshot-3.png) |
 | [<img src="art/neon/cover.png" width="120" alt="Neon Pursuit cover">](games/neon/README.md)<br>**[Neon Pursuit](games/neon/README.md)**<br>Raid a vault on foot, steal a getaway car and lose the police. | ![Pier payroll raid](art/neon/screenshot-1.png) | ![Escaping the patrol](art/neon/screenshot-3.png) |
 | [<img src="art/wildwood/cover.png" width="120" alt="Wildwood cover">](games/wildwood/README.md)<br>**[Wildwood](games/wildwood/README.md)**<br>Explore the valley in any order. Rescue four companions and lead them home. | ![The forest trail](art/wildwood/screenshot-1.png) | ![Meeting the stags](art/wildwood/screenshot-3.png) |
-| [<img src="art/crystal/cover.png" width="120" alt="Crystal Depths cover">](games/crystal/README.md)<br>**[Crystal Depths](games/crystal/README.md)**<br>Pilot a skiff through eight flooded chambers and fight the vault hydra. | ![First sun pearl](art/crystal/screenshot-1.png) | ![Vault hydra](art/crystal/screenshot-3.png) |
+| [<img src="art/crystal/cover.png" width="120" alt="Crystal Depths cover">](games/crystal/README.md)<br>**[Crystal Depths](games/crystal/README.md)**<br>Solve four shrine puzzles, swap weapons and charms, and hunt the vault hydra. | ![The flooded garden](art/crystal/screenshot-1.png) | ![Vault hydra](art/crystal/screenshot-3.png) |
 | [<img src="art/starbreaker/cover.png" width="120" alt="Starbreaker cover">](games/starbreaker/README.md)<br>**[Starbreaker](games/starbreaker/README.md)**<br>Fly freely between towers. Strafe, fire guided missiles and ambush the flagship. | ![First assault](art/starbreaker/screenshot-1.png) | ![Flagship battle](art/starbreaker/screenshot-3.png) |
 | [<img src="art/ironworks/cover.png" width="120" alt="Ironworks cover">](games/ironworks/README.md)<br>**[Ironworks](games/ironworks/README.md)**<br>Chain implosions across four furnaces. | ![First salvo](art/ironworks/screenshot-1.png) | ![Rotor meltdown](art/ironworks/screenshot-3.png) |
 
@@ -35,18 +37,18 @@ Select a game below for its illustrated **how-to-play guide**. All six run at 19
 
 | Cover | Gameplay | How to play | Players |
 |---|---|---|---|
-| [<img src="art/sunskip/cover.png" width="132" alt="sunskip cover">](games/sunskip/README.md) | [![Flying through island gates](art/sunskip/screenshot-3.png)](games/sunskip/README.md) | **[Sunskip](games/sunskip/README.md)**<br>Slalom and split-screen Racing | 1–4 |
+| [<img src="art/sunskip/cover.png" width="132" alt="sunskip cover">](games/sunskip/README.md) | [![Hoisting a survivor](art/sunskip/screenshot-3.png)](games/sunskip/README.md) | **[Sunskip](games/sunskip/README.md)**<br>Helicopter rescue, Slalom and split-screen Racing | 1–4 |
 | [<img src="art/court/cover.png" width="132" alt="court cover">](games/court/README.md) | [![A four-player volley](art/court/screenshot-6.png)](games/court/README.md) | **[Comet Court](games/court/README.md)**<br>Singles and Doubles | 1–4 |
 | [<img src="art/reef/cover.png" width="132" alt="reef cover">](games/reef/README.md) | [![Chasing glowing pearls](art/reef/screenshot-3.png)](games/reef/README.md) | **[Reef Raiders](games/reef/README.md)**<br>Treasure rush | 1–4 |
 | [<img src="art/circuit/cover.png" width="132" alt="circuit cover">](games/circuit/README.md) | [![Evading an electric rail](art/circuit/screenshot-1.png)](games/circuit/README.md) | **[Circuit Panic](games/circuit/README.md)**<br>Survival | 1–4 |
-| [<img src="art/brine/cover.png" width="132" alt="brine cover">](games/brine/README.md) | [![Exploring the reef](art/brine/screenshot-2.png)](games/brine/README.md) | **[Brine & Brass](games/brine/README.md)**<br>Diving adventure | 1 |
+| [<img src="art/brine/cover.png" width="132" alt="brine cover">](games/brine/README.md) | [![Evading the trench predator](art/brine/screenshot-2.png)](games/brine/README.md) | **[Brine & Brass](games/brine/README.md)**<br>Submarine survival and Pearl Dive | 1 |
 | [<img src="art/moth/cover.png" width="132" alt="moth cover">](games/moth/README.md) | [![Turning branches in a garden](art/moth/screenshot-2.png)](games/moth/README.md) | **[Mothlight](games/moth/README.md)**<br>Garden puzzles | 1 |
 
 ## Controls
 
 **Use Up or Down on the title or lobby screen to choose Easy, Arcade or Expert.** Arcade is the default. Complete the adventure or win a match with a human player to earn a medal and unlock Remix in that cartridge. Each mode and difficulty tracks its own best score and medal. Existing personal bests count toward Arcade. Start pauses play and shows a gameplay tip.
 
-Sunskip and Comet Court each ship as one cartridge. Use left or right on the title screen to select Slalom or Racing, Singles or Doubles. Each mode has its own music and record.
+Use Left or Right on the title screen to switch activities in Sunskip, Brine & Brass and Comet Court. Each mode has its own music and record.
 
 **Read the filled dot on the diamond.** South is the bottom face button and East is the one on the right. These are physical positions regardless of the letters or symbols printed on your controller.
 
@@ -59,7 +61,9 @@ Sunskip and Comet Court each ship as one cartridge. Use left or right on the tit
 
 ### Sunskip
 
-Look for a gold star off to one side of every third ring, starting at gate two. Fly through it for extra fuel. It also pays 400 points in Slalom. Easy slows Slalom and makes CPU racers less accurate. Expert starts Slalom with three hull points and speeds up the course. Remix makes gates move in both modes.
+**Rescue** opens on a hospital ship. Fly to the four distress calls in any order. Hold East to hover and South to lower the cable, then release South to lift the survivor. The shoulders adjust altitude. Avoid fires, watch your fuel and return everyone to the ship.
+
+**Glider modes** use the same archipelago. Look for a gold star off to one side of every third ring, starting at gate two. Fly through it for extra fuel. It also pays 400 points in Slalom. Easy slows Slalom and makes CPU racers less accurate. Expert starts Slalom with three hull points and speeds up the course. Remix makes gates move in both modes.
 
 * **Slalom** — Steer through 36 rings. Up climbs. South boosts for double points and East slows the glider. Both consume fuel. Five consecutive hits repair a point of hull damage. The reticle turns mint when you are lined up.
 * **Racing** — Beat the other three gliders across 30 gates. Fly through a ring to refuel. Missing one costs distance. Follow close behind another glider to refill your boost in its slipstream. Watch for DRAFT. South spends 35 fuel on a boost. Hold East to brake. Each human has a camera. Two players share the screen in columns and three get a standings panel in the fourth quadrant. The results show rank and rings hit.
@@ -89,7 +93,9 @@ Dash into a grounded rival to shove them toward a rail. Jump or dash to avoid ge
 
 ### Brine & Brass
 
-Dive through five reefs. Press South for a burst of speed and East to stun the jellyfish. Return to the striped buoy to bank pearls and refill your tank. Delivering multiple pearls together earns a bonus. Running out of air costs a life and drops your unbanked cargo.
+**The Last Descent** puts you at the helm of a rescue sub. Ping with South to locate the wreck. The predator can hear it too. Hold East for silent running or fire a decoy with North. Hold West at a scanned station to dock, or away from one to repair a damaged hull. Get the six divers through the floodgate and surface before your air runs out.
+
+**Pearl Dive** takes you through five reefs. Press South for a burst of speed and East to stun the jellyfish. Return to the striped buoy to bank pearls and refill your tank. Delivering multiple pearls together earns a bonus. Running out of air costs a life and drops your unbanked cargo.
 
 A bubbling AIR vent refills a low tank and resets both abilities. It takes eight seconds to recharge. Bring the deep chest to the buoy for 750 points and an extra life, up to five. From reef three, watch for a ray crossing the dashed line. A jet or stun pulse protects you. Easy gives more air and fewer jellyfish. Expert cuts the air supply and adds a jellyfish. Remix mirrors the pearl layout and strengthens currents.
 
@@ -135,6 +141,8 @@ Without `SDK`, the scripts use a sibling checkout at `../wasmcart-raylib`. For a
 
 Start with [the shared loop](games/arcade.h). It handles the title, pause and results screens, sound, particles and save files. Each original supplies `reset`, `step` and `render` functions. Simulation runs at 60 steps per second. Mothlight demonstrates tree generation and a flood fill, Sunskip uses a perspective camera and 3D geometry, and Comet Court supports up to four controllers. The [build script](scripts/build.sh) demonstrates packaging C, C++ and embedded versus file-based assets.
 
+For examples of how the games turn inputs into decisions, follow [Sunskip’s winch and crosswind simulation](games/sunskip/rescue.h), [the predator’s response to sonar and decoys](games/brine/trench.h) or [Crystal Depths’ equipment and shrine logic](games/crystal/logic.h). The [mission tests](test/missions.mjs) replay the winning controller inputs in the compiled games and reload their save files.
+
 The four lobby modes use the SDK's [wc_party.h](https://github.com/wasmcart/wasmcart-raylib/blob/39d02e5abf26c8a68791d6701ad0989b6dd56244/platform/wc_party.h) for seating and input. [Sunskip Racing](games/sunskip/race.h) renders independent cameras to textures before compositing. [horizon.fs](games/horizon.fs) draws sky, mountains and water. [flight.fs](games/sunskip/flight.fs) derives surface normals from the geometry for sunlight and rim lighting, then blends distant islands into haze. [island.h](games/island.h) mirrors nearby cliffs, trees and beacons below the waterline. The fragment shader breaks up their reflections with moving ripples.
 
 Each original uses an 800 × 450 coordinate system and rasterizes the world, interface and text at 1920 × 1080. Four-player Sunskip renders four 960 × 540 cameras. [bloom.fs](games/bloom.fs) isolates bright pixels and blurs them horizontally and vertically at 480 × 270. [light.fs](games/light.fs) composites that glow with the scene and adds effects such as moving underwater caustics. The games pass positions and colors to the shader each frame so lights track the submarine, divers, comet, moth and players on the circuit floor. Drawing the menus after this pass keeps the button glyphs sharp. [scenes.py](scripts/scenes.py) generates the layered backgrounds offline with Pillow and NumPy. Run it before building to regenerate those textures.
@@ -179,16 +187,20 @@ scripts/build.sh $games
 
 ### Earlier games and music
 
-The earlier games use [staged scenes](games/print.c) built from their own characters, lighting and scenery. To recreate their portraits, icons, backgrounds and titles with Romdev and Pillow, run the commands below. The first run captures actual gameplay for the gallery, including Racing and Doubles against CPU players. The second captures the staged art.
+Sunskip and Brine & Brass use winning mission replays for their artwork. Comet Court, Mothlight, Reef Raiders and Circuit Panic use [staged scenes](games/print.c) built from their own characters, lighting and scenery. To recreate their portraits, icons, backgrounds and titles with Romdev and Pillow, run the commands below. The first run captures actual gameplay for the gallery, including Racing and Doubles against CPU players. The deep run captures the two rescue missions. The art run creates the launcher images.
 
 ```sh
 classic="brine court sunskip moth reef circuit"
+scripts/rules.sh
 scripts/build.sh $classic
 node scripts/review.mjs $classic
+CW_GAME_DEEP=1 node scripts/review.mjs brine sunskip
+# Optional full mission recordings with sound
+CW_GAME_VIDEO=full node scripts/review.mjs brine sunskip
 CAPTURE_ART=1 scripts/build.sh $classic
 CW_GAME_ART=1 node scripts/review.mjs $classic
 python3 scripts/art.py --classics
 scripts/build.sh $classic
 ```
 
-To regenerate the synthesized tracks and effects, use `python3 scripts/audio.py` with NumPy and FFmpeg installed. Rebuild to include updated assets.
+To regenerate the synthesized tracks and effects, run `python3 scripts/audio.py` and `python3 scripts/mission_audio.py` with NumPy and FFmpeg installed. Rebuild to include updated assets.

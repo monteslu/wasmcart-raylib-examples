@@ -2,9 +2,9 @@
 
 The twelve originals, port changes, audio generator, new music, launcher designs and tools are under the [MIT license](LICENSE). Each port retains its upstream license and author. Every `ports/*/UPSTREAM` records the source URL and commit. Only files needed for these builds are vendored.
 
-All twelve original games use their own renderer for cover art. The first six stage objects from the game in a [portrait composition](games/print.c). The newer six use frames from Arcade replays. Romdev captures the images with [lettering drawn in raylib](games/lettering.h). The gameplay screenshots and title screens are unedited cartridge captures.
+All twelve original games use their own renderer for cover art. Four stage objects from the game in a [portrait composition](games/print.c). The other eight use frames from Arcade replays. Romdev captures the images with [lettering drawn in raylib](games/lettering.h). The gameplay screenshots and title screens are unedited cartridge captures.
 
-The [button prompts](games/prompt.h) adapt the geometry of [Cartwheel Engine](https://github.com/monteslu/cartwheel-engine/blob/123d8072994367ba98704cf7228709f5ea8b6727/src/ui/prompt.c) to raylib. Both projects share the [MIT license](LICENSE) and copyright holder. The music and sound effects are synthesized from [scores](scripts/audio.py) and [one-shot instruments](games/foley.h).
+The [button prompts](games/prompt.h) adapt the geometry of [Cartwheel Engine](https://github.com/monteslu/cartwheel-engine/blob/123d8072994367ba98704cf7228709f5ea8b6727/src/ui/prompt.c) to raylib. Both projects share the [MIT license](LICENSE) and copyright holder. The music and sound effects are synthesized from [scores](scripts/audio.py), [rescue themes](scripts/mission_audio.py) and [one-shot instruments](games/foley.h).
 
 ## What the Road Brings
 

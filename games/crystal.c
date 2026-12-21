@@ -1,10 +1,10 @@
 #define STYLE 2
 #define SHOWCASE 4
 #define NAME "CRYSTAL DEPTHS"
-#define RULE "Pulse three gold pearls. Defeat the vault hydra."
-#define TIP "Hold Pulse to attack and clear shots. Dash through danger."
+#define RULE "Unseal three pearls. Defeat the vault hydra."
+#define TIP "Switch weapons with West or E. Explore the shrines for keys."
 #define MOVE "Sail"
-#define PRIMARY "Pulse"
+#define PRIMARY "Attack"
 #define SECONDARY "Dash"
 #define PROMPT "Dive"
 #include "arcade.h"
@@ -327,10 +327,19 @@ static void doors(void) {
         }
     }
 }
+#include "crystal/relics.h"
 static void relic(int i, float t) {
     Vector2 p = lake[i];
     bool live = !(treasures & (1 << i));
     Color c = live ? (i <= 4 ? SUN : SEA) : C(24609c);
+    if (i <= 4 && !unsealed(i)) {
+        c = C(774480);
+        for (int j = 0; j < 7; j++) {
+            float a = j * 2 * PI / 7;
+            Vector3 root = P(p.x + cosf(a) * 1.11f, .21f, p.y + sinf(a) * 1.11f);
+            link3(root, heightAt(p, 3.39f), .136f, .051f, C(965069));
+        }
+    }
     Vector3 base = heightAt(p, .22f);
     column(heightAt(p, 0), base, 1.62f, 1.47f, 9, C(33273b));
     column(base, heightAt(p, .38f), 1.33f, 1.29f, 9, c);
@@ -428,7 +437,25 @@ static void hunters(float t) {
         Vector3 center = heightAt(a.p, .86f + .167f * sinf(t * 4 + i));
         Color c = a.hit ? MILK : C(ff2758);
         ball(center, .71f, C(6d1748));
-        if (a.kind == 2) {
+        if (a.kind == 3) {
+            for (int side = -1; side <= 1; side += 2) {
+                Vector3 wing = Vector3Add(center, P(side * 1.62f, .33f * sinf(t * 4), -.41f));
+                link3(center, wing, .55f, .08f, C(975eff));
+                link3(wing, Vector3Add(center, P(0, .13f, .67f)), .067f, .14f, ROSE);
+                ball(wing, .19f, SUN);
+            }
+        } else if (a.kind == 4) {
+            bool warning = (tick + i * 17) % 104 > 75;
+            for (int dir = -1; dir <= 1; dir += 2) {
+                Vector3 claw = Vector3Add(center, P(dir * 1.16f, .22f, .64f));
+                link3(center, claw, .173f, .12f, C(af2d3e));
+                for (int j = -1; j <= 1; j += 2)
+                    link3(claw, Vector3Add(claw, P(.31f * j, .13f, .63f)), .23f, .041f,
+                          warning ? SUN : ROSE);
+                for (int k = -1; k <= 1; k++)
+                    link3(center, Vector3Add(center, P(dir, -.61f, .46f * k)), .12f, .03f, ROSE);
+            }
+        } else if (a.kind == 2) {
             Vector2 tail = Vector2Normalize(Vector2Subtract(a.p, hull));
             for (int j = 1; j < 7; j++)
                 ball(Vector3Add(center,
@@ -539,6 +566,11 @@ static void render(void) {
     } else {
         ridge(t);
         relicsOfTheFlood(t);
+        sunkenCity(t);
+        for (int r = 1; r <= 4; r++)
+            if (Vector2Distance(hull, lake[r]) < 25)
+                sealProps(r, t);
+        gearFx(t);
         doors();
         for (int i = 1; i < HYDRA; i++)
             if (Vector2Distance(hull, lake[i]) < 24)
@@ -557,6 +589,8 @@ static void render(void) {
         SetShaderValue(basin, sailLoc, &sail, SHADER_UNIFORM_FLOAT);
     }
     craft(t);
+    if (mode != TITLE)
+        fitting(t);
     EndShaderMode();
     EndMode3D();
     beginLayout();
@@ -584,19 +618,39 @@ static void render(void) {
         text("VAULT HYDRA", 400, 23, 17, MILK);
         if (remaining)
             pill(285, 46, 230.f * remaining / ((int[]){6, 9, 12, 15}[difficulty]), 10, ROSE);
+    } else {
+        pill(280, 16, 240, 34, Fade(INK, .78f));
+        text(names[room], 400, 24, 17, SEA);
     }
-    if (message || !fight || remaining) {
-        pill(245, 388, 310, 39, Fade(INK, .84f));
-        text(message      ? caption
-             : fight      ? "PULSE THE GOLD HEAD"
-             : unlocked() ? "ENTER THE NORTH VAULT"
-                          : "PULSE THREE PEARLS",
-             400, 398, 17, SUN);
+    if (message) {
+        int y = fight ? 74 : 54;
+        pill(252, y, 296, 31, Fade(INK, .77f));
+        text(caption, 400, y + 8, 15, SUN);
     }
+    if (!victory) {
+        pill(237, 388, 326, 39, Fade(INK, .86f));
+        text(hint(), 400, 398, 16, MILK);
+        if (gateTime && room == 4)
+            pill(243, 424, 314 * gateTime / 216.f, 4, ROSE);
+    }
+    pill(16, 315, 201, 38, Fade(INK, .85f));
+    wcGlyph(WC_WEST, 39, 334, 23, "");
+    text(armory[weapon], 129, 325, 16, weapon == SONAR ? SEA : weapon == HARPOON ? SUN : ROSE);
+    if (charm) {
+        pill(585, 341, 197, 36, Fade(INK, .85f));
+        if (has(ECHO) && has(SHELL))
+            wcGlyph(WC_NORTH, 607, 359, 23, "");
+        text(armored() ? "SHELL RAM" : "ECHO WAVE", 696, 351, 16, armored() ? SUN : SEA);
+    }
+    pill(19, 94, 170, 23, Fade(INK, .77f));
+    text(TextFormat("RANK %d", rank()), 62, 99, 13, MILK);
+    pill(106, 101, 73, 8, C(465674));
+    if (rankKills)
+        pill(106, 101, 73 * Clamp(rankKills / 8.f, 0, 1), 8, SEA);
     for (int j = 0; j < 2; j++) {
         Vector2 c = V(54 + j * 66, 389);
         DrawCircleV(c, 27, INK);
-        float q = j ? 1 - boostWait / 56.f : 1 - pulse / 36.f;
+        float q = j ? 1 - boostWait / 56.f : Clamp(1 - cooldown / (float)weaponDelay(), 0, 1);
         DrawRing(c, 21, 25, 0, 360 * q, 36, j ? ROSE : SEA);
         wcGlyph(j ? WC_EAST : WC_SOUTH, c.x, c.y, 26, "");
     }

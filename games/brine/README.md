@@ -1,10 +1,36 @@
 # Brine & Brass
 
+Use Left or Right on the title screen to switch between **The Last Descent** and **Pearl Dive**. Choose difficulty with Up or Down. Start with the bottom face button or Space.
+
+## The Last Descent
+
+The wreck of the *Sable* is transmitting from under the ice. Six divers are stranded in the trench. Something down there can hear your engines.
+
+![Brine & Brass beneath the ice](../../art/brine/screenshot-2.png)
+
+| Action | Controller | Keyboard |
+|---|---|---|
+| Pilot | Left stick or D-pad | Arrows |
+| Ping sonar | Bottom face button | Space |
+| Run silent | Hold right face button | Hold X |
+| Dock or repair | Hold left face button | Hold Z |
+| Launch a lure | Top face button | V |
+| Pause | Start | Enter |
+
+Follow the yellow arrow toward the wreck. **Ping within 520 m** and wait for the wave to reach the target. Coast into the gold marker and hold Dock until the bar fills. Repeat at the divers’ habitat, the floodgate controls and the rescue lift. Each stop before the lift gives you air, a spare part and a lure.
+
+### Survive the hunt
+
+- Speed, scraping the rock, repairs and sonar raise noise. At the first bellow, **hold Silent** until contact is lost. Silent running slows the boat and dims its lights. Release to recharge the cell. Empty it and the system cuts out for about two and a half seconds.
+- A lure draws the jaws toward a noisy beacon behind and below you. Launch it during the warning and climb away. Once the creature charges it follows a straight line. Change depth fast.
+- A hit slows your engines and doubles air use. Hold Fix away from a dock for about a second and a half to seal the leak and restore one hull segment. Each repair costs one part.
+- The last climb is loud. Save some charge for it. Bring home an intact hull and spare air for a higher score.
+
+Easy gives you more air, armor and lures, with slower attacks. Expert and Remix give you a smaller tank, less armor and a faster noise buildup.
+
+## Pearl Dive
+
 **Collect pearls and return to the red-and-white buoy at the top center.** The first reef requires four pearls. You can bank them one at a time. Each trip to the buoy also refills your air.
-
-Choose a difficulty with Up or Down and press the bottom face button or Space to dive.
-
-![A submarine sending out a stun pulse near jellyfish](../../art/brine/screenshot-2.png)
 
 | Action | Controller | Keyboard |
 |---|---|---|
@@ -13,7 +39,7 @@ Choose a difficulty with Up or Down and press the bottom face button or Space to
 | Stun pulse | Right face button | X |
 | Pause | Start | Enter |
 
-## Plan a dive
+### Plan a dive
 
 Start with the pearls above the shelves on either side. A short tap is often enough to change direction because the sub coasts. Return to the buoy before going below the shelves. **BANK** shows your permanent haul for this reef. The number after the plus sign is still aboard.
 

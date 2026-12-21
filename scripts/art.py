@@ -21,7 +21,7 @@ def package_3d():
         'hydro': ('HYDRO RUSH', '3bf6ff', 107, 840, 1780, 'Jump timing|Perfect landing|Sunset finish'),
         'neon': ('NEON PURSUIT', 'ff5293', 32, 457, 788, 'Pier payroll|Getaway|Breaking contact'),
         'wildwood': ('WILDWOOD', 'ffee85', 118, 391, 1953, 'Valley trails|First rescue|The keepers'),
-        'crystal': ('CRYSTAL DEPTHS', '75fff5', 52, 312, 1180, 'Sun pearl|Echo upgrade|Vault hydra'),
+        'crystal': ('CRYSTAL DEPTHS', '75fff5', 79, 638, 1390, 'Garden shrine|Forge|Vault hydra'),
         'starbreaker': ('STARBREAKER', 'ff9564', 20, 247, 918, 'City airspace|Dogfight|Flagship battle'),
         'ironworks': ('IRONWORKS', 'ffb633', 372, 1330, 1855, 'Perfect magnet|Rotor arms|Meltdown'),
     }
@@ -48,9 +48,9 @@ def package_3d():
 
 def classics():
     selections = {
-        'sunskip': ([1, 3, 5], 'Approach|Through the ring|Island chain|Race start|First gate|Fuel pickup'),
+        'sunskip': ([52, 829, 978], 'Ferry approach|Broken bridge|Hoisting the survivor|Race start|First gate|Fuel pickup'),
         'court': ([1, 3, 5], 'First serve|Fresh point|Comet return|Team serve|In the air|Return volley'),
-        'brine': ([1, 3, 5], 'Below the buoy|Sonar pulse|Jellyfish crossing'),
+        'brine': ([414, 678, 1372], 'Docking at the wreck|The predator|Floodgate escape'),
         'reef': ([1, 3, 5], 'Pearl rush|The chase|Pulse'),
         'circuit': ([8, 3, 5], 'Electric rails|Dodge the surge|Across the arena'),
         'moth': ([1, 11, 19], 'Red root|Branch rotation|Twilight garden'),
@@ -62,7 +62,8 @@ def classics():
         for key in ('icon', 'cover', 'background', 'title'):
             spec[key] = key+'.png'
             copyfile(src / spec[key], dest / spec[key])
-        shots = [f'play-{frame}' for frame in frames]
+        prefix = 'tick' if name in ('brine', 'sunskip') else 'play'
+        shots = [f'{prefix}-{frame}' for frame in frames]
         if name in ('sunskip', 'court'):
             shots.extend(['multi-1', 'multi-2', 'multi-3'])
         for shot, label, item in zip(shots, labels.split('|'), spec['screenshots'], strict=True):

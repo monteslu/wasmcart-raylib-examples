@@ -33,6 +33,7 @@ for (const name of process.argv.slice(2)) {
     await call("frame", { op: "step", frames: 12 });
     // These are the same held inputs as the simulation, indexed by game tick.
     // Start launches without swallowing a South press on the first tick.
+    const mission = name === "brine" || name === "sunskip";
     const original = [
       "brine",
       "reef",
@@ -42,15 +43,17 @@ for (const name of process.argv.slice(2)) {
       "sunskip",
     ].includes(name);
     const exposures = {
+      brine: 1372,
+      sunskip: 345,
       hydro: 840,
       neon: 49,
       wildwood: 391,
-      crystal: 312,
+      crystal: 1160,
       starbreaker: 247,
       ironworks: 372,
     };
     const masks =
-      !original &&
+      (!original || mission) &&
       (process.env.CW_GAME_DEEP ||
         process.env.CW_GAME_VIDEO ||
         process.env.CW_GAME_ART)
@@ -135,15 +138,16 @@ for (const name of process.argv.slice(2)) {
     }
     if (process.env.CW_GAME_ART) {
       if (name === "starbreaker") masks[1] |= 8;
-      if (!original) await replay(0, exposures[name]);
+      if (!original || mission) await replay(0, exposures[name]);
       const [iconX, iconY, edge] = {
         hydro: [704, 440, 512],
         neon: [940, 412, 620],
         wildwood: [660, 360, 512],
-        crystal: [704, 554, 512],
+        crystal: [618, 112, 684],
         starbreaker: [600, 272, 720],
         ironworks: [160, 360, 720],
-        brine: [692, 328, 536],
+        brine: [750, 190, 720],
+        sunskip: [610, 152, 720],
         moth: [620, 276, 680],
       }[name] || [600, 252, 720];
       await shot("background");
@@ -152,21 +156,34 @@ for (const name of process.argv.slice(2)) {
         path: resolve(dir, "icon.png"),
         crop: { x: iconX, y: iconY, w: edge, h: edge },
       });
-      if (original) await call("frame", { op: "step", frames: 18 });
+      if (original && !mission) await call("frame", { op: "step", frames: 18 });
       else await call("input", { op: "press", button: "start", frames: 1 });
       await call("frame", {
         op: "screenshot",
         path: resolve(dir, "cover.png"),
-        crop: { x: name === "ironworks" ? 160 : 600, y: 0, w: 720, h: 1080 },
+        crop: {
+          x: name === "ironworks" ? 160 : name === "brine" ? 960 : 600,
+          y: 0,
+          w: 720,
+          h: 1080,
+        },
       });
       continue;
     }
     await shot("title");
-    if (original) {
+    if (original && !(mission && process.env.CW_GAME_DEEP)) {
       const play = async (button, frames = 1) =>
         button
           ? call("input", { op: "press", button, frames })
           : call("frame", { op: "step", frames });
+      if (mission) {
+        // Show the optional classic mode, then restore the new default.
+        await play(name === "sunskip" ? "left" : "right");
+        await play(null, 2);
+        await shot("classic-title");
+        await play(name === "sunskip" ? "right" : "left");
+        await play(null, 2);
+      }
       const party = ["circuit", "reef"].includes(name);
       if (name === "circuit") {
         await play("up");
@@ -268,6 +285,11 @@ for (const name of process.argv.slice(2)) {
 
     if (process.env.CW_GAME_DEEP) {
       const samples = {
+        sunskip: [52, 163, 214, 345, 604, 829, 978, 1120, 1390, 1470, 1800],
+        brine: [
+          14, 125, 250, 330, 414, 620, 633, 678, 697, 1080, 1309, 1372, 1391,
+          1843, 2034, 2120, 2478, 2540,
+        ],
         hydro: [107, 145, 260, 620, 802, 840, 1370, 1780],
         neon: [
           12, 32, 49, 65, 96, 151, 173, 256, 457, 528, 625, 788, 991, 1200,
@@ -278,7 +300,8 @@ for (const name of process.argv.slice(2)) {
           1880, 1897, 1953,
         ],
         crystal: [
-          52, 94, 192, 312, 547, 689, 720, 907, 960, 1040, 1180, 1265, 1350,
+          17, 79, 128, 193, 289, 350, 420, 453, 603, 638, 700, 768, 879, 980,
+          1050, 1160, 1390, 1540,
         ],
         starbreaker: [
           20, 45, 62, 104, 212, 247, 317, 486, 653, 742, 851, 918, 963, 1030,

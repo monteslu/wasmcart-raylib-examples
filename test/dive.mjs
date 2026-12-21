@@ -18,7 +18,7 @@ const inputs = readFileSync(".work/dive-input.txt", "utf8")
   .trim()
   .split(/\s+/)
   .map(Number);
-for (const b of [0, 0, 0, 1, ...inputs, 0, 0]) frame(b);
+for (const b of [0, 2048, 0, 1, ...inputs, 0, 0]) frame(b);
 const save = progress(h);
 console.log("dive frames", inputs.length, save);
 assert.equal(save.medals, 2);

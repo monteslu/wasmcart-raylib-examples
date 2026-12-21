@@ -1,39 +1,62 @@
 # Crystal Depths
 
-A flooded city sleeps under the caverns. Sail a pulse skiff through eight connected chambers, recover three sun pearls and defeat the three-headed guardian of the north vault.
+A royal ferry lies wrecked in Starwell. Beyond its broken mast, four sealed pearls keep the flooded city's northern vault shut. Take your skiff through eight connected chambers, recover any three pearls, and face the hydra.
 
-![Sailing the flooded chambers](../../art/crystal/screenshot-1.png)
+![Sailing through the flooded city](../../art/crystal/screenshot-1.png)
 
 | Action | Controller | Keyboard |
 |---|---|---|
-| Sail in any direction | Stick or D-pad | Arrow keys |
-| Pulse | Bottom face button | Space |
+| Sail and aim | Left stick or D-pad | Arrow keys |
+| Attack or collect a nearby treasure | Bottom face button | Space |
 | Dash | Right face button | X |
+| Cycle weapons | Left face button | E |
+| Swap charms once you have both | Top face button | Q |
 | Pause | Start | Enter |
 
-The skiff moves in the direction you press. **Hold Pulse** to attack, clear incoming shards and recover nearby treasure. Dash through a volley or cross a narrow channel while protected. A dash follows your last heading if you release the stick. The two rings in the lower left show when each ability is ready.
+**Hold attack** to keep firing. Release the stick to shoot or dash along your last heading. Dashing protects you against contact and incoming fire. The rings at lower left show when your attack and dash are ready.
 
-## Pick your route
+## Choose your gear
 
-The upper-right chart shows your skiff in white. The four gold marks are sun pearls. Sail close to one and pulse to recover it and repair a hull point. Any three pearls open both red gates in the north. A fourth pearl repairs three points.
+| Weapon | Use it when… |
+|---|---|
+| Pulse | You're surrounded. A circular shockwave hits every nearby enemy and clears hostile shards. |
+| Harpoon | You have room to aim. The launcher fires down your heading, pierces multiple enemies, and deals two damage to ordinary creatures. |
+| Twin saws | You can steer close to a target. Two blades orbit your skiff and cut through enemies and shots. Keep the blades in contact with your target. |
 
-The outer passages hold two optional treasures, marked in mint on the chart. Take the western loop through **Echo Shrine** for a wider pulse. The eastern loop passes **Shell Shrine**, which restores all ten hull points. Each treasure works once. The central crossroads give you a shorter path if you're willing to skip the shrines.
+Defeat four enemies or recover two pearls to unlock the saws. At four and eight defeats you gain a rank and your weapons recharge faster. Taking damage breaks your scoring streak. Rank and equipment last for the current dive.
 
-Watch for pursuing hunters, weaving eels and stationary spiked sentries that fire shards. Consecutive kills without getting hit increase your score. Losing your last hull point ends the dive.
+The two mint markers on your chart are shrines. Attack near either shrine to claim its key and equip its charm. **Echo** extends your pulse from 5.7 to 7.2 meters. **Shell** repairs all ten hull points when found and turns your dash into a ramming attack. Only the equipped charm affects combat. Both keys still operate their locks when you switch charms.
 
-## Face the hydra
+## Break the seals
+
+Gold marks on the chart show the four pearls. The two southern rooms each have a self-contained puzzle. Each northern room depends on a shrine along the outer edge. You can skip one room and its associated puzzle.
+
+| Chamber | How to release the pearl |
+|---|---|
+| Tidal Garden, southwest | Touch the blossoms in order of the hovering gems, starting with one and ending with three. |
+| Ember Pool, southeast | Dash through one fire ring, then dash through the other before the timer runs out. Either direction works. |
+| Lantern Falls, northwest | Visit Echo Shrine to the west. Equip Pulse and sound the blue bell at close range. |
+| Violet Hall, northeast | Visit Shell Shrine to the east. Dash into the wheel lock southeast of the pearl. |
+
+Attack close to the released pearl to collect it and repair a hull point. Three pearls open both northern gates. The optional fourth repairs three hull points.
+
+![Crossing the flooded chambers](../../art/crystal/screenshot-2.png)
+
+## Survive the vault
+
+Weaving eels and pursuing hunters will close the distance. Stationary sentries fire straight at you, while rays circle and fire spreads. Watch for a crab to flash its claws before a charge. Losing your last hull point ends the dive.
+
+Inside the vault, a red ring marks the hydra head preparing a volley. Dodge, intercept the shards, or dash through them. **Only the gold head takes damage.** Its glowing dots count remaining hits. Watch for the opening to move between heads. Destroy all three for victory and 500 points per remaining hull point.
 
 ![Vault encounter](../../art/crystal/screenshot-3.png)
 
-A red ring winds around the head about to fire. Dash across the fan of shards or clear it with a pulse. When the head turns **gold**, move within pulse range and attack. The dots above a head show how many hits it has left. Watch for the opening to move between heads. Destroy all three to win and score another 500 points for every hull point left.
+Use Up and Down on the title screen to choose a dive. Finish any dive to unlock Remix, which redistributes the enemies.
 
-Use Up and Down on the title screen to choose a dive. Complete a dive to unlock Remix, which changes the distribution of hunters and sentries.
-
-| Dive | Starting hull | Hunters and sentries | Hits per head |
+| Dive | Starting hull | Enemies before the vault | Hits per head |
 |---|---:|---:|---:|
 | Easy | 9 | 6 | 2 |
 | Arcade | 7 | 12 | 3 |
 | Expert | 5 | 12 | 4 |
 | Remix | 4 | 12 | 5 |
 
-[Source](../crystal.c) · [Simulation](logic.h) · [All games](../../README.md)
+[Source](../crystal.c) · [Simulation](logic.h) · [Equipment and puzzles](gear.h) · [All games](../../README.md)

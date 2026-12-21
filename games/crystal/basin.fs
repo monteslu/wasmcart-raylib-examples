@@ -113,9 +113,14 @@ void main(){
         }
         rgb+=hot*flare*.35+vec3(.12,.63,.98)*light*.25;
         if(p.y<-.02){
-            float wave=sin(gl_FragCoord.y*.84+2.*t+7.*noise(q*2.))+sin(gl_FragCoord.y*2.73-t);
-            if(wave<-.44)discard;
-            rgb=mix(ambient*.41,rgb,(iso?.89:.62)*exp(p.y*.16))+.065*wave;
+            // Modulate submerged geometry in world space so the glints
+            // follow the current as the camera moves.
+            float depth=exp(p.y*.26);
+            float eddy=noise(q*1.75+vec2(t*.38,-t*.45));
+            float glint=noise(q*vec2(3.2,8.1)+vec2(eddy*1.5-t*.46,t*.3));
+            vec3 water=mix(ambient*.46,lagoon*.32,.25+.42*eddy);
+            rgb=mix(water,rgb,depth*(.29+.51*glint));
+            rgb+=vec3(.16,.51,.57)*depth*smoothstep(.72,.95,glint);
         }
     }
     if(sound.z>0. && tint.a>.15){

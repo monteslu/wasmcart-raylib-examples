@@ -8,7 +8,7 @@
 #undef main
 
 static int button, saved;
-#ifdef BRINE
+#if defined(BRINE) || defined(SUNSKIP)
 static int pad;
 #endif
 bool IsGamepadAvailable(int pad) { return true; }
@@ -16,8 +16,11 @@ int GetRandomValue(int min, int max) { return min + rand() % (max - min + 1); }
 bool IsKeyPressed(int key) { return false; }
 bool IsKeyDown(int key) { return false; }
 bool IsGamepadButtonPressed(int port, int key) {
-#ifdef BRINE
-    int flag = key == B ? 2 : key == U ? 256 : key == D ? 512 : key == L ? 1024 : key == R ? 2048 : 0;
+#if defined(BRINE) || defined(SUNSKIP)
+    int flag = key == A ? 1 : key == GAMEPAD_BUTTON_RIGHT_FACE_LEFT ? 4 :
+               key == GAMEPAD_BUTTON_RIGHT_FACE_UP ? 8 :
+               key == GAMEPAD_BUTTON_LEFT_TRIGGER_1 ? 16 :
+               key == GAMEPAD_BUTTON_RIGHT_TRIGGER_1 ? 32 : key == B ? 2 : key == U ? 256 : key == D ? 512 : key == L ? 1024 : key == R ? 2048 : 0;
     if (!port && (pad & flag))
         return true;
 #endif
@@ -28,7 +31,7 @@ float GetGamepadAxisMovement(int pad, int axis) { return 0; }
 void PlaySound(Sound sound) {}
 bool SaveFileData(const char *file, const void *data, int n) {
     assert(n == sizeof(int));
-    if (!strcmp(file, "record") || !strcmp(file, "match-record"))
+    if (!strcmp(file, "record") || !strcmp(file, "match-record") || !strcmp(file,"story-record"))
         saved = *(const int *)data;
     return true;
 }
@@ -175,7 +178,17 @@ static void mechanics(void) {
     mode = TITLE;
 }
 
+#ifdef BRINE
+#include "abyss.h"
+#elif defined(SUNSKIP)
+#include "rescue.h"
+#endif
 int main(void) {
+#ifdef BRINE
+    abyssMode=false;
+#elif defined(RACE_GAME)
+    rescueMode=false;
+#endif
 #ifdef PARTY
     wcPartyReset(&party, 4);
 #endif
@@ -274,6 +287,20 @@ int main(void) {
     mode = PLAY;
     reset();
     navigate();
+    abyssMode=true;
+#elif defined(SUNSKIP)
+    rescueMode=true;
+#endif
+#if defined(BRINE) || defined(SUNSKIP)
+    pad = button = saved = best = medals = score = tick = age = 0;
+    mode=PLAY;
+    difficulty=ARCADE;
+    reset();
+#ifdef BRINE
+    checkAbyss();
+#else
+    checkRescue();
+#endif
 #endif
     printf("%s win and save passed\n", NAME);
 }
