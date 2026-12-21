@@ -2,12 +2,15 @@
 #define NAME "STARBREAKER"
 #define RULE "Break the flagship armor. Board and destroy its core."
 static int aboard(void);
+static int boardingRun(void);
 #define TIP                                                                                        \
-    (aboard() ? "Shoulders strafe. Reverse with North on deck two. Dodge the cannon on deck three."  \
-              : "Fly with the shoulders. West fires a seeker. North switches view.")
+    (boardingRun() ? "Aim at a pod and hold West / Z. Hold South on the wreck to board."           \
+     : aboard()                                                                                    \
+         ? "Shoulders strafe. Reverse with North on deck two. Dodge the cannon on deck three."     \
+         : "Fly with the shoulders. West fires a seeker. North switches view.")
 #define MOVE (aboard() ? "Walk" : "Turn")
-#define PRIMARY "Fire"
-#define SECONDARY (aboard() ? "Barrier" : "Pulse")
+#define PRIMARY (boardingRun() ? "Grapple" : "Fire")
+#define SECONDARY (aboard() ? "Barrier" : boardingRun() ? "Aim at bay" : "Pulse")
 #define PROMPT "Launch"
 #define STYLE 2
 #include "arcade.h"
@@ -134,7 +137,10 @@ static void deploy(void) {
 }
 #include "starbreaker/breach.h"
 static int aboard(void) { return raid.active; }
+#include "starbreaker/tether.h"
+static int boardingRun(void) { return retrieval.active; }
 static void reset(void) {
+    retrieval = (Retrieval){0};
     raid.active = false;
     seed = 9756;
     nextNova = flux = overdrive = counter = kick = impact = reload = recovery = 0;
@@ -442,7 +448,10 @@ static void step(void) {
     pilotInput();
     if (mode == END)
         return;
-    combat();
+    if (retrieval.active)
+        retrieve();
+    else
+        combat();
     if (mode == END)
         return;
     for (int i = 0; i < 330; i++)
@@ -452,13 +461,15 @@ static void step(void) {
             s->p = add(s->p, s->v);
             s->v = mul(s->v, .97f);
         }
+    if (retrieval.active || raid.active)
+        return;
     for (int i = 0; i < count(); i++)
         if (bots[i].hp)
             return;
     if (++wait >= 72) {
         if (wave == 4) {
             score += shield * 500;
-            board();
+            openBay();
             return;
         }
         if (shield < hullMax)
@@ -629,9 +640,9 @@ static void carrier(Drone d) {
 #define H(x, y, z) add(d.p, mul(add(mul(wing, x), add(mul(up, y), mul(forward, z))), 1.14f))
     Color hull = d.flash ? C(ff9892) : C(932749), gun = C(27243e), power = lit(C(ff3758));
     bool exposed = d.hp <= bossMax / 2;
-    fighter(d.p, roll, 2.62f, true, d.flash, forward);
+    fighter(d.p, roll, retrieval.active ? 1.76f : 2.62f, true, d.flash, forward);
     // Reinforced keel and a bank of animated iris shutters.
-    for (int j = 0; j < 14; j++) {
+    for (int j = 0; !retrieval.active && j < 14; j++) {
         float a = j * PI / 7 + tick * .024f;
         float c = cosf(a), s = sinf(a);
         Vector3 root = H(1.46f * c, 1.46f * s, 1.7f);
@@ -700,6 +711,7 @@ static void drawGun(Vector3 base, int side) {
     }
 }
 #include "starbreaker/vault.h"
+#include "starbreaker/salvage.h"
 static void render(void) {
     if (raid.active) {
         vault();
@@ -775,6 +787,8 @@ static void render(void) {
                 false, false, P(0, 0, -1));
     } else {
         shipyard(cam, t);
+        if (retrieval.active)
+            recoveryScene(pilot);
         if (repairLive) {
             for (int i = 0; i < 3; i++) {
                 float a = i * PI * 2 / 3 + t * .046f;
@@ -868,6 +882,10 @@ static void render(void) {
         canopy(t);
     if (hideHud())
         return;
+    if (retrieval.active) {
+        recoveryHud(cam, look, right, head);
+        return;
+    }
     bool ready = false;
     for (int i = 0; i < 64; i++)
         if (!charge && closeBolt(bolts[i]))
@@ -918,7 +936,7 @@ static void render(void) {
     else if (hit > 26 && impact == 1)
         text("TOWER STRIKE", 400, 114, 16, SUN);
     else if (wait && mode == PLAY)
-        text(wave == 4 ? "BOARDING FLAGSHIP" : "CLEAR", 400, 102, 26, SEA);
+        text(wave == 4 ? "ARMOR DOWN" : "CLEAR", 400, 102, 26, SEA);
     else if (hypotf(ship.x, ship.z) > 144)
         text("CITY LIMIT  /  TURN BACK", 400, 114, 14, SUN);
     pill(20, 16, 173, 35, Fade(INK, .82f));

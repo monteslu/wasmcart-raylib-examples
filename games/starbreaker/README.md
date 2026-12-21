@@ -40,7 +40,19 @@ A segmented mint ring marks your weapon lock. Turn to put an enemy under your ce
 3. **Gunships.** Five ships fire spreads. Change direction after they shoot. A close counter can buy time to clear several targets.
 4. **Flagship.** Shoot both orbiting relays to drop the pink shield. Lock on to the armored hull. Watch for orange charges on its cannons before a volley. At half strength the fins shatter and the guns switch to a fast five-way barrage.
 
-A cannon hit or missile impact earns 15 points. Each kill adds 340 points. Breaking the flagship armor awards 500 points per surviving hull segment. You board automatically as the armor bursts.
+A cannon hit or missile impact earns 15 points. Each kill adds 340 points. Breaking the flagship armor awards 500 points per surviving hull segment. The flagship stops firing and two pilots eject. Release the fire and seeker buttons to arm the tractor beam.
+
+## Rescue and docking
+
+| Recovering a pilot | Docking at the flagship |
+|---|---|
+| ![Pulling an escape pod toward the cockpit](../../art/starbreaker/screenshot-9.png) | ![Clamping onto the open bay](../../art/starbreaker/screenshot-10.png) |
+
+You can board straight away or recover one or both pilots first. Each rescue awards **750 points** and adds one gold segment to your suit for the entire boarding fight. Clearing a deck can restore a lost gold segment.
+
+* **Rescue.** Aim at a mint SOS signal within 55 meters. Hold West or Z until the pod reaches you. You can turn toward the next pod while the first one reels in. Releasing the button drops the tether. The pods have 25 seconds of life support on Easy, 18 on Arcade or Remix and 12 on Expert.
+* **Approach.** Hold East or X to turn toward the gold BAY marker. Use the right shoulder or W to close the distance. If a tower blocks the line, climb or fly around it.
+* **Dock.** Within 55 meters, aim at the bay and hold South or Space until the collar opens and you enter the airlock. Release to cancel. Docking stays available after the rescue timer expires.
 
 ## Boarding the flagship
 
@@ -78,6 +90,6 @@ Use Up or Down on the title screen to choose difficulty. Easy gives a wider firi
 
 ## Behind the scenes
 
-[Flight and combat](../starbreaker.c) share the tower coordinates used by [the city and cockpit renderer](spire.h). [orbit.fs](orbit.fs) maps the planet and stars to your view direction. [alloy.fs](alloy.fs) shades the illuminated windows, instrument panels, plasma shields and supernova clouds. The [boarding simulation](breach.h) and [first-person renderer](vault.h) share sentry positions and bulkhead locations. [induction.h](induction.h) draws the generator, the timed switch and the cannon radar. [deck.fs](deck.fs) shades the sentry lenses, lights the decks and animates the reactor.
+[Flight and combat](../starbreaker.c) share the tower coordinates used by [the city and cockpit renderer](spire.h). [Tractor controls](tether.h) track the pods and [the recovery renderer](salvage.h) draws the pilots, tethers and magnetic collar. [orbit.fs](orbit.fs) maps the planet and stars to your view direction. [alloy.fs](alloy.fs) shades the illuminated windows, instrument panels, plasma shields and supernova clouds. The [boarding simulation](breach.h) and [first-person renderer](vault.h) share sentry positions and bulkhead locations. [induction.h](induction.h) draws the generator, the timed switch and the cannon radar. [deck.fs](deck.fs) shades the sentry lenses, lights the decks and animates the reactor.
 
 ![Later in the run](../../art/starbreaker/screenshot-2.png)

@@ -26,7 +26,7 @@ Select a cover to open the game guide. Each row shows two moments from Arcade re
 | [<img src="art/neon/cover.png" width="120" alt="Neon Pursuit cover">](games/neon/README.md)<br>**[Neon Pursuit](games/neon/README.md)**<br>Counter drones during a vault raid. On The Wire, steal evidence and decide whether to protect a witness or sell the files. | ![Returning a drone strike](art/neon/screenshot-1.png) | ![Jun asks for protection](art/neon/screenshot-7.png) |
 | [<img src="art/wildwood/cover.png" width="120" alt="Wildwood cover">](games/wildwood/README.md)<br>**[Wildwood](games/wildwood/README.md)**<br>Pass the scarf between five animals. Chain a double jump into a glide or dive into a pack of wolves. | ![Pip leads the fox](art/wildwood/screenshot-1.png) | ![Wisp glides over the pack](art/wildwood/screenshot-3.png) |
 | [<img src="art/crystal/cover.png" width="120" alt="Crystal Depths cover">](games/crystal/README.md)<br>**[Crystal Depths](games/crystal/README.md)**<br>Turn geared prisms to light the northern gates, then fight the vault hydra. | ![Directing light through Starwell](art/crystal/screenshot-2.png) | ![Vault hydra](art/crystal/screenshot-3.png) |
-| [<img src="art/starbreaker/cover.png" width="120" alt="Starbreaker cover">](games/starbreaker/README.md)<br>**[Starbreaker](games/starbreaker/README.md)**<br>Board the flagship, reverse the generator and lure cannon strikes onto sentries. | ![First assault](art/starbreaker/screenshot-1.png) | ![Reversing the current on the generator deck](art/starbreaker/screenshot-5.png) |
+| [<img src="art/starbreaker/cover.png" width="120" alt="Starbreaker cover">](games/starbreaker/README.md)<br>**[Starbreaker](games/starbreaker/README.md)**<br>Tow escape pods to reinforce your suit, then grapple the flagship and fight through its decks. | ![Rescuing a pilot](art/starbreaker/screenshot-9.png) | ![Reversing the current on the generator deck](art/starbreaker/screenshot-5.png) |
 | [<img src="art/ironworks/cover.png" width="120" alt="Ironworks cover">](games/ironworks/README.md)<br>**[Ironworks](games/ironworks/README.md)**<br>Pull the towers apart with magnetic shells, then break the dynamo’s spinning arms. | ![Waterworks implosion](art/ironworks/screenshot-2.png) | ![The spinning dynamo](art/ironworks/screenshot-4.png) |
 
 **[Orchid Gallery](games/neon/README.md#orchid-gallery)** is job 7 on the Port Coral map. Walk in, jump the amber beam and duck under blue. Taking the diamond starts the countdown. Detour for the ruby and escape without tripping a beam to earn $8,300.
@@ -206,12 +206,12 @@ CW_JOB=yard CW_GAME_DEEP=1 node scripts/review.mjs neon
 CW_JOB=city CW_GAME_DEEP=1 node scripts/review.mjs neon
 CW_JOB=press CW_GAME_DEEP=1 node scripts/review.mjs neon
 CW_JOB=gallery CW_GAME_DEEP=1 node scripts/review.mjs neon
-# Verify seven Neon routes, save restoration and five more 3D victories
+# Verify eight Neon routes, save restoration and five more 3D victories
 WC_LOGIC_REPLAY=1 node test/raids.mjs
 # Optional 8-second gameplay clips with audio
 CW_GAME_VIDEO=1 node scripts/review.mjs $games
 # Record full runs through the result screen
-CW_GAME_VIDEO=full node scripts/review.mjs neon starbreaker wildwood
+CW_GAME_VIDEO=full node scripts/review.mjs $games
 CW_SKYJACK=1 CW_GAME_VIDEO=full node scripts/review.mjs neon
 CW_JOB=wire CW_GAME_VIDEO=full node scripts/review.mjs neon
 CW_JOB=city CW_GAME_VIDEO=full node scripts/review.mjs neon
@@ -223,7 +223,7 @@ The standard run also captures the alternate views in Neon Pursuit and Starbreak
 
 The simulation tests exercise failures, restarts and wins on all four tiers. They also generate frame-by-frame Arcade inputs in `.work/`. The deep run sends those inputs through Romdev, captures later stages, the result and a retry in `out/gate/`. Inspect the result frames for medals and the retry frames for a reset HUD. The yard and press replays leave the player in the city after the sale or photo assignment.
 
-To refresh the six 3D artwork sets after both reviews, run the following. The art build hides the HUD during real runs. [Romdev](scripts/review.mjs) replays the pad inputs to a selected moment, takes a background and an icon, then pauses for the [cover lettering](games/lettering.h). The last command restores the playable build with the full gallery embedded. Neon Pursuit includes thirteen more screenshots from Skyjack, The Wire, the city replay, Coral Post and Orchid Gallery. Starbreaker includes five from inside the flagship. Ironworks includes the dynamo fight and the final meltdown.
+To refresh the six 3D artwork sets after both reviews, run the following. The art build hides the HUD during real runs. [Romdev](scripts/review.mjs) replays the pad inputs to a selected moment, takes a background and an icon, then pauses for the [cover lettering](games/lettering.h). The last command restores the playable build with the full gallery embedded. Neon Pursuit includes thirteen more screenshots from Skyjack, The Wire, the city replay, Coral Post and Orchid Gallery. Starbreaker includes two from the [rescue and docking sequence](games/starbreaker/README.md#rescue-and-docking) and five from inside the flagship. Ironworks includes the dynamo fight and the final meltdown.
 
 ```sh
 CAPTURE_ART=1 scripts/build.sh $games
@@ -254,3 +254,11 @@ scripts/build.sh $classic
 ```
 
 To regenerate the synthesized tracks and effects, run `python3 scripts/audio.py` and `python3 scripts/mission_audio.py` with NumPy and FFmpeg installed. Rebuild to include updated assets.
+
+### Make the one-minute reel
+
+After recording the full runs above, use [showcase.py](scripts/showcase.py) to cut a 1080p60 reel with game audio from all 12 originals. The script reads the Romdev videos in `out/gate/<name>/full.mp4` and writes `dist/showcase.mp4` with FFmpeg. It uses the city, gallery and press recordings for Neon Pursuit.
+
+```sh
+python3 scripts/showcase.py
+```

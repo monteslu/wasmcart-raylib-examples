@@ -36,6 +36,14 @@
     {
       "path": "screenshot-8.png",
       "label": "The reactor"
+    },
+    {
+      "path": "screenshot-9.png",
+      "label": "Towing an escape pod"
+    },
+    {
+      "path": "screenshot-10.png",
+      "label": "Docking collar"
     }
   ]
 }

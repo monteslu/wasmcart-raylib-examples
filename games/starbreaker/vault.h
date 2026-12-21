@@ -250,7 +250,7 @@ static void vault(void) {
     pill(12, 12, 166, 38, Fade(INK, .86));
     text("SUIT", 43, 22, 15, MILK);
     for (int i = 0; i < r->suit; i++)
-        DrawRectangle(72 + i * 10, 24, 8, 13, SEA);
+        DrawRectangle(72 + i * 8, 24, 7, 13, i >= r->capacity - rescued() ? SUN : SEA);
     pill(40, 393, 720, 41, Fade(INK, .88));
     boardingPrompt();
     if (r->deck == 1) {

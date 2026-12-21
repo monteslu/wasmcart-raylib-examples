@@ -11,7 +11,7 @@ typedef struct {
     int opening[2];
     int cycle, feedback, overload, jam, blastAge, salvo, reflected, ambush;
     Vector3 strike, feedbackPoint;
-    int suit, deck, clock, cool, guard, cell, bomb, fire, wound, boom, target, flash;
+    int suit, capacity, deck, clock, cool, guard, cell, bomb, fire, wound, boom, target, flash;
     Warden guardBot[7];
     Mote plasma[32];
 } Boarding;
@@ -29,6 +29,7 @@ static void board(void) {
                               : difficulty == ARCADE ? 7
                                                      : 5,
                       .target = -1};
+    raid.capacity=raid.suit;
     for (int i = 0; i < 7; i++)
         raid.guardBot[i] = (Warden){emplacements[i], i == 6 ? 31 : 6 + difficulty + i / 2,
                                     72 + (i % 2) * 43, 0, 0};
@@ -305,7 +306,7 @@ static void raidStep(void) {
         r->deck++;
         if (r->deck < 3)
             r->cycle = r->deck == 2 ? 65 : 0;
-        r->suit = fminf(r->suit + 1, difficulty == EASY ? 10 : difficulty == ARCADE ? 7 : 5);
+        r->suit = fminf(r->suit + 1, r->capacity);
         ping(11);
     }
 }

@@ -18,6 +18,33 @@ static void checkRun(int tier, FILE *trace) {
     int target = -1;
     bool baited = false;
     for (int i = 0; i < 5400 && mode == PLAY; i++) {
+        if (retrieval.active) {
+            int target = retrieval.rescued[0] ? retrieval.rescued[1] ? -1 : 1 : 0;
+            Vector3 goal = target < 0 ? wreck() : retrieval.pod[target];
+            Vector3 p = sub(goal, ship);
+            float x = atan2f(p.x, -p.z) - yaw;
+            x = atan2f(sinf(x), cosf(x));
+            float y = atan2f(p.y, hypotf(p.x, p.z)) - pitch;
+            pad = taps = 0;
+            if (fabsf(x) > .065f)
+                pad |= x < 0 ? 1024 : 2048;
+            if (fabsf(y) > .055f)
+                pad |= y < 0 ? 512 : 256;
+            if (dot3(unit(p), sight) > .975f && Vector3Length(p) > 48)
+                pad |= 32;
+            if (retrieval.age > 22 &&
+                ((target >= 0 && nearestPod() == target) || retrieval.tow >= 0))
+                pad |= 4;
+            if (target < 0 && canReach(goal, .966f))
+                pad |= 1;
+            if (tier == ARCADE)
+                fprintf(trace, "%d\n", pad);
+            tick++;
+            step();
+            if (raid.active)
+                assert(rescued() == 2 && raid.suit == hullMax + 2);
+            continue;
+        }
         if (raid.active) {
             pad = taps = 0;
             int i = raid.deck * 2;
@@ -192,7 +219,46 @@ static void checkMachines(void) {
     pad = taps = 0;
 }
 
+static void checkGrapple(void) {
+    mode = PLAY;
+    difficulty = ARCADE;
+    reset();
+    bots[0].p = P(0, 43, 0);
+    ship = P(0, 43, 32);
+    openBay();
+    // Finishing a wave with the trigger held must never skip the choice.
+    pad = 1;
+    for (int i = 0; i < 70; i++)
+        retrieve();
+    assert(!raid.active && !retrieval.armed && !retrieval.latch);
+    pad = 0;
+    retrieve();
+    yaw = PI;
+    axes();
+    pad = 2;
+    for (int i = 0; i < 58; i++)
+        retrieve();
+    assert(canReach(wreck(), .938f));
+    pad = 1;
+    for (int i = 0; i < 15; i++)
+        retrieve();
+    assert(retrieval.latch == 15);
+    pad = 0;
+    retrieve();
+    assert(!retrieval.latch && !raid.active);
+    retrieval.fuel = 1;
+    retrieve();
+    assert(!retrieval.fuel && nearestPod() < 0);
+    pad = 1;
+    for (int i = 0; i < 64 && !raid.active; i++)
+        retrieve();
+    assert(raid.active && !retrieval.active && !rescued() && raid.suit == hullMax);
+    reset();
+    assert(!retrieval.active && !raid.active);
+    pad = 0;
+}
 static void checkGame(void) {
+    checkGrapple();
     checkMachines();
     FILE *trace = fopen(".work/starbreaker-input.txt", "w");
     assert(trace);
