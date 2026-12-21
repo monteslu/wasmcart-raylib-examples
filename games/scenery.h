@@ -91,7 +91,16 @@ static void composite(void) {
     SetShaderValueV(optics, wavesLoc, waves, SHADER_UNIFORM_VEC4, 4);
     SetShaderValueV(optics, huesLoc, hues, SHADER_UNIFORM_VEC4, 4);
     SetShaderValueTexture(optics, haloLoc, highlights[1].texture);
+#if defined(CAPTURE_ART) && !defined(SHOWCASE)
+    // Frame the action on a portrait crop, leaving the scoreboard outside.
+    const float z=(float[]){1,2.12f,1.36f,1.66f,1.79f,1.43f}[STYLE];
+    const float cy=(float[]){0,197,196,206,220,214}[STYLE];
+    DrawTexturePro(world.texture,(Rectangle){0,0,SCREEN_W,-SCREEN_H},
+                   (Rectangle){SCREEN_W*(1-z)*.5f,SCREEN_H*.5f-cy*z*2.4f,SCREEN_W*z,SCREEN_H*z},
+                   V(0,0),0,WHITE);
+#else
     blit(world.texture, SCREEN_W, SCREEN_H);
+#endif
     EndShaderMode();
 }
 static void backdrop(void) {

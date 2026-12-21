@@ -2,7 +2,7 @@
 #define STYLE 2
 #define NAME "WILDWOOD"
 #define RULE "Gather sunbuds. Leap or bark to clear logs."
-#define TIP "A bark also harvests nearby sunbuds. Watch the recharge ring."
+#define TIP "Bark in midair to dash. Catch four blue fireflies to recharge."
 #define MOVE "Steer"
 #define PRIMARY "Leap"
 #define SECONDARY "Bark"
@@ -13,9 +13,12 @@
 enum { ROWS = 40 };
 typedef struct {
     float d, x, w, bloom;
-    bool gone, picked;
+    bool gone, picked, missed, sky;
+    unsigned caught;
 } Clearing;
 static Clearing trail[ROWS];
+static int dash, wave, glitter, skyWins, broken, finale;
+static Vector3 burst, footprints[24];
 static int reward, needed, buds, hp, invul, echo, chain, queued;
 static float s, side, height, vy, vx, pace, clockRun, originX, originZ;
 static float bend(float z) { return sinf(z * .069f) * 2.4f + sinf(z * .041f) * 2.1f; }
@@ -28,6 +31,7 @@ static float rand01(unsigned key) {
     return (key >> 8) * (1.f / 16777216.f);
 }
 static void reset(void) {
+    dash = wave = glitter = skyWins = broken = finale = 0;
     needed = (int[]){10, 16, 22, 24}[difficulty];
     hp = (int[]){6, 4, 3, 3}[difficulty];
     reward = buds = invul = echo = chain = queued = score = 0;
@@ -42,10 +46,21 @@ static void reset(void) {
                               1.35f + rand01(i + 101) * 1.4f,
                               x,
                               i < 2,
-                              false};
+                              false,
+                              false,
+                              i == 1 || (i > 3 && rand01(i + 941) > .62f),
+                              0};
     }
 }
 static void step(void) {
+    if (dash)
+        dash--;
+    if (wave)
+        wave--;
+    if (glitter)
+        glitter--;
+    if (broken)
+        broken--;
     if (reward)
         reward--;
     if (invul)
@@ -65,24 +80,61 @@ static void step(void) {
     vy -= .012f;
     if (height < 0)
         height = vy = 0;
-    float rate = (float[]){.148f, .187f, .213f, .226f}[difficulty];
-    pace = rate * (1 + .28f * s / 535 - .14f * axis(1));
-    s += pace;
-    clockRun += pace;
-    vx = Lerp(vx, .156f * axis(0), .24f);
-    side = Clamp(side + vx, -3.64f, 3.64f);
     if (!echo && pressed(B, KEY_X)) {
         originX = bend(s) + side;
         originZ = -s;
         echo = 158;
-        ping(2);
+        wave = 20;
+        if (height > .01f) {
+            dash = 21;
+            vy = 0;
+            ping(9);
+        } else
+            ping(2);
+    }
+    if (dash) {
+        height = Lerp(height, 2.14f, .31f);
+        vy = 0;
+    }
+    float rate = (float[]){.148f, .187f, .213f, .226f}[difficulty];
+    pace = rate * (1 + .28f * s / 535 - .14f * axis(1));
+    pace += dash * .016f;
+    s += pace;
+    clockRun += pace;
+    vx = Lerp(vx, .156f * axis(0), .24f);
+    side = Clamp(side + vx, -3.64f, 3.64f);
+    footprints[tick % 24] = P(bend(s) + side, height + .54f, -s);
+    if (s > 512 && buds >= needed) {
+        int note = (int)((s - 512) / 4.f) + 1;
+        if (note > finale) {
+            finale = note;
+            ping(4 + note % 8);
+        }
     }
     for (int i = 0; i < ROWS; i++) {
         Clearing *r = trail + i;
         float dz = r->d - s;
-        bool pulse = echo >= 139 && dz >= -1 && dz < 6;
+        if (r->sky && dash && fabsf(side - r->bloom) < 1.16f) {
+            for (int j = 0; j < 4; j++) {
+                if (fabsf(dz - (5.4f - 1.46f * j)) > .82f || (r->caught & (1 << j)))
+                    continue;
+                r->caught |= 1 << j;
+                score += 100;
+                ping(8 + j);
+                spray(V(400, 237), SEA, 8);
+                if (r->caught == 15) {
+                    skyWins++;
+                    glitter = 54;
+                    score += 400;
+                    echo = 0;
+                }
+            }
+        }
+        bool pulse = wave && dz >= -1 && dz < 6;
         if (!r->gone && pulse) {
             r->gone = true;
+            burst = P(bend(r->d) + r->x, .4f, -r->d);
+            broken = 22;
             score += 60;
             ping(3);
         }
@@ -115,8 +167,10 @@ static void step(void) {
             ping(6 + chain % 6);
             spray(V(400, 253), SUN, 10);
         }
-        if (!r->picked && dz < -1)
+        if (!r->picked && !r->missed && dz < -1) {
+            r->missed = true;
             chain = 0;
+        }
     }
     if (s >= 540) {
         if (buds >= needed)
@@ -157,55 +211,68 @@ static void tuft(Vector3 v, float radius, Color color, unsigned seed, int densit
         DrawTriangle3D(root, tip, right, wind(color));
     }
 }
-static void forest(float time) {
+static void forest(float time, Camera3D cam) {
     DrawPlane(P(0, -.021f, -s - 20), V(160, 140), (Color){0, 0, 0, 51});
+    // Skip entire clusters outside the chase camera's horizontal cone.
+    Vector3 facing = Vector3Normalize(Vector3Subtract(cam.target, cam.position));
+    float roof = tanf(atan2f(facing.y, -facing.z) + cam.fovy * DEG2RAD * .5f);
     Color trunks = Fade(C(71433f), .90f);
     Color leaf[] = {C(dbae27), C(92be33), C(ed6c29), C(38885a), C(90af19), C(f2be39)};
     for (int i = (int)(s / 2) - 4; i < s / 2 + 30; i++)
         for (int j = -1; j <= 1; j += 2) {
             unsigned k = (unsigned)(i + 51) * 2831 + j * 397;
             float d = 2 * i + rand01(k) * 1.65f;
+            float dz = d + cam.position.z;
+            if (dz < -2)
+                continue;
             float edge = bend(d);
             float x = edge + j * (5.3f + rand01(k + 1) * 7 + Clamp((d - 470) * .45f, 0, 23));
             float r = .39f + rand01(k + 2) * .78f;
             float h = 7.45f + rand01(k + 3) * 4;
             Vector3 base = P(x, -.5f, -d), top = P(x + (rand01(k + 8) - .5f) * 4, h, -d + 1);
             Color c = leaf[(int)(rand01(k + 6) * 6)];
-            rod(base, top, r, r * .43f, 8, trunks);
-            for (int b = 0; b < 3; b++) {
-                Vector3 v = P(top.x + (rand01(k + b * 11) - .68f) * j * 6,
-                              h - 1 + rand01(k + b * 21) * 3, -d + rand01(k + b * 17) * 6 - 3);
-                rod(Vector3Lerp(base, top, .47f + b * .13f), v, r * .38f, .1f, 6, trunks);
-                float rad = 1.38f + rand01(k + b * 33) * 1.29f;
-                tuft(v, rad, b == 1 ? leaf[(int)(rand01(k + 40) * 6)] : c, k + 17 * b,
-                     d < s + 25 ? 38 : 5);
-                if (d < s + 30)
-                    for (int a = 0; a < 5; a++) {
-                        unsigned id = k + b * 421 + a * 563;
-                        Vector3 branch =
-                            Vector3Add(v, P(sinf(7.4f * a + b) * 2, rand01(id + 8) - 1.65f,
-                                            cosf(2.4f * a + b) * 2));
-                        branch.y = fmaxf(5.4f, branch.y);
-                        rod(Vector3Lerp(v, top, .47f), branch, .118f, .037f, 5, trunks);
-                        tuft(branch, .6f + rand01(id + 79) * .66f, c, id, d < s + 17 ? 22 : 7);
-                    }
-            }
+            float dx = x - cam.position.x;
+            float lateral = fabsf(dx * facing.z + dz * facing.x);
+            float ahead = dx * facing.x - dz * facing.z;
+            bool visible = lateral < 1.18f * ahead + 4;
+            if (visible)
+                rod(base, top, r, r * .43f, 8, trunks);
+            if (cam.position.y + roof * (ahead + 7) > 3.8f && lateral < 1.18f * ahead + 10)
+                for (int b = 0; b < 3; b++) {
+                    Vector3 v = P(top.x + (rand01(k + b * 11) - .68f) * j * 6,
+                                  h - 1 + rand01(k + b * 21) * 3, -d + rand01(k + b * 17) * 6 - 3);
+                    rod(Vector3Lerp(base, top, .47f + b * .13f), v, r * .38f, .1f, 6, trunks);
+                    float rad = 1.38f + rand01(k + b * 33) * 1.29f;
+                    tuft(v, rad, b == 1 ? leaf[(int)(rand01(k + 40) * 6)] : c, k + 17 * b,
+                         d < s + 25 ? 27 : 5);
+                    if (d < s + 30)
+                        for (int a = 0; a < 3; a++) {
+                            unsigned id = k + b * 421 + a * 563;
+                            Vector3 branch =
+                                Vector3Add(v, P(sinf(7.4f * a + b) * 2, rand01(id + 8) - 1.65f,
+                                                cosf(2.4f * a + b) * 2));
+                            branch.y = fmaxf(5.4f, branch.y);
+                            rod(Vector3Lerp(v, top, .47f), branch, .118f, .037f, 5, trunks);
+                            tuft(branch, .6f + rand01(id + 79) * .66f, c, id, d < s + 17 ? 17 : 6);
+                        }
+                }
             stone(P(x + j * 10, 3, -d - 1), 4 + rand01(k + 9) * 3, C(226151));
             if (d > s + 42)
                 continue;
-            for (int a = 0; a < 4; a++) {
-                float angle = k + a * 1.56f;
-                rod(Vector3Lerp(base, top, .21f),
-                    P(x + cosf(angle) * r * 2.5f, -.17f, -d + sinf(angle) * r * 3), r * .54f, .12f,
-                    6, trunks);
-            }
+            if (visible)
+                for (int a = 0; a < 4; a++) {
+                    float angle = k + a * 1.56f;
+                    rod(Vector3Lerp(base, top, .21f),
+                        P(x + cosf(angle) * r * 2.5f, -.17f, -d + sinf(angle) * r * 3), r * .54f,
+                        .12f, 6, trunks);
+                }
             for (int a = 0; a < 6; a++) {
                 unsigned q = k + 81 * a;
                 Vector3 bush =
                     P(edge + j * (5.00f + rand01(q + 12) * 4), -.25f, -d - rand01(q + 31) * 2);
                 float size = .55f + rand01(q + 2) * 1.32f;
                 tuft(bush, size, ColorLerp(C(105049), C(8cc939), rand01(q + 1)), q,
-                     d < s + 17 ? 38 : 6);
+                     d < s + 17 ? 30 : 6);
             }
             if (d > s + 21)
                 continue;
@@ -309,7 +376,9 @@ static void keeper(float x, float z, int dir, float t) {
             rod(top, joint, .3f, .12f, 7, silver);
             rod(joint, hoof, .115f, .075f, 6, gold);
         }
-    Vector3 head = P(x + dir * .52f, 3.16f + .095f * sinf(t * 1.68f), z + .16f);
+    float bow = buds >= needed ? Clamp((s - 527) / 10, 0, 1) : 0;
+    Vector3 head =
+        P(x + dir * (.52f + bow * .65f), 3.16f + .095f * sinf(t * 1.68f) - bow * 1.15f, z + .16f);
     rod(shoulders, head, .46f, .22f, 9, silver);
     stone(head, .36f, silver);
     rod(head, Vector3Add(head, P(dir * .41f, -.18f, .47f)), .31f, .14f, 7, silver);
@@ -330,6 +399,22 @@ static void keeper(float x, float z, int dir, float t) {
 static void home(float t) {
     for (int j = -1; j <= 1; j += 2)
         keeper(bend(540) + j * 4, -545, j * -1, t);
+    if (buds >= needed && s > 509) {
+        float u = Clamp((s - 509) / 28, 0, 1);
+        for (int i = 0; i < buds; i++) {
+            float f = fmodf(t * .53f + rand01(i * 142), 1);
+            float a = rand01(i * 231) * 2 * PI + f * 4;
+            float r = sin(f * PI) * (1.55f + rand01(i * 64) * 2);
+            Vector3 start = P(bend(s) + side, height + .81f, -s);
+            Vector3 end = P(bend(540) + (i % 2 ? 3 : -3), 3.8f, -545);
+            Vector3 flower = Vector3Lerp(start, end, f);
+            flower.x += cosf(a) * r;
+            flower.y += r * (1 + .7f * sinf(a));
+            stone(flower, .132f * u, Fade(SUN, .54f));
+            flower.y += .20f * u;
+            stone(flower, .062f * u, Fade(MILK, .54f));
+        }
+    }
     for (int i = 0; i < 230; i++) {
         float a = rand01(i * 11) * PI, r = 4.32f + rand01(i * 51) * 1.36f;
         float x = bend(540) + r * cosf(a), y = r * sinf(a) + .5f * sinf(i + t * 2);
@@ -421,9 +506,10 @@ static void portrait(float t) {
 
 static void render(void) {
     static Shader grove;
-    static int eyeLoc, foxLoc, timeLoc;
+    static int eyeLoc, foxLoc, timeLoc, waveLoc;
     if (!grove.id) {
         grove = LoadShader("grove.vs", "grove.fs");
+        waveLoc = GetShaderLocation(grove, "bark");
         eyeLoc = GetShaderLocation(grove, "eye");
         foxLoc = GetShaderLocation(grove, "pup");
         timeLoc = GetShaderLocation(grove, "t");
@@ -454,13 +540,21 @@ static void render(void) {
                      Fade(INK, f));
         }
     }
+    if (mode != TITLE) {
+        cam.fovy += 9 * sinf(PI * dash / 21.f);
+        cam.position.y += height * .36f;
+        cam.target.y += height * .39f;
+        view = cam.position;
+    }
     EndMode2D();
     BeginMode3D(cam);
     BeginShaderMode(grove);
     SetShaderValue(grove, eyeLoc, &view, SHADER_UNIFORM_VEC3);
     SetShaderValue(grove, foxLoc, &pup, SHADER_UNIFORM_VEC3);
     SetShaderValue(grove, timeLoc, &t, SHADER_UNIFORM_FLOAT);
-    forest(t);
+    Vector3 bark = P(originX, wave ? .1f + (20 - wave) * .37f : 0, originZ);
+    SetShaderValue(grove, waveLoc, &bark, SHADER_UNIFORM_VEC3);
+    forest(t, cam);
     if (s > 484)
         home(t);
     for (int i = 0; i < ROWS; i++) {
@@ -468,6 +562,20 @@ static void render(void) {
         float z = -r.d, c = bend(r.d);
         if (r.d < s - 3 || r.d > s + 48)
             continue;
+        if (r.sky && r.d - s < 30) {
+            for (int j = 0; j < 4; j++) {
+                float d = r.d - 5.4f + 1.46f * j;
+                if ((r.caught & (1 << j)) || d < s - .9f)
+                    continue;
+                Vector3 center = P(bend(d) + r.bloom, 2.42f + .37f * sinf(j * .99f + t * 2), -d);
+                stone(center, .16f, Fade(C(22eeff), .54f));
+                for (int dir = -1; dir <= 1; dir += 2) {
+                    Vector3 wing =
+                        Vector3Add(center, P(.36f * dir, .19f + .16f * cosf(t * 19 + j), .05f));
+                    rod(center, wing, .054f, .097f, 4, Fade(MILK, .54f));
+                }
+            }
+        }
         if (!r.gone) {
             float x = r.x + c;
             rod(P(x - r.w, .35f, z), P(x + r.w, .35f, z), .39f, .34f, 10, C(6c223d));
@@ -491,8 +599,42 @@ static void render(void) {
         portrait(t);
     else
         fox(pup.x, height, -s, clockRun * 1.47f);
-    if (echo > 135) {
-        float radius = (158 - echo) * .28f;
+    if (mode != TITLE && (dash || wave || chain >= 3 || glitter)) {
+        Vector3 prior[2] = {0};
+        for (int i = 1; i < 24 && i < tick; i++) {
+            int index = (tick - i + 24) % 24;
+            float q = 1 - i / 24.f;
+            Vector3 anchor = footprints[index];
+            if (anchor.z > view.z - .81f)
+                break;
+            for (int dir = -1; dir <= 1; dir += 2) {
+                float a = t * 12 - i * .33f;
+                Vector3 point =
+                    Vector3Add(anchor, P(dir * (.54f + .19f * cosf(a)), dir * .32f * sinf(a), 0));
+                Color light = Fade(dash || glitter ? SEA : SUN, .54f);
+                if (i > 1 && (dash || glitter))
+                    rod(prior[dir > 0], point, .031f * q, .025f * q, 5, light);
+                prior[dir > 0] = point;
+                stone(point, (.039f + .031f * rand01(index * 69 + 54)) * q, light);
+                point.x += dir * .32f * rand01(i + 43);
+                point.y += .46f * rand01(i + 93);
+                stone(point, .029f * q, Fade(WHITE, .54f));
+            }
+        }
+    }
+    if (broken) {
+        float q = 1 - broken / 22.f;
+        for (int i = 0; i < 32; i++) {
+            float v = rand01(i * 34) - .5f;
+            Vector3 pt =
+                Vector3Add(burst, P(v * (3.41f + q * 7), q * (1 - q) * (4 + 7 * rand01(i * 97)),
+                                    q * (rand01(i * 23) * 3 - 2)));
+            rod(pt, Vector3Add(pt, P(.34f * cosf(q * 12 + i), .33f * sinf(q * 12 + i), .08f)),
+                .112f * (1 - q), .018f, 5, i % 3 ? C(9b4541) : Fade(SUN, .54f));
+        }
+    }
+    if (wave) {
+        float radius = .1f + (20 - wave) * .37f;
         for (int i = 0; i < 42; i++) {
             float a = 2 * PI * i / 42, b = 2 * PI * (i + 1) / 42;
             rod(P(originX + radius * cosf(a), .34f, originZ + radius * sinf(a)),
@@ -503,7 +645,7 @@ static void render(void) {
     EndShaderMode();
     EndMode3D();
     beginLayout();
-    if (mode == TITLE)
+    if (hideHud())
         return;
     pill(17, 16, 219, 39, Fade(INK, .83f));
     text(TextFormat("SUNBUDS  %02d/%02d", buds, needed), 125, 26, 19, SUN);
@@ -512,9 +654,23 @@ static void render(void) {
     DrawRing(V(755, 35), 9, 14, 0, 360 * (1 - echo / 158.f), 36, echo ? GRAY : SEA);
     for (int j = 0; j < hp; j++)
         star(40 + j * 24, 72, 10, ROSE);
-    if (reward) {
+    if (glitter || reward) {
         pill(264, 56, 272, 29, Fade(INK, .85f));
-        text("CHAIN!   BARK READY", 400, 62, 16, SUN);
+        text(glitter ? "SKY CHAIN   +800" : "CHAIN!   BARK READY", 400, 62, 16, SUN);
+    }
+    if (!echo && !dash && !wave && mode == PLAY) {
+        for (int i = 0; i < ROWS; i++) {
+            float d = trail[i].d - s;
+            if (trail[i].sky && d > 5 && d < 11) {
+                pill(308, 382, 184, 38, Fade(INK, .82f));
+                wcHint(331, 401, 24, height > .01f ? WC_EAST : WC_SOUTH, "",
+                       height > .01f ? "Sky dash" : "Leap");
+            }
+        }
+    }
+    if (chain > 1) {
+        pill(698, 59, 70, 29, Fade(INK, .76f));
+        text(TextFormat("x%d", chain), 733, 65, 18, SUN);
     }
     pill(287, 26, 227, 15, INK);
     pill(290, 29, 3 + 218 * s / 540, 9, SEA);

@@ -80,6 +80,13 @@ static void readRecords(void) {
 }
 
 static enum { TITLE, PLAY, PAUSE, END } mode;
+static bool hideHud(void) {
+#ifdef CAPTURE_ART
+    return true;
+#else
+    return mode == TITLE;
+#endif
+}
 static const char *result;
 static bool pressed(int button, int key) {
     return IsGamepadButtonPressed(0, button) || IsKeyPressed(key);
@@ -156,11 +163,9 @@ static bool primary(int i) { return wcPress(device(i), A, KEY_SPACE); }
 static bool secondary(int i) { return wcPress(device(i), B, KEY_X); }
 static Vector2 direction(int i) { return V(wcAxis(device(i), false), wcAxis(device(i), true)); }
 #endif
-#ifdef SHOWCASE
 #include "prompt.h"
 #define wcHint cartHint
 #define wcGlyph cartGlyph
-#endif
 static void controls(int y) {
 #ifdef MOTH_GAME
     wcHint(190, y, 28, WC_DPAD, "", MOVE);
@@ -178,6 +183,10 @@ static void standings(void);
 static void reset(void);
 static void step(void);
 static void render(void);
+#ifdef CAPTURE_ART
+static void arrangePrint(void);
+#include "lettering.h"
+#endif
 int main(void) {
     InitWindow(SCREEN_W, SCREEN_H, NAME);
     SetTargetFPS(60);
@@ -303,9 +312,14 @@ int main(void) {
                 reset();
             }
         } else if (mode == PLAY) {
+#if !defined(CAPTURE_ART) || defined(SHOWCASE)
             tick++;
             step();
+#endif
         }
+#ifdef CAPTURE_ART
+        arrangePrint();
+#endif
 #ifdef PARTY
 #ifdef MODE_PICKER
         if (mode == TITLE && !age && matchMode) {
@@ -353,7 +367,18 @@ int main(void) {
         EndTextureMode();
         composite();
         beginLayout();
+#ifdef CAPTURE_ART
+        if (mode == PAUSE || (mode == PLAY && age >= 24 && !livePhoto))
+        {
+#if SHOWCASE == 6
+            EndMode2D();
+            BeginMode2D((Camera2D){.offset = V(-440, 0), .zoom = SCREEN_W / 800.f});
+#endif
+            printTitle();
+        }
+#else
         overlay();
+#endif
         EndMode2D();
         EndDrawing();
     }

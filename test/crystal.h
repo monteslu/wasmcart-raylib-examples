@@ -22,6 +22,24 @@ static void checkGame(void) {
     pad = 0;
     step();
     assert(perfect && harvest == 1 && shield == 5 && fuel == before + 179);
+    taps = 0;
+    velocity = V(0, 0);
+    int base = score;
+    for (int i = 0; i < 3; i++) {
+        hull = stream[i];
+        step();
+    }
+    assert(treasures == 7 && turbo && boosts == 1 && score == base + 1000);
+    step();
+    assert(boosts == 1 && score == base + 1000);
+    // Pulse pressed just before cooldown ends fires once upon recharge.
+    pulse = 3;
+    taps = 2;
+    step();
+    taps = 0;
+    step();
+    step();
+    assert(!buffer && pulse == 66);
     FILE *trace = fopen(".work/crystal-input.txt", "w");
     assert(trace);
     for (difficulty = EASY; difficulty <= REMIX; difficulty++) {
@@ -40,6 +58,7 @@ static void checkGame(void) {
                 fprintf(trace, "%d\n", pad | taps);
             step();
         }
+        assert(boosts > 0 && streak > 0);
         assert(mode == END && earned && harvest == COUNT && shield > 0 && fuel > 0);
     }
     fclose(trace);

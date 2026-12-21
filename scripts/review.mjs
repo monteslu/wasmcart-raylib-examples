@@ -31,37 +31,35 @@ for (const name of process.argv.slice(2)) {
     const shot = (id) =>
       call("frame", { op: "screenshot", path: resolve(dir, id + ".png") });
     await call("frame", { op: "step", frames: 12 });
-    if (process.env.CW_GAME_ART) {
-      const cx = {
-        hydro: 518,
-        neon: 525,
-        wildwood: 530,
-        crystal: 510,
-        starbreaker: 572,
-        ironworks: 400,
-      }[name];
-      const x = Math.round(2.4 * cx) - 360;
-      await shot("background");
-      await call("frame", {
-        op: "screenshot",
-        path: resolve(dir, "icon.png"),
-        crop: { x, y: 360, w: 720, h: 720 },
-      });
-      await call("frame", { op: "step", frames: 18 });
-      await call("frame", {
-        op: "screenshot",
-        path: resolve(dir, "cover.png"),
-        crop: { x, y: 0, w: 720, h: 1080 },
-      });
-      continue;
-    }
-    await shot("title");
-    if (process.env.CW_GAME_DEEP) {
-      const masks = readFileSync(resolve(".work", name + "-input.txt"), "utf8")
-        .trim()
-        .split(/\s+/)
-        .map(Number);
-      // Start launches without swallowing a South tap on the first tick.
+    // These are the same held inputs as the simulation, indexed by game tick.
+    // Start launches without swallowing a South press on the first tick.
+    const original = [
+      "brine",
+      "reef",
+      "circuit",
+      "court",
+      "moth",
+      "sunskip",
+    ].includes(name);
+    const exposures = {
+      hydro: 840,
+      neon: 490,
+      wildwood: 335,
+      crystal: 72,
+      starbreaker: 782,
+      ironworks: 372,
+    };
+    const masks =
+      !original &&
+      (process.env.CW_GAME_DEEP ||
+        process.env.CW_GAME_VIDEO ||
+        process.env.CW_GAME_ART)
+        ? readFileSync(resolve(".work", name + "-input.txt"), "utf8")
+            .trim()
+            .split(/\s+/)
+            .map(Number)
+        : [];
+    function schedule(first, last, launch = 14) {
       const keys = {
         1: "south",
         2: "east",
@@ -70,40 +68,98 @@ for (const name of process.argv.slice(2)) {
         1024: "left",
         2048: "right",
       };
+      const timeline = first
+        ? []
+        : [{ frame: launch, until: launch + 1, buttons: ["start"] }];
+      for (let i = first; i < last; ) {
+        const mask = masks[i] || 0;
+        let j = i + 1;
+        while (j < last && (masks[j] || 0) === mask) j++;
+        if (mask)
+          timeline.push({
+            frame: launch + 1 + i,
+            until: launch + 1 + j,
+            buttons: Object.keys(keys)
+              .filter((k) => mask & k)
+              .map((k) => keys[k]),
+          });
+        i = j;
+      }
+      return timeline;
+    }
+    async function replay(first, last) {
+      const timeline = schedule(first, last);
+      if (timeline.length)
+        await call("input", {
+          op: "timeline",
+          timeline,
+          untilFrame: 15 + last,
+        });
+      else await call("frame", { op: "step", frames: last - first });
+    }
+    if (process.env.CW_GAME_VIDEO) {
+      const frames = 480;
+      const input = schedule(0, frames - 60, 59).map(
+        ({ frame, buttons, until }) => ({
+          frame,
+          buttons,
+          hold: until - frame,
+        }),
+      );
+      const video = await call("frame", {
+        op: "video",
+        path: resolve(dir, "game.mp4"),
+        frames,
+        input,
+        video: { crf: 17, preset: "veryfast" },
+      });
+      console.log(name, JSON.stringify(video).slice(0, 380));
+      continue;
+    }
+    if (process.env.CW_GAME_ART) {
+      if (!original) await replay(0, exposures[name]);
+      const [iconX, iconY, edge] = {
+        hydro: [704, 440, 512],
+        neon: [704, 472, 512],
+        wildwood: [660, 360, 512],
+        crystal: [704, 554, 512],
+        starbreaker: [600, 272, 720],
+        ironworks: [160, 360, 720],
+        brine: [692, 328, 536],
+        moth: [620, 276, 680],
+      }[name] || [600, 252, 720];
+      await shot("background");
+      await call("frame", {
+        op: "screenshot",
+        path: resolve(dir, "icon.png"),
+        crop: { x: iconX, y: iconY, w: edge, h: edge },
+      });
+      if (original) await call("frame", { op: "step", frames: 18 });
+      else await call("input", { op: "press", button: "start", frames: 1 });
+      await call("frame", {
+        op: "screenshot",
+        path: resolve(dir, "cover.png"),
+        crop: { x: name === "ironworks" ? 160 : 600, y: 0, w: 720, h: 1080 },
+      });
+      continue;
+    }
+    await shot("title");
+    if (original) continue;
+    if (process.env.CW_GAME_DEEP) {
       const samples = {
-        hydro: [260, 620, 825, 1370, 1780],
-        neon: [195, 490, 715, 895, 1020],
-        wildwood: [205, 725, 1280, 1900, 2510],
-        crystal: [95, 220, 440, 650, 805],
-        starbreaker: [190, 460, 820, 960, 1100],
-        ironworks: [63, 338, 515, 754, 1115],
+        hydro: [107, 145, 260, 620, 802, 840, 1370, 1780],
+        neon: [102, 195, 253, 490, 560, 760, 895, 915],
+        wildwood: [99, 114, 120, 335, 1020, 1880, 2277],
+        crystal: [68, 72, 123, 156, 223, 345, 419, 580, 720],
+        starbreaker: [190, 216, 555, 782, 823, 915, 960, 985, 1089, 1100],
+        ironworks: [62, 82, 355, 372, 832, 1330, 1353, 1373, 1855],
       };
       let first = 0;
-      for (const last of [...samples[name], masks.length + 36]) {
-        const timeline = first
-          ? []
-          : [{ frame: 14, buttons: ["start"], until: 15 }];
-        for (let i = first; i < last; ) {
-          const mask = masks[i] || 0;
-          let j = i + 1;
-          while (j < last && (masks[j] || 0) === mask) j++;
-          if (mask)
-            timeline.push({
-              frame: 15 + i,
-              until: 15 + j,
-              buttons: Object.keys(keys)
-                .filter((k) => mask & k)
-                .map((k) => keys[k]),
-            });
-          i = j;
-        }
-        if (timeline.length)
-          await call("input", {
-            op: "timeline",
-            timeline,
-            untilFrame: last + 15,
-          });
-        else await call("frame", { op: "step", frames: last - first });
+      for (const last of [
+        ...samples[name].filter((t) => t < masks.length),
+        masks.length + 36,
+      ]) {
+        await replay(first, last);
         await shot(last > masks.length ? "result" : "tick-" + last);
         console.log(name, last);
         first = last;

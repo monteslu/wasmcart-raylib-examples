@@ -16,6 +16,8 @@ The fox runs automatically. **Line up with the glowing flowers** to collect them
 
 A bark breaks logs and collects sunbuds across the trail immediately ahead of you. Watch the circle beside your score. It turns mint when you can bark again. Bark before an awkward bend or when a log blocks a flower.
 
+**Leap, then bark in the air** to shoot forward. Watch for flights of four turquoise fireflies above the trail. Steer into their line and start your dash just before the first one. Each pays 100 points. Catch the whole flight for another 400 points and an immediate bark recharge. You still collect the flower underneath.
+
 Collect five flowers in a row to recharge your bark and recover one diamond. At six diamonds the reward becomes 500 points. Every flower in an unbroken chain pays an extra 20 points per link up to eight. Missing a flower or hitting a log breaks the chain.
 
 Use Up or Down on the title screen to pick a run. The center bar tracks the journey to the sunset clearing.

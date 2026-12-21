@@ -7,15 +7,15 @@
   "screenshots": [
     {
       "path": "screenshot-1.png",
-      "label": "First spire"
+      "label": "First pulse"
     },
     {
       "path": "screenshot-2.png",
-      "label": "Sentries"
+      "label": "Shattering a spire"
     },
     {
       "path": "screenshot-3.png",
-      "label": "Last deposit"
+      "label": "Gem rush"
     }
   ]
 }

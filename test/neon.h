@@ -19,6 +19,21 @@ static void checkGame(void) {
         }
         taps = 0;
         reset();
+        // Hold a draft without spending fuel, then steer out and overtake.
+        gas = 0;
+        road = front(0) - 20;
+        ped = lineX(0);
+        int initial = life;
+        float side = ped > 0 ? -1 : 1;
+        for (int j = 0; j < 100 && !removed[0]; j++) {
+            float aim = lineX(0) + (draft == LOCK ? side * 2.48f : 0);
+            float delta = aim - ped - .59f * steer;
+            pad = delta > .12f ? 2048 : delta < -.12f ? 1024 : 0;
+            step();
+        }
+        assert(life == initial && nitro && sling && combo == 1 && score == 590 && burst);
+        pad = 0;
+        reset();
         target = 1799.9f;
         step();
         assert(mode == END && !earned && life > 0);

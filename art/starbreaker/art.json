@@ -7,15 +7,15 @@
   "screenshots": [
     {
       "path": "screenshot-1.png",
-      "label": "Orbital patrol"
+      "label": "Overdrive"
     },
     {
       "path": "screenshot-2.png",
-      "label": "Interceptors"
+      "label": "The flagship"
     },
     {
       "path": "screenshot-3.png",
-      "label": "The flagship"
+      "label": "Counter burst"
     }
   ]
 }

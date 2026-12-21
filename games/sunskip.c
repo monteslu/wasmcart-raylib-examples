@@ -139,6 +139,9 @@ static void render(void) {
     EndShaderMode();
     EndMode3D();
     beginLayout();
+#ifdef CAPTURE_ART
+    return;
+#endif
     Vector3 target = ring(gate);
     float dx = target.x - x, dy = target.y - y;
     Vector2 p = GetWorldToScreenEx(target, cam, 800, 450);

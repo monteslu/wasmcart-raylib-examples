@@ -11,7 +11,9 @@ Intercept three gold couriers on a rain-soaked expressway. The gold arrow shows 
 | Brake | Hold East | X |
 | Pause | Start | Enter |
 
-**Use nitro to punch through traffic.** Each burst costs 36 of 100 units and protects you for a little over a second. The cyan bar refills gradually. Close passes give 15 units and 140 points. Each interception adds 25 units and 1,000 points. Braking gives you extra steering authority.
+**Use nitro to punch through traffic.** Each burst costs 36 of 100 units and protects you for a little over a second. The cyan bar refills gradually. Close passes give 15 units and 140 points. Keep threading through traffic within 2.8 seconds of each pass to build a multiplier up to five. An unprotected collision breaks the chain. Each interception adds 25 units and 1,000 points. Braking gives you extra steering authority.
+
+**Get a free slingshot.** Sit on the tail of an ordinary car within 21 metres for about a third of a second. When the slipstream meter fills, dodge to one side and stay close as you pass. Aim for a gap of less than a metre between the two cars. A successful pass adds 450 bonus points and launches a full nitro burst, even with an empty tank. Smashing through the car forfeits that bonus.
 
 The green segments show your remaining armour. An unprotected collision costs one segment and slows you down. Brief immunity after a crash gives you time to steer clear. Lose the last segment and the car is wrecked. Finish with armour intact and distance to spare for bonus points.
 

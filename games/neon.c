@@ -5,7 +5,7 @@
 #define PRIMARY "Nitro"
 #define SECONDARY "Brake"
 #define PROMPT "Chase"
-#define TIP "Nitro breaks through traffic. Close the gap to tag a courier."
+#define TIP "Draft behind traffic. Dodge close for a free burst of nitro."
 #define RULE "Catch three gold couriers before they escape the city."
 #include "arcade.h"
 #define P(x, y, z) ((Vector3){x, y, z})
@@ -13,6 +13,17 @@
 static int caught, life, nitro, hit, popup;
 static float road, ped, motor, steer, gas, target, traffic, elapsed;
 static bool removed[120];
+enum { LOCK = 19, BURST = 29 };
+static int draft, tucked, combo, comboTime, near, burst, sling, flash;
+static float strikeX, strikeZ;
+static Color strikeColor;
+static float boostPower;
+static void impact(float x, float ahead, Color color) {
+    burst = BURST;
+    strikeX = x;
+    strikeZ = road + ahead;
+    strikeColor = color;
+}
 static float seed(int i) {
     unsigned u = (unsigned)(i + 74) * 3266489917u;
     u ^= u >> 15;
@@ -29,6 +40,9 @@ static float rival(void) {
     return 4.68f * sinf(elapsed * (difficulty == EXPERT ? 1.1f : .8f) + caught * 5.4f + .5f);
 }
 static void reset(void) {
+    draft = combo = comboTime = near = burst = sling = flash = 0;
+    tucked = -1;
+    boostPower = 0;
     caught = nitro = hit = popup = score = 0;
     life = difficulty == EASY ? 6 : difficulty == EXPERT ? 3 : 4;
     road = traffic = ped = steer = elapsed = 0;
@@ -39,6 +53,16 @@ static void reset(void) {
         removed[i] = false;
 }
 static void step(void) {
+    if (burst)
+        burst--;
+    if (flash)
+        flash--;
+    if (near)
+        near--;
+    if (sling)
+        sling--;
+    if (comboTime && !--comboTime)
+        combo = 0;
     elapsed += 1.f / 60;
     if (hit)
         hit--;
@@ -51,6 +75,7 @@ static void step(void) {
         gas -= 36;
         ping(8);
     }
+    boostPower = Lerp(boostPower, nitro ? 1 : 0, .117f);
     bool brake = down(B, KEY_X);
     steer = Lerp(steer, axis(0), .22f);
     ped = Clamp(ped + steer * (brake ? .212f : .168f), -6.32f, 6.32f);
@@ -62,6 +87,8 @@ static void step(void) {
     target += pace / 60;
     if (target - road < 5.6f) {
         if (fabsf(ped - rival()) < 2.45f) {
+            impact(rival(), target - road, SUN);
+            flash = 18;
             caught++;
             ping(11);
             gas = fminf(100, gas + 25);
@@ -77,27 +104,52 @@ static void step(void) {
         } else
             target = fmaxf(target, road + 4.1f);
     }
+    // Lock a slipstream to one car. You must exit its wake and pass that
+    // same car close enough to launch. Collision forfeits the charge.
+    if (tucked >= 0 && (removed[tucked] || front(tucked) > 26)) {
+        tucked = -1;
+        draft = 0;
+    }
     for (int i = 0; i < 120; i++) {
         if (removed[i])
             continue;
         float dz = front(i), dx = fabsf(lineX(i) - ped);
+        if (dz > 4 && dz < 21 && dx < 1.35f && (tucked == -1 || tucked == i)) {
+            tucked = i;
+            if (draft < LOCK && ++draft == LOCK)
+                ping(10);
+        }
         if (dz < -3.8f) {
             removed[i] = true;
-            if (dx < 2.64f) {
-                score += 140;
+            if (dx < 2.99f) {
+                combo = combo < 5 ? combo + 1 : 5;
+                comboTime = 168;
+                near = 43;
+                score += 140 * combo;
                 gas = fminf(100, gas + 15);
-                ping(6);
+                if (tucked == i && draft == LOCK) {
+                    score += 450;
+                    nitro = 69;
+                    sling = 57;
+                    ping(8);
+                    impact(ped, 1, SEA);
+                } else
+                    ping(5 + combo);
             } else
                 score += 30;
         } else if (dz < 3.96f && dx < 1.98f) {
             removed[i] = true;
             if (nitro || hit) {
                 if (nitro) {
+                    if (!flash)
+                        impact(lineX(i), dz, SEA);
                     score += 100;
                     ping(7);
                     spray(V(400, 264), SEA, 9);
                 }
             } else {
+                impact(lineX(i), dz, ROSE);
+                comboTime = combo = sling = near = 0;
                 life--;
                 motor = 14;
                 hit = 62;
@@ -252,6 +304,99 @@ static void skyline(int key, int s, float z) {
         DrawCube(P(ix, 6, z - l * .4f), .21f, 12, .116f, lit(neon));
     }
 }
+// Streaks in world space follow the tail lights through bends and
+// scatter as hot exhaust meets rain off the back tyres.
+static void plumes(float time) {
+    for (int side = -1; side <= 1; side += 2) {
+        for (int j = 0; j < 19; j++) {
+            float t = j / 19.f, u = t + 1.f / 19;
+            float x = side * .83f;
+            float z = 2.23f + t * 3.18f;
+            float h = .67f - .43f * t;
+            float w = (.025f + .064f * boostPower) * (1 - t);
+            Color color = nitro ? SEA : C(ff214e);
+            quad(local(x, h + w, z), local(x, h - w, z), local(x, h - w - .023f, z + .168f),
+                 local(x, h + w - .023f, z + .168f),
+                 Fade(color, (.34f + boostPower * .4f) * (1 - u)));
+        }
+        for (int j = 0; j < 155; j++) {
+            int k = j + 211 * side;
+            float f = time * (3 + 2.7f * seed(k + 150)) + seed(k);
+            int n = 13 * k + 347 * (int)f;
+            float t = f - floorf(f);
+            float x = side * (1.04f + t * (.44f + 1.4f * seed(n)));
+            float z = 1.59f + 3.76f * t;
+            float h = .08f + (1.48f + 1.59f * boostPower) * t * (1 - t) * seed(n + 1);
+            float w = .006f + .024f * seed(n + 42);
+            Vector3 p = local(x, h, z), q = local(x + w, h + w, z),
+                    r = local(x + .062f * side, h + .039f, z + .28f);
+            Color color = Fade(j % 3 ? C(bfeaff) : nitro ? SEA : ROSE, (1 - t) * .62f);
+            DrawTriangle3D(p, q, r, color);
+            DrawTriangle3D(p, r, q, color);
+        }
+    }
+}
+static void collision(void) {
+    if (!burst)
+        return;
+    float t = 1 - burst / (float)BURST;
+    float z = road - strikeZ - 22 * t;
+    float radius = 1.3f + t * 8;
+    for (int i = 0; i < 44; i++) {
+        float a = i * 2 * PI / 44;
+        float b = (i + 1) * 2 * PI / 44;
+        float r = radius + .17f;
+        quad(P(strikeX + radius * cosf(a), .16f, z + radius * sinf(a)),
+             P(strikeX + r * cosf(a), .16f, z + r * sinf(a)),
+             P(strikeX + r * cosf(b), .16f, z + r * sinf(b)),
+             P(strikeX + radius * cosf(b), .16f, z + radius * sinf(b)),
+             Fade(strikeColor, .91f * (1 - t)));
+    }
+    for (int i = 0; i < 154; i++) {
+        float a = seed(77 * i + 19) * 2 * PI, r = (.22f + t) * (1.4f + 7.96f * seed(i + 163));
+        float h = .3f + (1.3f + 12.6f * seed(i + 39)) * t - 9.8f * t * t;
+        Vector3 p = P(strikeX + r * cosf(a), h, z + r * sinf(a));
+        Vector3 tip = Vector3Add(
+            p, P(.63f * cosf(a), .085f + .81f * seed(i + 39) - 1.2f * t, .53f * sinf(a)));
+        Vector3 w = P(.042f, .076f, .024f);
+        quad(p, Vector3Add(p, w), Vector3Add(tip, Vector3Scale(w, .2f)), tip,
+             Fade(i % 4 ? strikeColor : WHITE, 1 - t * t));
+    }
+}
+static void downpour(float time, float dist) {
+    float rain = Clamp((fabsf(dist - 670) - 59) * .1f, 0, 1);
+    for (int i = 0; i < 487 * rain; i++) {
+        float f = time * (.88f + seed(i + 43) * 1.42f + 1.1f * boostPower) + seed(i * 91);
+        int key = i * 43 + 157 * (int)f;
+        float q = f - floorf(f);
+        float x = 400 + (seed(key) - .5f) * 1140 * (.64f + .91f * q);
+        float y = -23 + 495 * q;
+        float stretch = seed(key + 36);
+        float tilt = (x - 400) * (.023f + .085f * boostPower) - 7 * steer;
+        Vector2 a = V(x, y), b = V(x + tilt, y + 4 + stretch * 14);
+        line(a, b, .42f + stretch * .49f,
+             Fade(x < 400 ? C(8af7ff) : C(ffb4eb), .08f + stretch * .29f));
+    }
+    if (boostPower > .03f) {
+        for (int i = 0; i < 95; i++) {
+            float f = time * (1.87f + seed(i + 19)) + seed(i);
+            float a = 6.28f * seed(i * 13 + 711 * (int)f);
+            float t = f - floorf(f);
+            float d = .62f + t * .66f;
+            Vector2 anchor = V(400, 192);
+            Vector2 dir = V(cosf(a) * 426, sinf(a) * 256);
+            Vector2 a1 = Vector2Add(anchor, Vector2Scale(dir, d));
+            Vector2 b = Vector2Add(a1, Vector2Scale(dir, .06f + .15f * seed(i + 79)));
+            line(a1, b, .8f + 1.2f * seed(i + 133),
+                 Fade(i % 4 ? SEA : WHITE, .51f * t * boostPower));
+        }
+    }
+    if (flash) {
+        float t = 1 - flash / 18.f;
+        DrawRing(V(400, 232), 62 + 468 * t, 73 + 468 * t, 0, 360, 72, Fade(SUN, (1 - t) * .7f));
+        DrawRectangle(0, 0, 800, 450, Fade(SUN, .18f * (1 - t) * (1 - t)));
+    }
+}
 static void render(void) {
     static Shader sh;
     if (!sh.id)
@@ -261,15 +406,39 @@ static void render(void) {
     float focus = .8f * ped;
     float bend = .0056f * sinf(.012f * dist + .4f) + .0023f * sinf(.027f * dist);
     Camera3D cam = {P(focus, 2.58f, 7.35f), P(focus, .64f, -9), P(steer * .042f, 1, 0),
-                    nitro ? 69 : 59, CAMERA_PERSPECTIVE};
+                    59 + boostPower * 10, CAMERA_PERSPECTIVE};
+    if (burst) {
+        float shake = burst / (float)BURST;
+        cam.position.x += .12f * shake * sinf(time * 97);
+        cam.position.y += .093f * shake * cosf(time * 57);
+        cam.fovy += shake * 4;
+    }
     if (mode == TITLE) {
         cam.position = P(-2.77f + .38f * sinf(time * .47f), 2.04f, 5.79f);
         cam.target = P(-.57f, -.24f, -3.86f);
     }
-    Vector4 params = {dist, time, ped, nitro > 0};
+    Vector4 params = {dist, time, ped, boostPower};
+    // Draw caustic pools below the actual traffic positions.
+    Vector4 reflected = {-70, -100, -70, -100};
+    int count = 0;
+    for (int i = 0; i < 120 && count < 2; i++) {
+        if (removed[i] || front(i) < -3 || front(i) > 45)
+            continue;
+        if (!count) {
+            reflected.x = lineX(i);
+            reflected.y = -front(i);
+        } else {
+            reflected.z = lineX(i);
+            reflected.w = -front(i);
+        }
+        count++;
+    }
+    Vector4 runner = {rival(), road - target, burst / (float)BURST, draft / (float)LOCK};
     EndMode2D();
     BeginMode3D(cam);
     BeginShaderMode(sh);
+    SetShaderValue(sh, GetShaderLocation(sh, "drift"), &reflected, SHADER_UNIFORM_VEC4);
+    SetShaderValue(sh, GetShaderLocation(sh, "runner"), &runner, SHADER_UNIFORM_VEC4);
     SetShaderValue(sh, GetShaderLocation(sh, "bend"), &bend, SHADER_UNIFORM_FLOAT);
     SetShaderValue(sh, GetShaderLocation(sh, "eye"), &cam.position, SHADER_UNIFORM_VEC3);
     SetShaderValue(sh, GetShaderLocation(sh, "run"), &params, SHADER_UNIFORM_VEC4);
@@ -284,8 +453,8 @@ static void render(void) {
             int k = (int)(dist / 10) + j;
             float z = dist - k * 10;
             DrawCube(P(s * 8, .39f, z - 5), .72f, .86f, 10.05f, C(1b2140));
-            bool skyway = k >= 33 && k < 78;
-            bool tunnel = k >= 104 && k < 133;
+            bool skyway = k >= 33 && k < 54;
+            bool tunnel = k >= 60 && k < 74;
             if (skyway) {
                 // Coastal viaduct with paired cable stays.
                 if (k % 7 == 1) {
@@ -325,18 +494,13 @@ static void render(void) {
     if (target - road < 148)
         coupe(rival(), road - target, C(ffbd20), false, 0);
     coupe(ped, 0, hit && tick % 12 < 4 ? C(ff1056) : C(9c74ec), true, 0);
+    plumes(time);
+    collision();
     EndShaderMode();
     EndMode3D();
     beginLayout();
-    // Rain streaks fan out from the vanishing point.
-    for (int i = 0; i < 294; i++) {
-        float q = fmodf(time * (.7f + seed(i + 13) * 1.41f) + seed(i), 1);
-        float x = 400 + (seed(i * 3) - .5f) * 1020 * (.35f + .97f * q);
-        float y = -14 + 470 * q;
-        line(V(x, y), V(x + (x - 400) * .024f, y + 5 + seed(i + 4) * 10), .51f,
-             Fade(C(b4ccff), .13f + .27f * q));
-    }
-    if (mode == TITLE)
+    downpour(time, dist);
+    if (hideHud() || mode == END)
         return;
     float gap = target - road;
     if (gap > 0 && caught < 3) {
@@ -357,13 +521,25 @@ static void render(void) {
     pill(300, 396, 200, 39, INK);
     text(TextFormat("%03d  KM/H   %06d", (int)(motor * 3.6f), score), 400, 402, 15, MILK);
     pill(307, 423, 186 * gas / 100, 6, SEA);
-    if (!popup && !hit && (road < 77 || (road > 328 && road < 397) || (road > 1030 && road < 1104)))
+    if (!popup && !hit && (road < 77 || (road > 328 && road < 397) || (road > 600 && road < 659)))
         text(road < 77    ? "01   /   MIDTOWN"
              : road < 397 ? "02   /   SKYBRIDGE"
                           : "03   /   UNDERPASS",
              400, 32, 16, MILK);
-    if (popup)
-        text("TAGGED", 400, 84, 30, SUN);
-    else if (hit)
-        text("IMPACT", 400, 84, 24, ROSE);
+    if (popup || hit || near || sling) {
+        pill(274, 77, 252, 34, Fade(INK, .88f));
+        text(popup   ? "INTERCEPT +1000"
+             : hit   ? "IMPACT"
+             : sling ? "SLINGSHOT +450"
+                     : TextFormat("NEAR MISS x%d", combo),
+             400, 82, 20,
+             popup ? SUN
+             : hit ? ROSE
+                   : SEA);
+    }
+    if (draft && !removed[tucked]) {
+        pill(107, 397, 170, 34, Fade(INK, .88f));
+        text(draft == LOCK ? "DODGE NOW" : "SLIPSTREAM", 192, 401, 15, draft == LOCK ? SUN : WHITE);
+        pill(114, 422, 156 * draft / LOCK, 5, SEA);
+    }
 }

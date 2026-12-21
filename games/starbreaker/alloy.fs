@@ -37,6 +37,19 @@ void main(){
  vec3 sky=mix(vec3(.05,.038,.13),vec3(.23,.44,.69),smoothstep(-.1,.06,r.y));
  vec3 base=tint.rgb*(vec3(.31,.36,.58)+vec3(1.2,.84,.66)*max(dot(n,sun),0.));
  vec3 lit=base+sky*(.35+.6*rim)+vec3(1.,.67,.39)*(pow(glint,24.)+.28*pow(glint,4.)+.58*rim);
+ if(tint.a>.58 && tint.a<.8){
+   bool shield=tint.a>.75;
+   vec3 q=pos+vec3(.43,.71,.91)*travel*.59;
+   float f=noise(q.xy*1.8+q.z)+.57*noise(q.yz*4.2);
+   float edge=pow(max(0.,1.-abs(dot(v,n))),.9);
+   float alpha=shield? .058+.7*rim+.23*smoothstep(.91,1.14,f) :
+       (tint.a-.59)*7.*(.12+.9*edge+smoothstep(.78,1.44,f)*.62);
+   vec3 c=shield ? tint.rgb*(.65+f)+vec3(rim) :
+       mix(vec3(.28,.026,.043),vec3(1.56,.37,.043),smoothstep(.46,.89,f+.3*edge))+
+       vec3(.52,.67,.42)*pow(edge,2.);
+   finalColor=vec4(c,clamp(alpha,0.,1.));return;
+ }
+ lit+=vec3(.21,.37,.61)*exp(-abs(r.y-.32)*17.);
  if(tint.a<.8)lit=basalt(n,sun,rim);
  finalColor=vec4(mix(lit,vec3(.13,.09,.26),smoothstep(75.,220.,-pos.z)),1.);
 }

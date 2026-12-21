@@ -3,7 +3,8 @@ precision highp float;
 in vec4 tint;
 in vec3 pos;
 uniform vec3 eye;
-uniform vec4 run; // travel, time, car location, turbo
+uniform vec4 drift, runner; // closest two cars plus courier, impact and slipstream
+uniform vec4 run;           // travel, time, car location, turbo
 out vec4 finalColor;
 float hash(vec2 p) {
     vec3 q = fract(p.xyx * vec3(.137, .097, .241));
@@ -46,6 +47,13 @@ vec3 sky(vec3 dir) {
     }
     return col;
 }
+vec3 reflection(vec2 delta, vec3 brake) {
+    float bulb = abs(abs(delta.x) - .73);
+    float tail = exp(-3.9 * bulb - .56 * abs(delta.y - 3.3));
+    float light = exp(-2.24 * bulb - .41 * abs(delta.y + 3.7));
+    float shadow = exp(-1.31 * delta.x * delta.x - .32 * delta.y * delta.y);
+    return brake * 1.95 * tail + vec3(.39, .77, .98) * light - .19 * shadow;
+}
 vec3 asphalt(vec3 p, vec3 view) {
     vec2 uv = p.xz;
     vec2 q = uv;
@@ -72,6 +80,16 @@ vec3 asphalt(vec3 p, vec3 view) {
         float glass = exp(-pow(abs(x - run.z - s * .8) * .54, 2.));
         col += ice * .66 * glass * smoothstep(1.7, 5., -p.z) * (1. - smoothstep(3., 21., -p.z));
     }
+    // Rain distorts reflections independently from the lane markings.
+    vec2 reflectedUV = vec2(x, uv.y + grain * 1.86 + .44 * pool);
+    col += reflection(reflectedUV - drift.xy, pink);
+    col += reflection(reflectedUV - drift.zw, pink);
+    col += reflection(reflectedUV - runner.xy, amber);
+    float wheel = abs(abs(x - run.z) - 1.);
+    col += mix(pink, ice, run.w) * (.28 + .68 * run.w) * exp(-3.8 * wheel - .33 * abs(uv.y - 3.4));
+    col += runner.z * amber * exp(-.24 * abs(x - run.z) - .23 * abs(p.z + 3.));
+    float wake = abs(abs(x - run.z) - (1.22 + .035 * uv.y));
+    col += runner.w * ice * exp(-9. * wake - .19 * abs(p.z + 5.));
     col *= .67 + .45 * pool + .52 * grain + shine * .51;
     col *= 1. - .88 * exp(-.69 * pow(abs(x - run.z), 2.) - .27 * p.z * p.z);
     float lane = abs(fract(p.x / 3.5 + .5) - .5);
@@ -125,7 +143,10 @@ void main() {
         float line = abs(fract(ref.y * 6. + .1 * ref.x + .07 * run.x) - .5);
         c += .32 * step(.22, ref.y) * signColor(run.x + 155. * ref.x) * smoothstep(.39, .49, line);
         c += ice * .15 * exp(-abs(pos.y - .19) * 6.);
-    } else if (tint.a > .94)
-        c += tint.rgb * .28;
+    } else {
+        c *= 1.43;
+        if (tint.a > .94)
+            c += .48 * pow(tint.rgb, vec3(3.));
+    }
     finalColor = vec4(mix(c, vec3(.21, .086, .31), fog * .88), tint.a);
 }

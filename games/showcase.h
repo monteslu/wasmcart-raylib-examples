@@ -28,9 +28,6 @@ static void seriesLogo(int x, int y, int maxW) {
             size--;
         Color c = j ? seriesColor() : WHITE;
         int xx = x + (j && SHOWCASE != 3 ? 9 : 0);
-#ifdef CAPTURE_ART
-        xx = x + (maxW - MeasureTextEx(font, words[j], size, -1).x) / 2;
-#endif
         int yy = lineY - size * .12f;
         for (int z = 7; z >= 1; z--) {
             Color shade =
@@ -44,17 +41,6 @@ static void seriesLogo(int x, int y, int maxW) {
 }
 static void seriesTitle(void) {
     Color ac = seriesColor(), shadow = C(050d1a);
-#ifdef CAPTURE_ART
-    // Keep the live scene unobstructed for the background and square thumbnail.
-    if (age < 24)
-        return;
-    int center = (int[]){0, 518, 525, 530, 510, 572, 400}[SHOWCASE];
-    DrawRectangleGradientV(0, 0, 800, 229, shadow, Fade(shadow, 0));
-    DrawRectangleGradientV(0, 345, 800, 105, Fade(shadow, 0), shadow);
-    seriesLogo(center - 124, 22, 248);
-    text(seriesTag(), center, 406, 14, ac);
-    return;
-#endif
     DrawRectangleGradientH(0, 0, 486, 450, Fade(shadow, .91f), Fade(shadow, 0));
     DrawRectangleGradientV(0, 240, 800, 210, Fade(shadow, 0), shadow);
     DrawRectangle(33, 31, 20, 3, ac);

@@ -27,36 +27,45 @@ for NAME; do
     reef) TITLE='Reef Raiders'; DESCRIPTION='Grab pearls, disrupt rival divers and bank the richest haul before sunset.'; PLAYERS=4;;
     circuit) TITLE='Circuit Panic'; DESCRIPTION='Dodge live circuits, jump the current and survive a shrinking electrical arena.'; PLAYERS=4;;
     hydro) TITLE='Hydro Rush'; DESCRIPTION='Carve through tropical swells, race through the gates and boost for the finish.';;
-    neon) TITLE='Neon Pursuit'; DESCRIPTION='Thread through rain-soaked traffic and catch the getaway car.';;
+    neon) TITLE='Neon Pursuit'; DESCRIPTION='Thread through rain-soaked traffic and intercept three couriers.';;
     wildwood) TITLE='Wildwood'; DESCRIPTION='Guide a white fox home with the sunbuds. Leap over thorns and bark to clear the trail.';;
     crystal) TITLE='Crystal Depths'; DESCRIPTION='Pilot a hovercraft through glowing caverns and recover the crystals.';;
     starbreaker) TITLE='Starbreaker'; DESCRIPTION='Break three orbital patrols and take on the flagship with guns and a defensive pulse.';;
-    ironworks) TITLE='Ironworks'; DESCRIPTION='Demolish the foundry with a magnetic cannon and collect the salvage.';;
+    ironworks) TITLE='Ironworks'; DESCRIPTION='Demolish the foundry with a magnetic cannon and break the rotor core.';;
     *) echo "Unknown game $NAME" >&2; exit 1;;
   esac
   if [[ "$ASSETS" == games/* ]]; then
-    mkdir -p ".work/assets/$NAME"
-    cp games/light.fs games/bloom.fs "$ASSETS/theme.ogg" ports/rink/assets/fonts/russo* ".work/assets/$NAME/"
+    if [[ ${CAPTURE_ART:-0} == 1 ]]; then
+      CPPFLAGS+=" -DCAPTURE_ART -DPHOTO_GAME=\"$NAME.c\""
+      files=(games/print.c)
+      ASSET_DIR=".work/print/$NAME"
+    else
+      ASSET_DIR=".work/assets/$NAME"
+    fi
+    mkdir -p "$ASSET_DIR"
+    if [[ ${CAPTURE_ART:-0} == 1 ]]; then
+      cp ports/rink/assets/fonts/rowdies* "$ASSET_DIR/"
+    fi
+    cp games/light.fs games/bloom.fs "$ASSETS/theme.ogg" ports/rink/assets/fonts/russo* "$ASSET_DIR/"
     case "$NAME" in
       hydro|neon|wildwood|crystal|starbreaker|ironworks)
-        if [[ ${CAPTURE_ART:-0} == 1 ]]; then CPPFLAGS+=" -DCAPTURE_ART"; fi
         controls=dpad,left_stick,a,b,start
         VERSION=1.0.0
         for shader in "$ASSETS"/*.vs "$ASSETS"/*.fs; do
-          if [[ -f "$shader" ]]; then cp "$shader" ".work/assets/$NAME/"; fi
+          if [[ -f "$shader" ]]; then cp "$shader" "$ASSET_DIR/"; fi
         done;;
     esac
     scene=$ASSETS/scene.jpg
     if [[ $NAME == reef ]]; then scene=games/brine/scene.jpg; fi
-    if [[ -f $scene ]]; then cp "$scene" ".work/assets/$NAME/"; fi
-    if [[ -f "$ASSETS/match.ogg" ]]; then cp "$ASSETS/match.ogg" ".work/assets/$NAME/"; fi
-    if [[ "$NAME" == sunskip ]]; then cp games/horizon.fs games/sunskip/flight.{vs,fs} ".work/assets/$NAME/"; fi
-    ASSETS=.work/assets/$NAME
+    if [[ -f $scene ]]; then cp "$scene" "$ASSET_DIR/"; fi
+    if [[ -f "$ASSETS/match.ogg" ]]; then cp "$ASSETS/match.ogg" "$ASSET_DIR/"; fi
+    if [[ "$NAME" == sunskip ]]; then cp games/horizon.fs games/sunskip/flight.{vs,fs} "$ASSET_DIR/"; fi
+    ASSETS=$ASSET_DIR
   fi
   "$SDK/scripts/cart.sh" "${files[@]}"
   args=()
   if [[ -n "$ASSETS" ]]; then args+=(--assets "$ASSETS"); fi
-  if [[ -f art/$NAME/art.json ]]; then args+=(--art "art/$NAME"); fi
+  if [[ -f art/$NAME/art.json && ${CAPTURE_ART:-0} != 1 ]]; then args+=(--art "art/$NAME"); fi
   "$SDK/node_modules/.bin/wasmcart-pack" --wasm "dist/$NAME.wasm" -o "dist/$NAME.wasc" \
     --title "$TITLE" --description "$DESCRIPTION" --author "$AUTHOR" --players "$PLAYERS" \
     --version "$VERSION" --width "$WIDTH" --height "$HEIGHT" --controls "$controls" "${args[@]}"

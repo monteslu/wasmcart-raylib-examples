@@ -1,7 +1,7 @@
 #define SHOWCASE 6
 #define NAME "IRONWORKS"
 #define RULE "Destroy every blue reactor before you run out of shells."
-#define TIP "Magnet widens the blast. Hit orange cores to start a chain reaction."
+#define TIP "Trigger the magnet just before impact for a giant implosion."
 #define MOVE "Aim"
 #define PRIMARY "Fire"
 #define SECONDARY "Magnet"
@@ -26,15 +26,45 @@ static Slab slabs[96];
 static Cinder bits[360];
 static Vector3 aim, shell, dir, blast;
 static int blockCount, stage, rounds, reactors, flight, heat, magnet, rest, settle, delay;
+typedef struct {
+    Vector3 p;
+    float radius;
+    int life;
+    bool blue;
+} Detonation;
+static Detonation blasts[12];
+static int nextBlast, combo, reward, squeeze, timing, kick, heart, recall;
+static bool charged;
 static unsigned seed;
 static float rng(void) {
     seed = seed * 1664525u + 1013904223u;
     return (seed >> 8) / 16777216.f;
 }
+// The final rotor follows an oblique ellipse, with the arms alternating
+// between the front and back of the assembly.
+static Vector3 rotor(int i, int frame) {
+    if (!i)
+        return P(0, 3.5f, 0);
+    float a = (i - 1) * PI * .4f + frame * (difficulty == EASY     ? .007f
+                                            : difficulty == ARCADE ? .010f
+                                                                   : .013f);
+    return P(cosf(a) * 5.88f, sinf(a) * 2.75f + 3.5f, 0);
+}
 static void buildStacks(void) {
     aim = P(0, 3.4f, .45f);
     blockCount = reactors = delay = settle = flight = heat = magnet = rest = 0;
     rounds = (difficulty == EASY ? 11 : difficulty == ARCADE ? 8 : 6) + stage;
+    charged = false;
+    combo = reward = squeeze = timing = nextBlast = kick = recall = 0;
+    for (int i = 0; i < 12; i++)
+        blasts[i].life = 0;
+    if (stage == 3) {
+        heart = 3;
+        reactors = blockCount = 6;
+        for (int i = 0; i < 6; i++)
+            slabs[i] = (Slab){rotor(i, tick), P(0, 0, 0), 2, i};
+        return;
+    }
     // Three different floorplans, seven cells high at the tallest chimney.
     static const int height[3][13] = {{0, 3, 4, 3, 0, 5, 6, 5, 0, 3, 4, 3, 0},
                                       {5, 7, 6, 4, 0, 3, 2, 0, 3, 4, 5, 7, 5},
@@ -86,36 +116,65 @@ static void shower(Vector3 p, int count) {
         b->life = 36 + 45 * rng();
     }
 }
+static void shock(Vector3 p, float radius, bool blue) {
+    blasts[nextBlast++ % 12] = (Detonation){p, radius, 32, blue};
+    kick = 9;
+}
 static void smash(int n) {
     Slab *s = slabs + n;
     int kind = s->kind;
+    if (stage == 3 && !n) {
+        if (reactors > 1)
+            return;
+        if (--heart) {
+            shock(s->p, 2.6f, true);
+            shower(s->p, 92);
+            ping(7);
+            return;
+        }
+    }
     s->kind = 0;
     score += kind == 2 ? 700 : kind == 3 ? 300 : 40;
     if (kind == 2) {
         reactors--;
+        combo++;
+        if (combo == 2) {
+            rounds++;
+            reward = 88;
+        }
+        shock(s->p, stage == 3 && !n ? 5 : 2.6f, true);
         ping(9);
     }
     shower(s->p, kind == 1 ? 22 : 60);
-    if (kind == 3)
+    if (kind == 3) {
+        shock(s->p, 2.82f, false);
         for (int j = 0; j < blockCount; j++)
             if (slabs[j].kind && Vector3Distance(s->p, slabs[j].p) < 2.54f)
                 smash(j);
+    }
 }
 static void detonate(void) {
+    combo = 0;
+    shock(shell, charged ? 4.6f : magnet ? 3.35f : 2.6f, magnet);
+    if (charged)
+        kick = 16;
     heat = 24;
     flight = 0;
     settle = 60;
     blast = shell;
     blast.z = 0;
-    float reach = magnet ? 2.45f : 1.56f;
+    float reach = charged ? 3.35f : magnet ? 2.45f : 1.56f;
+    // Sample the shield once so the last arm and first heart layer
+    // always require separate shots.
+    bool protected = stage == 3 && reactors > 1;
     for (int i = 0; i < blockCount; i++)
         if (slabs[i].kind) {
             Slab *s = slabs + i;
             Vector3 d = sub(s->p, blast);
             float r = Vector3Length(d);
-            if (r < reach)
+            if (r < reach && !(protected && i == 0))
                 smash(i);
-            else if (r < reach + 1.4f)
+            else if (stage != 3 && r < reach + 1.4f)
                 s->v.y = .13f;
         }
     shower(shell, 48);
@@ -127,7 +186,7 @@ static float conveyor(int col) {
     float amp = stage == 0 ? 0 : stage == 1 ? .63f : 1.15f;
     if (difficulty == REMIX)
         amp += .44f;
-    // Towers in the final plant sit on three counter-moving platforms.
+    // Towers in the third plant sit on three counter-moving platforms.
     if (stage == 2) {
         amp = difficulty == REMIX ? .58f : .54f;
         if (col >= 3 && col <= 9)
@@ -136,9 +195,49 @@ static float conveyor(int col) {
     return amp * sinf(phase);
 }
 static void step(void) {
+    if (kick)
+        kick--;
+    if (reward)
+        reward--;
+    if (timing)
+        timing--;
+    if (recall)
+        recall--;
+    for (int i = 0; i < 12; i++)
+        if (blasts[i].life)
+            blasts[i].life--;
+    if (delay > 0 && delay < 52 && delay % 6 == 0) {
+        // Demolish remaining chimneys after a successful clear.
+        int n = blockCount * rng();
+        for (int i = 0; i < blockCount; i++) {
+            Slab *s = slabs + (n + i) % blockCount;
+            if (s->kind) {
+                s->kind = 0;
+                shock(s->p, 2.12f, false);
+                shower(s->p, 56);
+                break;
+            }
+        }
+        if (stage == 3) {
+            Vector3 v = P(0, 0, 0);
+            v.x = rng() * 11 - 5.5f;
+            v.y = rng() * 6 + .5f;
+            shock(v, 3.9f, delay % 12 == 0);
+            shower(v, 80);
+        }
+    }
     for (int i = 0; i < blockCount; i++) {
         Slab *s = slabs + i;
-        s->p.x = (s->column - 6) * 1.18f + conveyor(s->column);
+        if (stage == 3) {
+            if (!squeeze || !i)
+                s->p = rotor(i, tick);
+        } else
+            s->p.x = (s->column - 6) * 1.18f + conveyor(s->column);
+        if (squeeze && s->kind && !(stage == 3 && !i)) {
+            Vector3 d = sub(blast, s->p);
+            if (Vector3Length(d) < (charged ? 3.35f : 2.45f))
+                s->p = add(s->p, mul(d, .13f));
+        }
     }
     if (rest)
         rest--;
@@ -148,8 +247,11 @@ static void step(void) {
         magnet--;
     aim.x = Clamp(aim.x + axis(0) * .121f, -8.9f, 8.9f);
     aim.y = Clamp(aim.y - axis(1) * .112f, .5f, 6.6f);
-    if (!flight && rounds && reactors && down(A, KEY_SPACE)) {
+    if (!flight && !squeeze && rounds && reactors && down(A, KEY_SPACE)) {
         flight = 21;
+        recall = 13;
+        charged = false;
+        magnet = 0;
         rounds--;
         shell = P(aim.x * .35f, 2.4f, 12);
         dir = mul(sub(aim, shell), 1.f / flight);
@@ -157,16 +259,27 @@ static void step(void) {
     }
     if (flight) {
         if (!rest && down(B, KEY_X)) {
-            magnet = 28;
+            charged = flight <= 8;
+            if (charged)
+                timing = 61;
+            magnet = 48;
             rest = 172;
             ping(6);
         }
         shell = add(shell, dir);
-        if (!--flight)
-            detonate();
-    }
+        if (!--flight) {
+            if (magnet) {
+                squeeze = 12;
+                blast = shell;
+                blast.z = 0;
+                ping(8);
+            } else
+                detonate();
+        }
+    } else if (squeeze && !--squeeze)
+        detonate();
     float floorY[13] = {0};
-    for (int i = 0; i < blockCount; i++)
+    for (int i = 0; !squeeze && stage < 3 && i < blockCount; i++)
         if (slabs[i].kind) {
             Slab *s = slabs + i;
             float base = floorY[s->column] + .52f;
@@ -183,7 +296,7 @@ static void step(void) {
     for (int i = 0; i < 360; i++)
         if (bits[i].life) {
             Cinder *b = bits + i;
-            if (magnet && !flight && Vector3Distance(b->p, blast) < 4)
+            if (squeeze && Vector3Distance(b->p, blast) < 4)
                 b->v = add(mul(b->v, .95f), mul(sub(blast, b->p), .055f));
             b->p = add(b->p, b->v);
             b->v.y -= .009f;
@@ -194,14 +307,14 @@ static void step(void) {
     if (!reactors) {
         if (++delay == 90) {
             score += rounds * 250;
-            if (stage == 2)
+            if (stage == 3)
                 finish("MILL SILENCED", true);
             else {
                 stage++;
                 buildStacks();
             }
         }
-    } else if (!rounds && !flight && --settle <= 0)
+    } else if (!rounds && !flight && !squeeze && --settle <= 0)
         finish("OUT OF SHELLS", false);
 }
 static Color emissive(Color c) {
@@ -299,13 +412,47 @@ static void casing(Slab s, int i) {
             bar(add(p, P(-.41f, -.42f, .12f)), add(p, P(.41f, .42f, .12f)), .074f, C(b8772d));
     }
 }
+static void turbine(void) {
+    Vector3 core = slabs[0].p;
+    if (!slabs[0].kind)
+        return;
+    for (int i = 1; i < 6; i++) {
+        if (!slabs[i].kind)
+            continue;
+        Vector3 d = sub(slabs[i].p, core);
+        Vector3 n = mul(Vector3Normalize(P(-d.y, d.x, 0)), .29f);
+        Vector3 elbow = add(add(core, mul(d, .48f)), add(n, P(0, 0, -.64f)));
+        bar(core, elbow, .37f, C(bf6437));
+        bar(elbow, slabs[i].p, .34f, C(543f4c));
+        bar(add(elbow, n), add(slabs[i].p, n), .068f, emissive(SUN));
+        bar(elbow, add(elbow, P(0, 0, .5f)), .49f, C(432d36));
+        bar(elbow, add(elbow, P(0, 0, .57f)), .27f, emissive(C(ff5f31)));
+        bar(slabs[i].p, add(slabs[i].p, P(0, 0, .42f)), .93f, C(bd6938));
+    }
+    DrawSphereEx(core, 1.34f, 21, 28, C(312538));
+    Color col = emissive(reactors > 1 ? ROSE : SEA);
+    for (int i = 0; i < 18; i++) {
+        float a = i * PI / 9 + tick * .026f;
+        Vector3 d = P(cosf(a), sinf(a), 0);
+        Vector3 p = add(core, mul(d, 1.35f));
+        Vector3 lug = add(p, P(0, 0, .48f));
+        bar(p, lug, .29f, C(875632));
+        bar(lug, add(lug, mul(d, .34f)), .11f, col);
+        if (i % 6 < heart * 2)
+            bar(lug, add(lug, P(0, 0, .15f)), .16f, col);
+    }
+    bar(core, add(core, P(0, 0, 1.31f)), 1.11f, C(86634a));
+    bar(core, add(core, P(0, 0, 1.34f)), 1.03f, col);
+    bar(core, add(core, P(0, 0, 1.36f)), .87f, C(1b222f));
+    DrawSphereEx(add(core, P(0, 0, 1.34f)), .56f + .06f * sinf(.19f * tick), 17, 20, col);
+}
 static void cannon(void) {
     Vector3 base = P(aim.x * .35f, 2.4f, 12);
     Vector3 forward = Vector3Normalize(sub(aim, base)),
             side = Vector3Normalize(Vector3CrossProduct(forward, P(0, 1, 0)));
     Color glow = emissive(magnet ? SEA : C(ff912b));
     bar(add(base, P(0, -1.2f, 0)), base, .96f, C(2a3041));
-    base = sub(base, mul(forward, .55f * heat / 24));
+    base = sub(base, mul(forward, .42f * recall / 13));
     Color trim = C(c78336), steel = C(354554);
     bar(base, add(base, mul(forward, 2.63f)), .47f, steel);
     bar(base, add(base, mul(forward, 1.06f)), .49f, trim);
@@ -339,6 +486,19 @@ static void cannon(void) {
         bar(add(add(dial, P(0, 0, .055f)), mul(v, .19f)),
             add(add(dial, P(0, 0, .055f)), mul(v, .228f)), .009f, emissive(j > 5 ? ROSE : MILK));
     }
+    if (flight && magnet) {
+        Vector3 up = Vector3CrossProduct(side, forward);
+        for (int i = 0; i < 2; i++) {
+            Vector3 prev = shell;
+            for (int j = 1; j <= 23; j++) {
+                float u = j / 23.f, a = u * 11 + i * PI + tick * .37f;
+                Vector3 radial = add(mul(side, cosf(a)), mul(up, sinf(a)));
+                Vector3 p = add(sub(shell, mul(dir, 6 * u)), mul(radial, .53f * sinf(u * PI)));
+                bar(prev, p, .026f, emissive(i ? SEA : MILK));
+                prev = p;
+            }
+        }
+    }
     if (flight) {
         DrawSphereEx(shell, .32f, 9, 15, glow);
         DrawCylinderEx(shell, sub(shell, mul(dir, 3)), .24f, .016f, 10, emissive(MILK));
@@ -351,19 +511,27 @@ static void render(void) {
         metal = LoadShader("foundry.vs", "foundry.fs");
     }
     float t = mode == TITLE ? age : tick, seconds = t / 60;
-    Vector4 pulse = {blast.x, blast.y, blast.z + 1, heat * .17f};
+    Vector4 pulse = {blast.x, blast.y, blast.z + 1,
+                     squeeze  ? -2.5f
+                     : magnet ? -heat * .15f
+                              : heat * .17f};
     SetShaderValue(sky, GetShaderLocation(sky, "clock"), &seconds, SHADER_UNIFORM_FLOAT);
     BeginShaderMode(sky);
     DrawRectangle(0, 0, 800, 450, WHITE);
     EndShaderMode();
     EndMode2D();
     Camera3D cam = {P(0, 5, 17), P(0, 3.2f, 0), P(0, 1, 0), 44, CAMERA_PERSPECTIVE};
+    cam.position.x += kick * .018f * cosf(t * 1.7f);
+    cam.position.y += kick * .013f * sinf(t * 2.31f);
+    cam.fovy += .097f * kick;
     BeginMode3D(cam);
     BeginShaderMode(metal);
     SetShaderValue(metal, GetShaderLocation(metal, "clock"), &seconds, SHADER_UNIFORM_FLOAT);
     SetShaderValue(metal, GetShaderLocation(metal, "blast"), &pulse, SHADER_UNIFORM_VEC4);
     factory(t);
-    for (int i = 0; i < blockCount; i++)
+    if (stage == 3)
+        turbine();
+    for (int i = stage == 3; i < blockCount; i++)
         if (slabs[i].kind)
             casing(slabs[i], i);
     for (int i = 0; i < 360; i++)
@@ -376,10 +544,37 @@ static void render(void) {
                                emissive(b.life > 30 ? MILK : SUN));
         }
     cannon();
+    if (squeeze) {
+        float r = (charged ? 3.35f : 2.45f) * squeeze / 12.f;
+        DrawSphereEx(blast, r, 26, 44, (Color){21, 255, 255, 192});
+        for (int i = 0; i < 19; i++) {
+            float a = i * 2.54f + tick * .14f;
+            Vector3 p = add(blast, P(cosf(a) * r, sinf(a) * r, 1.17f));
+            bar(p, add(p, P(-sinf(a) * .71f, cosf(a) * .71f, 0)), .026f, emissive(SEA));
+        }
+    }
+    for (int i = 0; i < 12; i++) {
+        Detonation b = blasts[i];
+        if (!b.life)
+            continue;
+        float g = b.life / 32.f;
+        Color c = b.blue ? SEA : SUN;
+        c.a = 144 + (int)(42 * g);
+        DrawSphereEx(b.p, b.radius * (1.06f - g * g), 22, 40, c);
+    }
     EndShaderMode();
     EndMode3D();
     beginLayout();
-    if (mode == TITLE)
+    for (int i = 0; i < 12; i++) {
+        Detonation b = blasts[i];
+        if (!b.life)
+            continue;
+        Vector2 p = GetWorldToScreenEx(b.p, cam, 800, 450);
+        float r = b.radius * b.life;
+        glow(p.x, p.y, r, b.blue ? SEA : C(ff6429));
+        line(V(p.x - r, p.y), V(p.x + r, p.y), r * .022f, b.blue ? SEA : SUN);
+    }
+    if (hideHud())
         return;
     Vector2 target = GetWorldToScreenEx(aim, cam, 800, 450);
     Color color = magnet ? SEA : MILK;
@@ -392,22 +587,27 @@ static void render(void) {
     if (flight) {
         Vector3 projected = add(shell, mul(dir, flight));
         Vector2 center = GetWorldToScreenEx(projected, cam, 800, 450);
-        float r = magnet ? 80 : 51;
+        float r = charged ? 109 : magnet ? 80 : 51;
         DrawRing(center, r, r + 1, 0, 360, 66, Fade(magnet ? SEA : SUN, .76f));
     }
-    if (magnet && !flight)
-        DrawRing(GetWorldToScreenEx(blast, cam, 800, 450), magnet * 6, magnet * 6 + 2, 0, 360, 75,
-                 SEA);
+    if (reward)
+        text("DOUBLE   +1 SHELL", 400, 66, 21, SUN);
+    else if (timing)
+        text("PERFECT MAGNET", 400, 66, 19, SEA);
+    else if (!rest && flight && flight <= 9)
+        text("MAGNET NOW", 400, 66, 20, SEA);
     pill(16, 14, 170, 41, Fade(INK, .86f));
     text(TextFormat("REACTORS   %02d", reactors), 101, 25, 18, SEA);
     pill(617, 14, 166, 41, Fade(INK, .86f));
     text(TextFormat("%07d", score), 700, 25, 19, MILK);
-    text(TextFormat("FURNACE   %d / 3", stage + 1), 400, 23, 19, WHITE);
+    text(stage == 3 ? (reactors > 1 ? "BREAK THE ARMS" : TextFormat("CORE   %d / 3", heart))
+                    : TextFormat("FURNACE   %d / 4", stage + 1),
+         400, 23, 19, WHITE);
     pill(15, 387, 183, 49, Fade(INK, .87f));
     wcGlyph(WC_SOUTH, 36, 400, 22, "");
     text("SHELLS", 87, 393, 15, SUN);
     for (int i = 0; i < rounds; i++)
-        DrawRectangle(29 + i * 12, 414, 8, 14, SUN);
+        DrawRectangle(29 + i * 10, 414, 7, 14, SUN);
     pill(608, 387, 175, 49, Fade(INK, .87f));
     wcGlyph(WC_EAST, 631, 400, 22, "");
     text("MAGNET", 693, 393, 15, SEA);

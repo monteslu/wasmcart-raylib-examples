@@ -14,7 +14,11 @@ Beneath the falls, a single skiff can bring the cavern back to life. Tune all ni
 
 **Point the yellow compass needle upward** and hold thrust. The number beside it is the distance to the active spire. Ease off a little early because your skiff coasts. Tap Pulse within 5 meters to tune the spire. The next one turns gold and a stream of lights rises from each tuned site.
 
-The same pulse stuns red sentries within 8 meters. They turn gray for nearly three seconds, long enough to slip past. A pulse takes a little over a second to recharge. The bar below your skiff fills as it recharges. Hitting an active sentry costs one shield diamond.
+**Follow the pink gems** to the next spire. Pass within 1.75 meters of each to collect it. Each one earns 150 points. Get all three for another 550 points and a burst of turbo thrust. Aim early because the extra speed can carry you past the next spire. Its pulse opens a new route and clears any gems you missed.
+
+Your sonar shows the gold target, pink gems and nearby sentries. The triangle points the way your skiff faces. A red ring means a sentry is in stun range. Watch for tighter patrols beyond the third spire on Arcade and higher.
+
+The same pulse stuns red sentries within 8 meters. They turn gray for nearly three seconds, long enough to slip past. A pulse takes a little over a second to recharge. The bar below your skiff fills as it recharges. You can queue the next pulse in the last fraction of a second. Hitting an active sentry costs one shield diamond, cancels turbo and breaks your streak. Each consecutive spire without damage adds another 125 points to the tuning bonus.
 
 Try to get within **2 meters** before pulsing. A perfect tune restores a shield up to six, gives you three seconds of air and pays an extra 500 points. Every tune pays more the closer you get. Finishing converts unused air and shields into points.
 

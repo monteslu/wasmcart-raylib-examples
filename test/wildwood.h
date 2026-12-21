@@ -19,6 +19,17 @@ static void checkGame(void) {
         taps = 0;
     }
     assert(mode == END && !earned && s >= 540 && hp > 0 && buds < needed);
+    // A miss only breaks one chain, never every following chain.
+    mode = PLAY;
+    pad = taps = 0;
+    reset();
+    s = trail[0].d + 2;
+    chain = 3;
+    step();
+    assert(!chain);
+    chain = 1;
+    step();
+    assert(chain == 1);
     FILE *trace = fopen(".work/wildwood-input.txt", "w");
     assert(trace);
     for (difficulty = EASY; difficulty <= REMIX; difficulty++) {
@@ -33,7 +44,15 @@ static void checkGame(void) {
                 float error = next.bloom - side - vx * 3;
                 float lead = next.d - s;
                 pad = error < -.12f ? 1024 : error > .12f ? 2048 : 0;
-                if (!next.gone && lead < pace * 17) {
+                if (next.sky && !echo && lead < 8 && lead > 5.7f && !dash) {
+                    if (!height) {
+                        taps = 1;
+                        jumps++;
+                    } else if (height > .56f) {
+                        taps = 2;
+                        barks++;
+                    }
+                } else if (!next.gone && lead < pace * 17) {
                     if (echo == 0) {
                         taps = 2;
                         barks++;
@@ -49,6 +68,7 @@ static void checkGame(void) {
                 fprintf(trace, "%d\n", pad | taps);
             step();
         }
+        assert(skyWins > 0 && finale > 0);
         assert(earned && mode == END && buds >= needed && hp > 0 && jumps && barks);
     }
     fclose(trace);

@@ -5,13 +5,17 @@
 #define PRIMARY "Turbo"
 #define SECONDARY "Carve"
 #define PROMPT "Race"
-#define TIP "Chain five gates to refill turbo. Carve to turn tighter."
+#define TIP "Hit a ramp. Tap turbo in the green zone for a free launch."
 #define RULE "Race past 24 gates. Stay between flags to buy time."
 #include "arcade.h"
 
 #define P(x, y, z) ((Vector3){x, y, z})
 static float travel, lateral, yaw, speed, charge, left, surf;
 static int gates, chain, note, turbo;
+enum { FLIGHT = 63, LANDING_WINDOW = 18, SPLASH = 31 };
+static int air, splash, clean, jumps;
+static float landingX, landingZ;
+static bool rampGate(int i) { return i == 0 || i == 4 || i == 9 || i == 12 || i == 17 || i == 21; }
 static float marker(int i) { return 38 + 36 * i; }
 static float lane(int i) {
     float f = 7.2f * sinf(i * .84f) + 3.1f * sinf(i * 1.58f + .5f);
@@ -24,7 +28,20 @@ static float wave(float x, float z) {
            .24f * sinf(-.43f * x + .49f * y + 1.8f * surf) +
            .069f * sinf(.27f * x + 1.63f * y - 3.3f * surf);
 }
+// A floating kick ramp rises 1.3 metres in the last seven metres of a gate.
+static float climb(void) {
+    if (!rampGate(gates))
+        return 0;
+    float offset = fabsf(lateral - lane(gates));
+    return Clamp((travel - marker(gates) + 7) / 7, 0, 1) * Clamp((3.3f - offset) * 1.25f, 0, 1);
+}
+static float lift(void) {
+    float f = air / (float)FLIGHT;
+    return air ? f * (1.3f + (1 - f) * 14.f) : climb() * 1.3f;
+}
 static void reset(void) {
+    air = splash = clean = jumps = 0;
+    landingX = landingZ = 0;
     travel = lateral = yaw = surf = 0;
     gates = chain = note = turbo = score = 0;
     charge = 100;
@@ -36,12 +53,37 @@ static void step(void) {
         note--;
     if (turbo)
         turbo--;
-    if (pressed(A, KEY_SPACE) && !turbo && charge >= 33) {
+    if (splash)
+        splash--;
+    bool tap = pressed(A, KEY_SPACE);
+    if (air) {
+        // The first tap commits the landing. Mashing through the meter won't help.
+        if (tap && !clean) {
+            clean = air > LANDING_WINDOW ? -1 : 1;
+            ping(clean == 1 ? 11 : 2);
+        }
+        if (!--air) {
+            splash = SPLASH;
+            landingX = lateral;
+            landingZ = travel;
+            if (clean == 1) {
+                score += 600;
+                left += .65f;
+                turbo = 49;
+                ping(9);
+            } else if (clean < 0) {
+                speed *= .63f;
+                turbo = 0;
+                ping(0);
+            } else
+                ping(3);
+        }
+    } else if (tap && !turbo && charge >= 33) {
         charge -= 33;
         turbo = 57;
         ping(9);
     }
-    bool carve = down(B, KEY_X);
+    bool carve = !air && down(B, KEY_X);
     yaw = Lerp(yaw, axis(0), carve ? .32f : .14f);
     lateral = Clamp(lateral + yaw * (carve ? .27f : .21f), -14, 14);
     speed = Lerp(speed, carve ? 12 : turbo ? 36 : 20 + gates * .19f, .082f);
@@ -67,6 +109,12 @@ static void step(void) {
         } else {
             chain = 0;
             ping(0);
+        }
+        if (rampGate(gates) && distance < 2.9f) {
+            air = FLIGHT;
+            clean = 0;
+            jumps++;
+            score += 125;
         }
         note = 35;
         if (++gates == 24) {
@@ -140,6 +188,23 @@ static void shore(int seed, float x, float z) {
         }
     }
 }
+static void ramp(float x, float z) {
+    Vector3 nose = P(x, 1.32f, z), foot = P(x, .01f, z + 7);
+    for (int s = -1; s <= 1; s += 2) {
+        Vector3 top = Vector3Add(nose, P(2.94f * s, 0, 0));
+        Vector3 end = Vector3Add(foot, P(2.94f * s, 0, 0));
+        sheet(nose, top, end, foot, C(14345c));
+        tri(top, end, P(top.x, -.15f, z), C(f64625));
+        rod(top, end, .109f, .105f, SUN);
+        for (int i = 0; i < 3; i++) {
+            float q = .9f + i * 1.96f;
+            Vector3 a = P(x, 1.37f - q * .187f, z + q);
+            Vector3 b = Vector3Add(a, P(2.38f * s, -.233f, 1.25f));
+            Vector3 stripe = P(0, -.102f, .55f);
+            sheet(a, b, Vector3Add(b, stripe), Vector3Add(a, stripe), i == 1 ? SEA : SUN);
+        }
+    }
+}
 static void gateBuoy(float x, float z, int side, bool next) {
     // Flexible course markers fold under a direct strike, then disappear in the wake.
     float close = Clamp((3.65f - fabsf(x - lateral)) * .8f, 0, 1);
@@ -189,8 +254,9 @@ static void hull(void) {
                                        {1.05f, .4f, .5f},
                                        {1.7f, .36f, .44f}};
     Color paint = C(ed3216), jet = turbo ? C(2fedff) : C(ff7b12);
-    deck = wave(lateral, 0) + .22f;
+    deck = wave(lateral, 0) * (air ? .12f : 1.f - climb()) + .22f + lift();
     pitch = (wave(lateral, -1.6f) - wave(lateral, 1.6f)) * .17f + .023f;
+    pitch = air ? .52f * air / FLIGHT - .24f : pitch + .17f * climb();
     for (int s = -1; s <= 1; s += 2) {
         Vector3 last[7] = {0};
         for (int i = 0; i < 5; i++) {
@@ -272,14 +338,42 @@ static void hull(void) {
     sheet(boat(-1.28f, .99f, 1.86f), boat(1.28f, .99f, 1.86f), boat(1.28f, .85f, 1.86f),
           boat(-1.28f, .85f, 1.86f), paint);
     rod(boat(-.42f, .92f, 1.89f), boat(.42f, .92f, 1.89f), .027f, .027f, jet);
-    for (int i = 0; i < 270; i++) {
-        float f = fmodf(surf * 1.75f + rnd(i * 11), 1), s = i % 2 ? 1 : -1;
-        float x = s * (1.15f + f * (.45f + 2 * rnd(i * 31 + 22))), z = f * (3 + rnd(i) * 2);
-        float y = f * (1 - f) * rnd(i + 7) * (turbo ? 6 : 3.8f);
-        Vector3 a = boat(x, y, z);
-        float r = .005f + .022f * rnd(i * 113 + 85);
-        tri(a, Vector3Add(a, P(0, r * 1.9f, 0)), Vector3Add(a, P(r * s * 1.65f, r, .015f)),
-            Fade(WHITE, .87f - f * .65f));
+}
+// Emit wind-swept droplets on ballistic arcs. Refresh the velocity and size
+// independently when each particle is recycled.
+static void roosterTail(void) {
+    if (air)
+        return;
+    float burst = splash / (float)SPLASH;
+    float power = .68f + speed * .015f + burst * 1.7f;
+    for (int i = 0; i < 540; i++) {
+        float phase = surf * (2.8f + 2.5f * rnd(i + 81)) + rnd(19 * i);
+        int key = 71 * i + (int)phase * 997;
+        float t = phase - floorf(phase), side = i % 2 ? 1 : -1;
+        float arc = 4 * t * (1 - t), lift = rnd(key + 7);
+        float x = lateral + side * (1.16f + t * (.39f + 2.23f * rnd(key + 3)) * power) -
+                  yaw * (.65f + 1.3f * t) * t;
+        float y = .16f + arc * (.07f + lift * lift * power * (.95f - .35f * yaw * side));
+        float z = -.56f + t * (3.1f + 2.03f * rnd(key + 13));
+        float r = (.007f + .031f * rnd(key + 8)) * power;
+        Vector3 p = P(x, y, z);
+        Vector3 streak = P(side * r * 1.65f, r * (1 - 2 * t) * 2.6f, 4 * r);
+        tri(p, Vector3Add(p, P(r * .8f, r, 0)), Vector3Add(p, streak),
+            Fade(i % 4 ? WHITE : SEA, .87f * (1 - t * t)));
+    }
+}
+static void skyBirds(void) {
+    for (int i = 0; i < 11; i++) {
+        float f = surf * (1 + rnd(i + 4)) + 27 * rnd(43 + i);
+        Vector3 p =
+            P(27 * sinf(.16f * f), 6 + 6 * rnd(i + 31) + sinf(.48f * f), -21 - 33 * rnd(i + 62));
+        for (int s = -1; s <= 1; s += 2) {
+            Vector3 elbow = Vector3Add(p, P(.35f * s, .14f, 0));
+            Vector3 tail = Vector3Add(p, P(0, .02f, .32f));
+            Vector3 tip = Vector3Add(p, P(.84f * s, .12f + .32f * sinf(f * 3.43f), .24f));
+            tri(p, elbow, tail, C(59485a));
+            tri(elbow, tip, tail, C(59485a));
+        }
     }
 }
 // A school escorts the boat into the Narrows. The jumps are scheduled by
@@ -356,6 +450,12 @@ static void render(void) {
         surf = age / 60.f;
     Camera3D cam = {P(lateral, 3.15f + .13f * wave(lateral, 0), 6.75f), P(lateral, .24f, -6.3f),
                     P(0, 1, 0), 57 + speed * .16f, CAMERA_PERSPECTIVE};
+    float height = lift(), shock = splash / (float)SPLASH;
+    cam.position.y += height * .78f - .23f * shock * sinf(shock * 12);
+    cam.target.y += height * .73f;
+    cam.position.z += height * .46f;
+    cam.up.x = yaw * (.051f + height * .023f);
+    cam.fovy += (turbo ? 5 : 0) + 2 * shock;
     if (mode == TITLE) {
         float pan = -3.5f + .68f * sinf(surf * .5f);
         cam.position = P(pan, 2.65f, 5.95f);
@@ -365,6 +465,8 @@ static void render(void) {
     EndMode2D();
     BeginMode3D(cam);
     BeginShaderMode(sh);
+    Vector4 wash = {height, shock, landingX, travel - landingZ};
+    SetShaderValue(sh, GetShaderLocation(sh, "wash"), &wash, SHADER_UNIFORM_VEC4);
     SetShaderValue(sh, GetShaderLocation(sh, "race"), &values, SHADER_UNIFORM_VEC4);
     SetShaderValue(sh, GetShaderLocation(sh, "eye"), &cam.position, SHADER_UNIFORM_VEC3);
     sheet(P(-278, -192, -160), P(278, -192, -160), P(278, 192, -160), P(-278, 192, -160),
@@ -373,6 +475,10 @@ static void render(void) {
         shore(i + 1, (i % 2 ? -1 : 1) * (29 + 13 * rnd(i + 74)), travel + 10 - i * 11);
     }
     landmarks();
+    skyBirds();
+    for (int i = gates; i < 24 && i < gates + 3; i++)
+        if (rampGate(i))
+            ramp(lane(i), travel - marker(i));
     for (int i = gates > 0 ? gates - 1 : 0; i < 24 && i < gates + 3; i++)
         for (int j = -1; j <= 1; j += 2)
             gateBuoy(lane(i) + width() * j, travel - marker(i), j, i == gates);
@@ -389,10 +495,11 @@ static void render(void) {
         z = b;
     }
     hull();
+    roosterTail();
     EndShaderMode();
     EndMode3D();
     beginLayout();
-    if (mode == TITLE)
+    if (hideHud())
         return;
     pill(20, 16, 162, 36, Fade(INK, .82f));
     text(TextFormat("GATE   %02d / 24", gates), 101, 24, 18, MILK);
@@ -401,11 +508,26 @@ static void render(void) {
     pill(300, 400, 200, 32, INK);
     pill(307, 422, 186 * charge / 100, 5, SUN);
     text(TextFormat("%03d KM/H    %06d", (int)(speed * 3.6f), score), 400, 403, 14, WHITE);
-    if (note) {
+    if (air) {
+        pill(294, 16, 212, 52, Fade(INK, .9f));
+        if (clean)
+            text(clean > 0 ? "LOCKED" : "TOO EARLY", 400, 22, 18, clean > 0 ? SEA : SUN);
+        else
+            wcHint(400, 33, 25, WC_SOUTH, "", air <= LANDING_WINDOW ? "LAND NOW" : "LAND IN GREEN");
+        pill(306, 51, 188, 8, C(495075));
+        pill(494 - 188 * LANDING_WINDOW / FLIGHT, 51, 188 * LANDING_WINDOW / FLIGHT, 8, SEA);
+        pill(304 + 188 * (FLIGHT - air) / FLIGHT, 47, 5, 16, WHITE);
+    } else if (splash) {
+        pill(298, 17, 204, 33, INK);
+        text(clean > 0   ? "PERFECT +600"
+             : clean < 0 ? "ROUGH LANDING"
+                         : "SPLASH +125",
+             400, 22, 18, clean > 0 ? SEA : SUN);
+    } else if (note) {
         pill(312, 58, 176, 33, Fade(INK, .86f));
         text(chain ? TextFormat("STREAK  x%d", chain) : "MISSED", 400, 62, 22, chain ? SUN : WHITE);
     }
-    if (gates == 8 || gates == 16)
+    if (!splash && !air && (gates == 8 || gates == 16))
         text(gates == 8 ? "THE  NARROWS" : "GOLDEN  MILE", 400, 23, 20, INK);
     if (gates < 24) {
         Vector2 p = GetWorldToScreenEx(P(lane(gates), 2.6f, travel - marker(gates)), cam, 800, 450);

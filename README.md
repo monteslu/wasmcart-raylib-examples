@@ -10,16 +10,16 @@
 
 All six solo games are playable from source on `main`. [Build a cartridge](#build-on-linux-x86-64) or download the artifact from a [successful main build](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml?query=branch%3Amain). The v1.5.0 release predates these games.
 
-Each row shows two moments from an Arcade run in Romdev at 1920 × 1080. Choose a title for its controls and strategy guide.
+Select a cover to open the game guide. Each row shows two moments from an Arcade run in Romdev at 1920 × 1080.
 
 | Game | Starting out | Later in the run |
 |---|---|---|
-| **[Hydro Rush](games/hydro/README.md)**<br>Race through 24 gates before time runs out. | ![Lagoon sprint](art/hydro/screenshot-1.png) | ![Sunset finish](art/hydro/screenshot-3.png) |
-| **[Neon Pursuit](games/neon/README.md)**<br>Tag three couriers before they escape. | ![Downtown chase](art/neon/screenshot-1.png) | ![Night pursuit](art/neon/screenshot-3.png) |
-| **[Wildwood](games/wildwood/README.md)**<br>Leap over thorns and bring sunbuds to the keepers. | ![The forest trail](art/wildwood/screenshot-1.png) | ![Meeting the stags](art/wildwood/screenshot-3.png) |
-| **[Crystal Depths](games/crystal/README.md)**<br>Stun sentries and tune nine spires before running out of air. | ![Approaching a gold spire](art/crystal/screenshot-1.png) | ![Final chamber](art/crystal/screenshot-3.png) |
-| **[Starbreaker](games/starbreaker/README.md)**<br>Cut through three patrols and disable the flagship. | ![First assault](art/starbreaker/screenshot-1.png) | ![Flagship battle](art/starbreaker/screenshot-3.png) |
-| **[Ironworks](games/ironworks/README.md)**<br>Trigger chain reactions with a magnetic cannon. | ![First salvo](art/ironworks/screenshot-1.png) | ![Third furnace](art/ironworks/screenshot-3.png) |
+| [<img src="art/hydro/cover.png" width="120" alt="Hydro Rush cover">](games/hydro/README.md)<br>**[Hydro Rush](games/hydro/README.md)**<br>Time your landings to chain jumps and race the clock. | ![Taking a jump](art/hydro/screenshot-1.png) | ![Sunset finish](art/hydro/screenshot-3.png) |
+| [<img src="art/neon/cover.png" width="120" alt="Neon Pursuit cover">](games/neon/README.md)<br>**[Neon Pursuit](games/neon/README.md)**<br>Draft behind couriers and slingshot past them. | ![Downtown chase](art/neon/screenshot-1.png) | ![Underpass](art/neon/screenshot-3.png) |
+| [<img src="art/wildwood/cover.png" width="120" alt="Wildwood cover">](games/wildwood/README.md)<br>**[Wildwood](games/wildwood/README.md)**<br>Bark mid-leap to dash through fireflies. | ![The forest trail](art/wildwood/screenshot-1.png) | ![Meeting the stags](art/wildwood/screenshot-3.png) |
+| [<img src="art/crystal/cover.png" width="120" alt="Crystal Depths cover">](games/crystal/README.md)<br>**[Crystal Depths](games/crystal/README.md)**<br>Time your pulses and collect shards between spires. | ![Approaching a gold spire](art/crystal/screenshot-1.png) | ![Gem rush](art/crystal/screenshot-3.png) |
+| [<img src="art/starbreaker/cover.png" width="120" alt="Starbreaker cover">](games/starbreaker/README.md)<br>**[Starbreaker](games/starbreaker/README.md)**<br>Counter plasma volleys to charge your cannons. | ![First assault](art/starbreaker/screenshot-1.png) | ![Flagship battle](art/starbreaker/screenshot-3.png) |
+| [<img src="art/ironworks/cover.png" width="120" alt="Ironworks cover">](games/ironworks/README.md)<br>**[Ironworks](games/ironworks/README.md)**<br>Chain implosions across four furnaces. | ![First salvo](art/ironworks/screenshot-1.png) | ![Rotor meltdown](art/ironworks/screenshot-3.png) |
 
 The D-pad and face button prompts use the [Cartwheel control icons](games/prompt.h). South starts or retries, East returns from results, and Start pauses. On a keyboard use the arrows, Space, X and Enter.
 
@@ -29,12 +29,12 @@ Select a game below for its illustrated **how-to-play guide**. All six run at 19
 
 | Cover | Gameplay | How to play | Players |
 |---|---|---|---|
-| [<img src="art/sunskip/cover.jpg" width="132" alt="sunskip cover">](games/sunskip/README.md) | [![Flying through island gates](art/sunskip/screenshot-3.png)](games/sunskip/README.md) | **[Sunskip](games/sunskip/README.md)**<br>Slalom and split-screen Racing | 1–4 |
-| [<img src="art/court/cover.jpg" width="132" alt="court cover">](games/court/README.md) | [![A four-player volley](art/court/screenshot-6.png)](games/court/README.md) | **[Comet Court](games/court/README.md)**<br>Singles and Doubles | 1–4 |
-| [<img src="art/reef/cover.jpg" width="132" alt="reef cover">](games/reef/README.md) | [![Banking glowing pearls](art/reef/screenshot-3.png)](games/reef/README.md) | **[Reef Raiders](games/reef/README.md)**<br>Treasure rush | 1–4 |
-| [<img src="art/circuit/cover.jpg" width="132" alt="circuit cover">](games/circuit/README.md) | [![Evading an electric rail](art/circuit/screenshot-1.png)](games/circuit/README.md) | **[Circuit Panic](games/circuit/README.md)**<br>Survival | 1–4 |
-| [<img src="art/brine/cover.jpg" width="132" alt="brine cover">](games/brine/README.md) | [![Exploring the reef](art/brine/screenshot-2.png)](games/brine/README.md) | **[Brine & Brass](games/brine/README.md)**<br>Diving adventure | 1 |
-| [<img src="art/moth/cover.jpg" width="132" alt="moth cover">](games/moth/README.md) | [![Turning branches in a garden](art/moth/screenshot-2.png)](games/moth/README.md) | **[Mothlight](games/moth/README.md)**<br>Garden puzzles | 1 |
+| [<img src="art/sunskip/cover.png" width="132" alt="sunskip cover">](games/sunskip/README.md) | [![Flying through island gates](art/sunskip/screenshot-3.png)](games/sunskip/README.md) | **[Sunskip](games/sunskip/README.md)**<br>Slalom and split-screen Racing | 1–4 |
+| [<img src="art/court/cover.png" width="132" alt="court cover">](games/court/README.md) | [![A four-player volley](art/court/screenshot-6.png)](games/court/README.md) | **[Comet Court](games/court/README.md)**<br>Singles and Doubles | 1–4 |
+| [<img src="art/reef/cover.png" width="132" alt="reef cover">](games/reef/README.md) | [![Banking glowing pearls](art/reef/screenshot-3.png)](games/reef/README.md) | **[Reef Raiders](games/reef/README.md)**<br>Treasure rush | 1–4 |
+| [<img src="art/circuit/cover.png" width="132" alt="circuit cover">](games/circuit/README.md) | [![Evading an electric rail](art/circuit/screenshot-1.png)](games/circuit/README.md) | **[Circuit Panic](games/circuit/README.md)**<br>Survival | 1–4 |
+| [<img src="art/brine/cover.png" width="132" alt="brine cover">](games/brine/README.md) | [![Exploring the reef](art/brine/screenshot-2.png)](games/brine/README.md) | **[Brine & Brass](games/brine/README.md)**<br>Diving adventure | 1 |
+| [<img src="art/moth/cover.png" width="132" alt="moth cover">](games/moth/README.md) | [![Turning branches in a garden](art/moth/screenshot-2.png)](games/moth/README.md) | **[Mothlight](games/moth/README.md)**<br>Garden puzzles | 1 |
 
 ## Controls
 
@@ -152,11 +152,13 @@ scripts/expedition.sh $games
 scripts/build.sh $games
 CW_GAME_PROFILE=1 node scripts/review.mjs $games
 CW_GAME_DEEP=1 node scripts/review.mjs $games
+# Optional 8-second gameplay clips with audio
+CW_GAME_VIDEO=1 node scripts/review.mjs $games
 ```
 
 The simulation tests exercise failures, restarts and wins on all four tiers. They also generate frame-by-frame Arcade inputs in `.work/`. The deep run sends those inputs through Romdev, captures later stages, the result and a retry in `out/gate/`. Inspect the result frames for medals and the retry frames for a reset HUD.
 
-To refresh the six 3D artwork sets after both reviews, run the following. The art build uses the game's own camera and typography for the launcher. The last command restores the playable build with all eight images embedded.
+To refresh the six 3D artwork sets after both reviews, run the following. The art build hides the HUD during real runs. [Romdev](scripts/review.mjs) replays the pad inputs to a selected moment, takes a background and an icon, then pauses for the [cover lettering](games/lettering.h). The last command restores the playable build with all eight images embedded.
 
 ```sh
 CAPTURE_ART=1 scripts/build.sh $games
@@ -167,4 +169,16 @@ scripts/build.sh $games
 
 ### Earlier games and music
 
-The illustrated 1024 × 1536 covers are checked in as individual JPEG assets. After testing, `python3 scripts/art.py` uses Pillow to package the captured frames and draw the originals’ artwork. To regenerate the original synthesized tracks and effects, use `python3 scripts/audio.py` with NumPy and FFmpeg installed. Rebuild to include updated assets.
+The earlier games use [staged scenes](games/print.c) built from their own characters, lighting and scenery. To recreate their portraits, icons, backgrounds and titles with Romdev and Pillow, run the commands below. The gallery screenshots stay separate from the staged art.
+
+```sh
+classic="brine court sunskip moth reef circuit"
+scripts/build.sh $classic
+node scripts/review.mjs $classic
+CAPTURE_ART=1 scripts/build.sh $classic
+CW_GAME_ART=1 node scripts/review.mjs $classic
+python3 scripts/art.py --classics
+scripts/build.sh $classic
+```
+
+To regenerate the synthesized tracks and effects, use `python3 scripts/audio.py` with NumPy and FFmpeg installed. Rebuild to include updated assets.

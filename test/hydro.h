@@ -13,12 +13,25 @@ static void checkGame(void) {
         charge = 0;
         float initial = left;
         step();
-        assert(gates == 5 && chain == 5 && left > initial + 1 && charge == 100 && score == 900);
+        assert(gates == 5 && chain == 5 && left > initial + 1 && charge == 100 && score == 1025);
         // Missing a gate breaks the streak, but does not end the run.
         lateral = 14;
         travel = marker(gates) - .01f;
         step();
-        assert(gates == 6 && chain == 0 && mode == PLAY && score == 900);
+        assert(gates == 6 && chain == 0 && mode == PLAY && score == 1025);
+        for (int early = 0; early < 2; early++) {
+            reset();
+            travel = marker(0) - .01f;
+            lateral = lane(0);
+            step();
+            assert(air == FLIGHT && jumps == 1 && lift() > 1);
+            charge = 0;
+            while (air) {
+                taps = air == (early ? FLIGHT - 2 : 10);
+                step();
+            }
+            assert(splash && (early ? !turbo && clean == -1 : turbo && clean == 1));
+        }
         reset();
         pad = 2048;
         for (tick = 1; tick < 3000 && mode == PLAY; tick++)
@@ -30,7 +43,7 @@ static void checkGame(void) {
         for (tick = 1; tick < 3200 && mode == PLAY; tick++) {
             float delta = lane(gates) - lateral - yaw;
             pad = delta > .22f ? 2048 : delta < -.22f ? 1024 : 0;
-            taps = tick % 137 == 1 ? 1 : 0;
+            taps = air ? air == 10 : tick % 137 == 1;
             if (i == ARCADE)
                 fprintf(trace, "%d\n", pad | taps);
             step();

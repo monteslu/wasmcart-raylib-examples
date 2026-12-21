@@ -4,6 +4,7 @@ in vec3 pos;
 in vec4 tint;
 in vec2 slope;
 uniform vec3 eye;
+uniform vec4 wash; // lift, splash pulse, touchdown in view space
 uniform vec4 race; // distance, clock, steering, hull center
 out vec4 finalColor;
 float hash(vec2 p) {
@@ -31,7 +32,12 @@ vec3 dawn(vec3 d) {
     float billow = fbm(c + vec2(race.y * .017, race.x * .0008));
     sky = mix(sky, mix(vec3(.93, .69, .63), vec3(1., .98, .88), smoothstep(.54, .72, billow)),
               smoothstep(.46, .61, billow));
+    // Thin, high-altitude cirrus and crepuscular rays under the cloud bank.
+    vec2 ray = (d.xy - light.xy) / max(.001, disk);
+    float rays = noise(ray * 17. + race.y * .046) * noise(ray * 5.);
+    sky += vec3(.91, .72, .33) * (.14 + .67 * rays) * exp(-disk * 3.7);
     sky += vec3(.89, .49, .24) * exp(-disk * 6.);
+    sky += .15 * smoothstep(.61, .79, fbm(c * vec2(3, 4.5) + billow * 3.));
     sky = mix(sky, vec3(1., 1., .96), 1. - smoothstep(.055, .057, disk));
     for (int i = 0; i < 3; i++) {
         float v = float(i);
@@ -78,18 +84,36 @@ void main() {
         vec3 sky = mix(vec3(.9, .92, .95), vec3(.09, .49, .89), smoothstep(.01, .6, r.y));
         col = mix(col, sky, .13 + .65 * fres);
         col += vec3(1.25, .99, .66) * glint;
+        float froth = fbm(p * vec2(4., 1.66) + n.xz + .65 * t);
+        // Broken reflections of the palm canopy and deep water at the headlands.
+        float tree = smoothstep(.2, .64, noise(vec2(p.x, .21 * p.y) + r.xz * 5.));
+        col *= 1. - smoothstep(11., 25., abs(pos.x) + r.x * 3.) * (.23 + .44 * tree);
+        col += vec3(.4, .85, .97) * pow(clamp(dot(r, light), 0., 1.), 48.) * froth;
         float white = smoothstep(.72, .86, riffle + .4 * pos.y);
         float stern = pos.z;
         float trail = abs(pos.x - race.w + race.z * (.15 + stern * .19) + .33 * (riffle - .5));
         float bow = smoothstep(-1., 1.6, stern) *
                     (1. - smoothstep(.0, .44, abs(trail - .67 - stern * .34)));
         float jet = step(1.66, stern) * (1. - smoothstep(.03, .23 + stern * .15, trail));
-        col *= 1. - .72 * exp(-pow(trail * .98, 2.) - .34 * stern * stern);
-        col = mix(col, vec3(.86, 1., 1.),
-                  clamp(white + .95 * (jet + bow) * smoothstep(.15, .63, riffle), 0., 1.));
+        float contact = 1. - smoothstep(.15, 1.85, wash.x);
+        col *= 1. - (.28 + .44 * contact) * exp(-pow(trail * .98, 2.) - .34 * stern * stern);
+        float band = abs(trail - (1.18 + .43 * stern) + (froth - .5) * .77);
+        float curl = exp(-band * band * 2.3) * smoothstep(-1.3, .9, stern);
+        float aerated = abs(froth - .52);
+        float crest = (curl + bow + jet) * contact;
+        float impact = length(vec2(pos.x - wash.z, pos.z - wash.w)) - (1. - wash.y) * 11.;
+        crest += wash.y * 3. * exp(-abs(impact + riffle) * 1.7);
+        col += .46 * vec3(.14, .91, 1.) * crest;
+        col = mix(
+            col, vec3(.86, 1., 1.),
+            clamp(white + crest * (.9 - aerated * 1.57) * smoothstep(.14, .48, riffle), 0., 1.));
         col = mix(col, vec3(.25, .65, .74), fog);
     } else {
         vec3 n = normalize(cross(dFdx(pos), dFdy(pos)));
+        if (tint.a < .93 && tint.g > .8) {
+            finalColor = vec4(tint.rgb * 1.12, tint.a);
+            return;
+        }
         float diff = max(0., dot(light, n));
         float edge = pow(1. - abs(dot(view, n)), 4.);
         float spec = pow(max(0., dot(n, normalize(view + light))), 48.);

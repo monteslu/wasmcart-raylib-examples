@@ -23,6 +23,16 @@ void main(){
  vec3 view=normalize(eye-pos),n=normalize(cross(dFdx(pos),dFdy(pos)));
  vec3 heat=vec3(1.,.234,.044);
  vec3 c=tint.rgb;
+ if(tint.a>.53 && tint.a<.8){
+   vec3 q=pos+clock*vec3(-.84,-3.82,.26);
+   float f=grain(q.xy*1.69+q.z*.6)+.6*grain(q.yz*4.2);
+   float edge=max(0.,1.-abs(dot(view,n)));
+   float opacity=tint.a>.74 ? .8 : (tint.a-.56)*6.;
+   vec3 hot=tint.b>.6 ? vec3(.02,.74,1.25) : vec3(1.42,.31,.02);
+   vec3 fire=mix(vec3(.12,.056,.1),hot,smoothstep(.45,.94,f+edge*.25))+vec3(.94)*edge*edge;
+   finalColor=vec4(fire,clamp(opacity*(.17+.61*edge+smoothstep(.72,1.35,f)*.65),0.,1.));
+   return;
+ }
  if(tint.a<.5){
    vec2 p=tint.a<.3?pos.xz*.53:vec2(pos.x*2.1,pos.y*.24);
    p.y+=clock*(tint.a<.3?-.23:2.4);
@@ -46,10 +56,11 @@ void main(){
    c+=vec3(.9,.94,1.)*pow(max(dot(r,h),0.),23.)*(1.-rust);
    c+=heat*(.06+.52*max(-r.y,0.)+.5*max(-n.y,0.))/(.61+abs(pos.y+.6)*.47);
    c+=vec3(.74,.82,.82)*pow(max(0.,1.-abs(dot(view,n))),4.)*.38;
+   c+=vec3(.72,.92,1.)*exp(-abs(r.y-.03)*41.)*.32;
    c+=heat*.59*exp(-abs(abs(pos.x)-9.)*.57);
    if(tint.b>.75 && tint.r<.3)c+=vec3(.05,.3,.53);
  }
- c+=vec3(1.,.65,.25)*blast.w/(1.+dot(pos-blast.xyz,pos-blast.xyz));
+ c+=(blast.w<0.?vec3(.07,.76,1.):vec3(1.,.65,.25))*abs(blast.w)/(1.+dot(pos-blast.xyz,pos-blast.xyz));
  float steam=exp(-abs(pos.y-2.)*.41)*.34;
  vec3 fog=mix(vec3(.093,.146,.215),vec3(.91,.285,.048),steam);
  float depth=max(0.,-pos.z-1.);

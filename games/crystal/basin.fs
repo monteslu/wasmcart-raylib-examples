@@ -22,6 +22,14 @@ float streak(vec2 q){
     vec2 warp=vec2(noise(q*.45+t*.55),noise(q*.62-t*.4));
     return noise(2.*q+warp)+.43*noise(q*4.+t+3.*warp);
 }
+// Concentrate two crossing currents into moving caustic filaments.
+float caustics(vec2 p){
+    vec2 w=p*.69+vec2(1.17*t,-.72*t);
+    w+=1.76*vec2(noise(p*.43-.26*t),noise(p*.34+.34*t));
+    float x=sin(w.x+1.47*sin(w.y*.91))+cos(w.y+sin(w.x*1.34));
+    float y=sin(1.54*w.y+.69*cos(w.x*1.33))+cos(1.62*w.x+sin(w.y*.91)-.31*t);
+    return exp(-7.9*abs(x))*.72+exp(-8.3*abs(y))*.39;
+}
 void main(){
     vec3 ray=p-eye;
     float d=length(ray);
@@ -48,7 +56,15 @@ void main(){
         rgb+=vec3(.03,.41,.45)*stripes*(.08+.64*pools);
         rgb+=vec3(.03,.34,.38)*shore*noise(q+vec2(0.,t*.57));
         float ripple=length(q-sound.xy)+.11*bend;
-        if(sound.z>0.)rgb+=vec3(.2,1.,1.)*exp(-abs(ripple-sound.z)*7.)*(1.-sound.z/12.);
+        float network=caustics(q+vec2(bend,.26*bend));
+        rgb+=vec3(.18,.87,1.)*network*(.08+.48*pools);
+        if(sound.z>0.){
+            float gap=ripple-sound.z;
+            float power=1.-sound.z/12.;
+            rgb+=vec3(.5,1.8,2.1)*exp(-abs(gap)*4.1)*power;
+            rgb+=vec3(.13,.46,1.)*exp(-abs(gap+1.25)*2.7)*power;
+            rgb+=vec3(.42,1.,1.)*network*power*exp(-abs(gap)*.37);
+        }
         float wavefront=sin(.97*length(q)+.43*noise(q)+2.8*t);
         rgb+=charge*vec3(.24,.045,.29)*(1.+wavefront)*(.2+stripes);
         rgb+=hot*flare*(.6+bend);
@@ -63,6 +79,7 @@ void main(){
             float veins=noise(q*.7+p.y*.24)+.24*noise(q*3.+p.y*.64);
             rgb*=.7+veins+.37*dot(n,normalize(vec3(.4,.83,-.32)));
             rgb+=ambient*(.26+rim*.74);
+            if(abs(p.y)<6.)rgb+=vec3(.17,.55,.81)*caustics(q+p.y*vec2(.43,.6))*.48*exp(-abs(p.y)*.34);
         } else if(tint.a<.9){
             float prism=.4+.44*sin(7.2*n.x+4.4*n.z+1.7*n.y);
             float band=pow(.5+.5*cos(7.*p.y+p.x*1.88+noise(q)*7.+t*.62),8.);
@@ -85,6 +102,10 @@ void main(){
             if(wave<-.44)discard;
             rgb=mix(ambient*.41,rgb,.62*exp(p.y*.16))+.065*wave;
         }
+    }
+    if(sound.z>0. && tint.a>.15){
+        float glow=exp(-abs(length(q-sound.xy)-sound.z)*1.37-abs(p.y)*.32);
+        rgb+=glow*vec3(.3,.8,1.)*(1.-sound.z/12.);
     }
     rgb=mix(rgb,ambient,smoothstep(8.,65.,d)*.82);
     finalColor=vec4(rgb,tint.a<.14?.57:1.);

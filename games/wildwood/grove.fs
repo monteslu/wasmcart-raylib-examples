@@ -3,6 +3,7 @@ precision highp float;
 in vec3 p;
 in vec4 tint;
 uniform vec3 eye;
+uniform vec3 bark;
 uniform vec3 pup;
 uniform float t;
 out vec4 finalColor;
@@ -79,5 +80,9 @@ void main(){
     }
     rgb+=vec3(1.,.86,.47)*beams*.10*min(1.,d*.058);
     rgb=mix(rgb,rgb*vec3(.95,.65,.79)+vec3(.085,.017,.115),dusk);
+    if(bark.y>0.){
+        float ring=abs(length(p.xz-bark.xz)-bark.y);
+        rgb+=vec3(.18,.91,1.)*(1.-bark.y/8.)*exp(-ring*2.1-abs(p.y)*.72);
+    }
     finalColor=vec4(rgb,1.);
 }
