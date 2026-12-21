@@ -31,7 +31,8 @@ def package_3d():
         dest.mkdir(parents=True, exist_ok=True)
         spec = {key: key+'.png' for key in ('icon', 'cover', 'background', 'title', 'logo')}
         for key in ('icon', 'cover', 'background', 'title'):
-            copyfile(src / spec[key], dest / spec[key])
+            source = src.parent / 'wire' if name == 'neon' and key == 'title' else src
+            copyfile(source / spec[key], dest / spec[key])
         spec['screenshots'] = []
         for i, (frame, caption) in enumerate(zip((f'tick-{first}', f'tick-{second}', f'tick-{third}'),
                                                  labels.split('|')), 1):

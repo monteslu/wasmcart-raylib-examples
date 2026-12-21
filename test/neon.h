@@ -1,6 +1,37 @@
+#include "buyer.h"
 #include "neon/wire_test.h"
 #include "skyjack.h"
 static void checkGame(void) {
+    assert(districtStart == 4);
+    mode = PLAY;
+    reset();
+    assert(onWire() && walking && nearbyRide() == 0);
+    taps = 16;
+    step();
+    assert(roaming && !walking && !job && !wanted);
+    taps = 0;
+    driver = target;
+    step();
+    assert(!job);
+    taps = 32;
+    step();
+    assert(job == 1);
+    taps = 0;
+    reset();
+    taps = 16;
+    step();
+    step();
+    taps = 0;
+    step();
+    assert(walking && onWire() && !wire.age);
+    driver = V(157, 51);
+    step();
+    assert(roaming && gloveAvailable());
+    driver = mica;
+    step();
+    assert(onWire() && !gloveAvailable());
+    checkBuyer();
+    districtStart = 0;
     FILE *trace = fopen(".work/neon-courier-input.txt", "w");
     assert(trace);
     for (int i = EASY; i <= REMIX; i++) {

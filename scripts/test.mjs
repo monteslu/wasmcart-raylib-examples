@@ -43,7 +43,7 @@ const expedition = [
   "ironworks",
 ].includes(name);
 const trace = expedition
-  ? readFileSync(".work/" + name + "-input.txt", "utf8")
+  ? readFileSync(".work/" + (name === "neon" ? "neon-wire" : name) + "-input.txt", "utf8")
       .trim()
       .split(/\s+/)
       .map(Number)

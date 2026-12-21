@@ -172,6 +172,8 @@ static void streetHud(Camera3D cam) {
     pill(16, 14, 255, 54, Fade(INK, .91f));
     text(goal, 143, 21, 15, WHITE);
     text(cash ? TextFormat("$%d    /    %d M", cash, (int)Vector2Distance(driver, target))
+         : hotCar() && !walking ? TextFormat("BUYER   $%d", offerPrice())
+         : !walking && raid < 0 ? "LOSE THE PATROL"
          : raid >= 0 && remaining()
              ? TextFormat("%d DRONE%s LEFT", remaining(), remaining() == 1 ? "" : "S")
              : TextFormat("%d M   /   ON FOOT", (int)Vector2Distance(driver, vaults[k])),

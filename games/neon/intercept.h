@@ -12,7 +12,7 @@ static void newFlight(void) {
     deflector = 0;
     nitroReady = (banked & 8) != 0;
     if (districtStart != 3) {
-        if (chooseBike && mode != TITLE)
+        if (chooseBike && mode != TITLE && districtStart < 3)
             ride = BIKE;
         return;
     }
@@ -32,7 +32,7 @@ static bool lockedOn(void) {
            sight(driver, vaults[3]);
 }
 static void interceptStep(void) {
-    if (nitroReady && !walking && !rotors && !falling &&
+    if (nitroReady && !atHandoff() && !walking && !rotors && !falling &&
         pressed(GAMEPAD_BUTTON_RIGHT_TRIGGER_1, KEY_F)) {
         nitro = 45;
         nitroReady = false;

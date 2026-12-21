@@ -1,6 +1,8 @@
 #include <stdbool.h>
 static bool walking;
-static int districtStart, banked;
+static int districtStart = 4, banked;
+static bool roaming;
+static bool onWire(void);
 static bool nitroReady, chooseBike;
 static const char *vaultNames[] = {"PIER PAYROLL", "WEST EXCHANGE", "GLASS VAULT", "SKYJACK",
                                    "THE WIRE"};
@@ -13,7 +15,7 @@ static const int payouts[] = {2500, 4250, 6000, 8100, 9600};
 #define SECONDARY (walking || (mode == TITLE && districtStart != 3) ? "Jump" : "Drift")
 #define PROMPT "Enter"
 #define TIP                                                                                        \
-    (districtStart == 4 ? "North / V to talk. R / F for an alternate choice or decoy."             \
+    (onWire() ? "North / V to talk. R / F for an alternate choice or decoy."             \
      : districtStart == 3 && !walking                                                              \
          ? "R / F fires EMP. Brake with Down and dismount with L / E."                             \
      : walking ? "Fire with North or F. Move off the red sights. Jump to dodge."                   \
@@ -80,6 +82,7 @@ static Vector2 traffic(int i) {
 static void pursuit(void);
 #include "neon/walk.h"
 #include "neon/raid.h"
+#include "neon/buyer.h"
 #include "neon/intercept.h"
 #include "neon/crowds.h"
 #include "neon/wire.h"
@@ -94,7 +97,9 @@ static void reset(void) {
     newStreet();
     newFlight();
     resetCrowds();
+    roaming = false;
     startWire();
+    saleTicks = dents = lastSale = 0;
 }
 // Patrols stay on the street grid at range, cutting across the final
 // intersection only when they have a clear line to the getaway car.
@@ -162,8 +167,11 @@ static void pursuit(void) {
 }
 static void step(void) {
     elapsed += 1.f / 60;
+    if (saleTicks)
+        saleTicks--;
     if (hit)
         hit--;
+    int oldHit = hit;
     if (ticket)
         ticket--;
     if (popup)
@@ -173,15 +181,38 @@ static void step(void) {
     if (nitro)
         nitro--;
     float vertical = axis(1);
+    // The record stand and the city share one world. A job only locks in
+    // when the player makes a choice, starts a heist or accepts a delivery.
+    if (districtStart == 4 && wire.phase == TIPOFF) {
+        float booth = Vector2Distance(driver, mica);
+        if (!roaming && (booth > 18 || (nearbyRide() >= 0 &&
+                                       pressed(GAMEPAD_BUTTON_LEFT_TRIGGER_1, KEY_E)))) {
+            roaming = true;
+            target = hotCar() ? yard : route[0];
+        } else if (roaming && walking && booth < 13 && !job && !wanted && raid < 0 && !cash) {
+            roaming = false;
+            target = mica;
+        }
+    }
     if (onWire()) {
         explore(vertical);
         wireStep();
         stepCrowds();
         return;
     }
+    if (deliverCar())
+        return;
     int oldRide = ride;
+    if (!ride && walking) {
+        homeCar = parked;
+        homeYaw = parkedYaw;
+    }
     changeRide();
     if (ride != oldRide && !job) {
+        if (hotCar()) {
+            dents = 0;
+            target = yard;
+        }
         if (wanted && unseen > 0) {
             wanted -= ((banked & 16) && wanted > 1) ? 2 : 1;
             unseen = 165;
@@ -261,6 +292,8 @@ static void step(void) {
                 ping(0);
             }
     }
+    if (hotCar() && !oldHit && hit && dents < 5)
+        dents++;
     for (int i = 0; i < 6; i++)
         if (!(scenic & (1 << i)) && Vector2Distance(driver, tokens[i]) < 7) {
             scenic |= 1 << i;
@@ -280,7 +313,8 @@ static void step(void) {
         if (mode == END)
             return;
     }
-    if (districtStart != 3 && raid < 0 && !wanted && !walking &&
+    if (districtStart != 3 && raid < 0 && !wanted && !walking && !hotCar() &&
+        (!roaming || job || pressed(GAMEPAD_BUTTON_RIGHT_TRIGGER_1, KEY_F)) &&
         Vector2Distance(driver, target) < 10) {
         ping(11);
         flash = 18;
@@ -499,7 +533,7 @@ static void boardwalk(float t) {
     }
 }
 static void pickupBeam(float t) {
-    Color c = job == 4 ? SEA : SUN;
+    Color c = hotCar() ? C(75fbb3) : job == 4 ? SEA : SUN;
     float x = target.x, z = target.y;
     for (int i = 0; i < 30; i++) {
         float a = t + i * PI / 15, b = a + .17f;
@@ -540,7 +574,9 @@ static void mapPanel(void) {
     if (!onWire() && !job && !cash && districtStart != 3)
         for (int i = 0; i < 3; i++)
             DrawCircleV(marker(vaults[i]), 3.5f, ROSE);
-    if (walking && !onWire()) {
+    if (roaming && !job && raid < 0 && !cash)
+        DrawCircleV(marker(mica), 4, C(ff72db));
+    if (walking && (!onWire() || wire.phase == TIPOFF)) {
         Vector2 p = marker(parked);
         DrawCircleV(p, 6, INK);
         DrawCircleV(p, 4, SEA);
@@ -680,7 +716,9 @@ static void drawCity(bool mirror) {
         drawIntercept(t);
     if (districtStart == 4)
         wireScene(cam, t, mirror);
-    else if (mode != TITLE) {
+    if (hotCar() || saleTicks)
+        drawBuyer(t, mirror);
+    if (mode != TITLE && !onWire()) {
         if (!job)
             drawVaults(t, cam, mirror);
         if (job || cash || (raid < 0 && districtStart != 3))
@@ -756,6 +794,10 @@ static void drawCity(bool mirror) {
     if (hideHud() || mode == END)
         return;
     mapPanel();
+    if (saleTicks) {
+        pill(278, 81, 244, 35, Fade(INK, .92f));
+        text(TextFormat("SOLD   +$%d", lastSale), 400, 89, 16, SEA);
+    }
     if (onWire()) {
         wireHud(cam);
         return;
@@ -769,11 +811,16 @@ static void drawCity(bool mirror) {
         return;
     }
     pill(15, 15, 226, 47, Fade(INK, .9f));
-    text(job ? TextFormat("JOB %d / 3    %s", job > 3 ? 3 : job, contracts[job]) : "FREE DRIVE",
+    text(job ? TextFormat("JOB %d / 3    %s", job > 3 ? 3 : job, contracts[job])
+             : hotCar() ? (atHandoff() ? (fabsf(motor) > 3 ? "BRAKE TO SELL" : "R / F   SELL CAR")
+                                       : "DOCKSIDE BUYER")
+             : atHandoff() ? "R / F   Take job"
+             : "FREE DRIVE",
          128, 21, 15, SEA);
     text(job ? TextFormat("%04d M     %02d S", (int)Vector2Distance(driver, target),
                           (int)ceilf(deadline))
-             : "GOLD RING STARTS JOB",
+             : hotCar() ? TextFormat("$%d   /   %d DENT%s", offerPrice(), dents, dents == 1 ? "" : "S")
+             : roaming ? "PINK DOT   /   MICA" : "GOLD RING STARTS JOB",
          128, 41, 13, SUN);
     pill(596, 15, 189, 47, Fade(INK, .9f));
     const char *district = driver.x > 158    ? "SUNSET STRIP"

@@ -14,6 +14,7 @@ for (const [name, trace, unlock] of [
   ["neon", "neon-bike", 8],
   ["neon", "neon", 1],
   ["neon", "neon-wire", 16],
+  ["neon", "neon-tour", 16],
   ["neon", "neon-fence", 16],
   ["wildwood", "wildwood", 0],
   ["crystal", "crystal", 0],
@@ -29,7 +30,7 @@ for (const [name, trace, unlock] of [
     .split(/\s+/)
     .map(Number);
   const choose =
-    unlock === 16 ? [1024, 0, 1024, 0] : unlock === 8 ? [1024, 0] : [];
+    unlock === 1 ? [2048, 0] : unlock === 8 ? [1024, 0] : [];
   for (const buttons of [0, ...choose, 0, 64, ...inputs, 0, 0])
     host.runFrame([{ connected: true, buttons }]);
   const save = progress(host);

@@ -288,9 +288,9 @@ int main(void) {
             }
             int pick=wcAnyPress(R,KEY_RIGHT)-wcAnyPress(L,KEY_LEFT);
             if (pick) {
-                // Preserve the saved job IDs and Left shortcut to Skyjack.
-                static const int next[] = {1, 2, 4, 0, 3};
-                static const int prev[] = {3, 0, 1, 4, 2};
+                // The Wire opens between Skyjack and Pier Payroll. Save bits stay fixed.
+                static const int next[] = {1, 2, 3, 4, 0};
+                static const int prev[] = {4, 0, 1, 2, 3};
                 districtStart = pick > 0 ? next[districtStart] : prev[districtStart];
                 ping(4);
             }

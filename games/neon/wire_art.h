@@ -143,7 +143,7 @@ static void wireScene(Camera3D cam, float t, bool mirror) {
         DrawSphereEx(P(p.x, .17, p.y), .16, 7, 10, lit(ROSE));
         DrawCircle3D(P(p.x, .061, p.y), .4 + fmodf(t * 7, 4), P(1, 0, 0), 90, lit(SUN));
     }
-    if (!mirror && mode != TITLE)
+    if (!mirror && onWire())
         tuner(cam, t);
 }
 static void wireHud(Camera3D cam) {
@@ -260,6 +260,11 @@ static void wireHud(Camera3D cam) {
         alt = w->lure ? "Lure active" : TextFormat("R / F   Lure x%d", w->charges);
     if (near && w->phase == SPLICE && w->alert)
         alt = "R / F   Decoy";
+    if (!near && w->phase == TIPOFF && nearbyRide() >= 0) {
+        pill(237, 394, 385, 37, Fade(INK, .91f));
+        text(nearbyRide() ? "L1 / E   Steal a vehicle for the buyer"
+                          : "L1 / E   Take the car and explore Port Coral", 430, 403, 14, WHITE);
+    }
     if (note || action || alt) {
         pill(184, 359, 532, 77, Fade(INK, .91));
         if (note)
@@ -269,4 +274,28 @@ static void wireHud(Camera3D cam) {
         if (alt)
             text(alt, action ? 578 : 450, 400, 15, SUN);
     }
+}
+
+// Quinn's service truck faces the water, with a folding inspection light.
+static void drawBuyer(float t, bool mirror) {
+    Vector2 q = V(yard.x + 2.2f, yard.y - 2.7f);
+    float d = Vector2Distance(driver, q);
+    if (d > 72)
+        return;
+    Vector2 delta = Vector2Subtract(driver, q);
+    Citizen quinn = {.id = 973, .pos = q, .scale = 1.06f, .coast = true,
+                     .phase = t * 2.7f, .yaw = atan2f(delta.x, -delta.y),
+                     .gesture = d < 15 ? .84f + .15f * sinf(t * 4) : 0};
+    crowdPerson(&quinn, d, mirror);
+    float x = yard.x + 6, z = yard.y - 3;
+    coupe(x, z, C(196450), false, 1, PI / 2);
+    Color mint = wanted ? ROSE : C(75fbb3);
+    Vector3 base = P(x - 1, 1.7, z), hinge = P(x - 1, 3.6, z);
+    Vector3 light = P(x - 3.2, 3.3 + .2f * sinf(t * 2), z + 1.5f);
+    DrawCylinderEx(base, hinge, .092, .066, 8, C(364268));
+    DrawCylinderEx(hinge, light, .066, .044, 8, C(917781));
+    DrawSphereEx(hinge, .136, 6, 8, C(ffa336));
+    lamp(light, Vector3Add(light, P(0, 0, 1.3)), .105f, mint);
+    for (int side = -1; side <= 1; side += 2)
+        lamp(P(x - 1.7, 1.86, z + side * .65), P(x + 1.2, 1.86, z + side * .65), .044, mint);
 }

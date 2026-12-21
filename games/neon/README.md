@@ -1,12 +1,18 @@
 # Neon Pursuit
 
-![Turning a drone strike back on its sender](../../art/neon/screenshot-1.png)
+![Choosing a lead with Mica](mica.png)
 
 Explore an island after a rainstorm. The Sunset Strip faces the sea. Follow it north past the wheel and the lighthouse, drift through the downtown nightlife, or collect the six hidden caches in the plazas.
 
+## A night in Port Coral
+
+Walk up to the record stand to hear Mica’s offer. Or press **L1 / E** at the starting point to get into your coupe. Until you agree to a job, you can leave the plaza, search for caches, raid a vault or take a passing vehicle. To pick up the story again, lose the police and walk back to the pink dot before committing to a heist or delivery.
+
+**Sell a stolen car.** Walk up to passing traffic and press L1 / E. Get out of sight of the patrols. Quinn’s truck waits on the south waterfront. The buyer pays $1,800 for a GT, $2,250 for a van or $3,200 for a V8. Each of the first five dents costs $250. Slow below 11 km/h in the green ring and press the right shoulder or F. You keep the money as points and continue on foot. Your original car stays where you left it.
+
 ## The Wire
 
-Press **Left twice** from Pier Payroll. Mica runs a record cart on the seafront. She knows someone who can prove the pier fire was deliberate. Approach her on foot and pick your route. The countdown begins when you make that choice.
+This is the opening job. Mica runs a record cart on the seafront. She knows someone who can prove the pier fire was deliberate. Approach her on foot and pick your route. The countdown begins when you make that choice.
 
 | Action | Controller | Keyboard |
 |---|---|---|
@@ -34,7 +40,7 @@ Both endings unlock **Street Contacts**. In later getaways, taking another car w
 
 ## Skyjack
 
-Press **Left** once from Pier Payroll on the title screen. The bike is waiting on the seafront. Your target carries a flight recorder that Port Coral wants back.
+Press **Left** once from The Wire on the title screen. The bike is waiting on the seafront. Your target carries a flight recorder that Port Coral wants back.
 
 | Pulse launcher | Getaway |
 |---|---|
@@ -48,6 +54,8 @@ Press **Left** once from Pier Payroll on the title screen. The bike is waiting o
 ## The vault jobs
 
 Select a district with Left or Right on the title screen. West or C chooses a coupe or motorcycle before you start. Face the illuminated case from the street, aim at it and hold **North, right shoulder, V or F** to fire. Each shot pulls toward a nearby drone in the reticle. The sidearm reloads automatically after ten rounds. Watch the red beams. Move away from the marked spot or jump just before the shot lands.
+
+![Turning a drone strike back on its sender](../../art/neon/screenshot-1.png)
 
 **Catch a drone shot.** Stand in the marked spot and tap West or C when you see **Counter now**. Your glove catches the strike for a quarter of a second. A hit sends four points of damage back to the drone, awards 125 points, and cuts the recharge from 1.8 seconds to under a second. Keep moving if two drones target you at once. While on foot during a vault job, pause to change radio stations.
 
@@ -92,7 +100,7 @@ You can collect the six plaza caches on foot or in the car. A live job keeps cou
 
 ## Courier run
 
-The courier job is optional. Drive through the gold ring north of the Pier Payroll start before raiding a vault and with no police on your tail. Pick up the package there, make three drops and reach the safehouse. The gold line suggests a route. Any path works.
+The courier job is optional. Drive through the gold ring north of the Pier Payroll start before raiding a vault and with no police on your tail. If you left Mica in your own car, press the right shoulder or F in the ring to accept. From a vault start, entering the ring accepts automatically. Pick up the package there, make three drops and reach the safehouse. The gold line suggests a route. Any path works.
 
 Each pickup or drop adds a patrol to the chase. Watch for flashing red and blue dots on the map. A ram costs you speed and pushes the arrest meter up. Break contact to bring it down. Fill the meter or miss the deadline and the run ends. Every delivery pays 1,000 points. Escaping adds 500 and another 50 per second left.
 
@@ -100,6 +108,6 @@ Select a difficulty with Up and Down before starting. Easy gives 105 seconds, Ar
 
 ## Build
 
-From the repository root run `bash scripts/build.sh neon` to create `dist/neon.wasc`. Run `bash scripts/expedition.sh neon` to check both endings of The Wire, Skyjack, all three vaults, vehicle theft, loss, free drive, reversing, plaza rewards, arrest, timeout and completed heist and courier runs at every difficulty.
+From the repository root run `bash scripts/build.sh neon` to create `dist/neon.wasc`. Run `bash scripts/expedition.sh neon` to check the dockside sale, a drive back to Mica, both endings of The Wire, Skyjack, all three vaults, vehicle theft, loss, free drive, reversing, plaza rewards, arrest, timeout and completed heist and courier runs at every difficulty.
 
 ![Later in the run](../../art/neon/screenshot-2.png)

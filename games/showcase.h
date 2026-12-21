@@ -7,7 +7,7 @@ static Color seriesColor(void) {
 static const char *seriesTag(void) {
     return (const char *[]){"",
                             "OFFSHORE SPRINT",
-                            "COASTAL GETAWAY",
+                            "PORT CORAL AFTER DARK",
                             "VALLEY RESCUE",
                             "THE FLOODED VAULT",
                             "CITY DOGFIGHT",

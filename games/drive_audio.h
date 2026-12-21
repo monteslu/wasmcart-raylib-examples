@@ -85,7 +85,7 @@ static void radioDisplay(void) {
     if (mode == PAUSE) {
         pill(260, 55, 280, 32, Fade(INK, .93f));
         cartHint(400, 381, 24, WC_NORTH, "",
-                 districtStart==4?"V   Talk      /      F   Alternate":walking ? "V   Fire    /    C   Counter    /    E   Mount" : "V   View      /      L1 or E   Get out");
+                 onWire()?"V   Talk      /      F   Alternate":walking ? "V   Fire    /    C   Counter    /    E   Mount" : "V   View      /      L1 or E   Get out");
         cartHint(400, 71, 22, WC_WEST, "", TextFormat("C   /   %s", callsign[station]));
     } else if (tuning) {
         pill(285, 55, 230, 27, Fade(INK, .9f));

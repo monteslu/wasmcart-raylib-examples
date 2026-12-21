@@ -7,7 +7,7 @@ console.log(await (await fetch(url + "/healthz")).json());
 for (const name of process.argv.slice(2)) {
   const art = process.env.CW_GAME_ART;
   const job = art ? "wire" : process.env.CW_JOB;
-  const route = name === "neon" && ["wire", "fence"].includes(job) ? job : "";
+  const route = name === "neon" && ["wire", "fence", "tour", "yard"].includes(job) ? job : "";
   const skyjack = name === "neon" && process.env.CW_SKYJACK === "1";
   const dir = resolve("out/gate", art ? name : route || (skyjack ? "skyjack" : name));
   mkdirSync(dir, { recursive: true });
@@ -34,22 +34,12 @@ for (const name of process.argv.slice(2)) {
     });
     const shot = (id) =>
       call("frame", { op: "screenshot", path: resolve(dir, id + ".png") });
-    const bike =
-      !route &&
-      name === "neon" &&
-      (process.env.CW_SKYJACK === "1" || process.env.CW_GAME_ART);
-    if (route) {
-      await call("frame", { op: "step", frames: 2 });
-      for (let i = 0; i < 2; i++) {
-        await call("input", { op: "press", button: "left", frames: 1 });
-        await call("frame", { op: "step", frames: 2 });
-      }
-    }
-    if (bike) {
+    const bike = !route && skyjack;
+    if (name === "neon" && !route) {
       await call("frame", { op: "step", frames: 5 });
-      await call("input", { op: "press", button: "left", frames: 1 });
+      await call("input", { op: "press", button: bike ? "left" : "right", frames: 1 });
     }
-    await call("frame", { op: "step", frames: route ? 1 : bike ? 3 : 12 });
+    await call("frame", { op: "step", frames: name === "neon" ? (route ? 8 : 2) : 12 });
     // These are the same held inputs as the simulation, indexed by game tick.
     // Start launches without swallowing a South press on the first tick.
     const mission = name === "brine" || name === "sunskip";
@@ -394,7 +384,11 @@ for (const name of process.argv.slice(2)) {
         ],
         hydro: [107, 145, 260, 620, 802, 840, 1370, 1780],
         neon:
-          route === "wire"
+          route === "yard"
+            ? [1, 95, 127, 261, 547, 890, 1130, 1200, 1240]
+            : route === "tour"
+            ? [1, 18, 40, 64, 100, 161, 250, 810, 1290]
+            : route === "wire"
             ? [10, 46, 185, 317, 440, 630, 687, 860, 1260]
             : route === "fence"
               ? [42, 142, 270, 330, 440, 539, 773, 860, 890, 937, 1020]
@@ -435,6 +429,7 @@ for (const name of process.argv.slice(2)) {
         console.log(name, last);
         first = last;
       }
+      if (route === "yard") continue; // The sale keeps the player in the city.
       await call("input", { op: "press", button: "south", frames: 3 });
       await shot("retry");
       continue;

@@ -1,11 +1,27 @@
 #pragma once
-static void wireRun(int tier, bool badge, bool publish, FILE *trace) {
+static void wireRun(int tier, bool badge, bool publish, FILE *trace, bool detour) {
     mode = PLAY;
     districtStart = 4;
     banked = 0;
     difficulty = tier;
     pad = taps = tick = 0;
     reset();
+    if (detour) {
+        // Leave Mica, drive up the block, then walk back to start her story.
+        trace = fopen(".work/neon-tour-input.txt", "w");
+        assert(trace);
+        for (tick = 1; tick <= 96; tick++) {
+            taps = tick == 2 || tick == 62 ? 16 : 0;
+            pad = tick >= 3 && tick <= 34 ? 1 : tick >= 35 && tick < 49 ? 512 :
+                  tick >= 64 && tick < 94 ? 1024 : 0;
+            fprintf(trace, "%d\n", pad | taps);
+            step();
+            if (tick == 34)
+                assert(roaming && !walking && motor > 9);
+        }
+        tick--;
+        assert(walking && onWire() && !wire.age && parked.y < 55);
+    }
     int prev = -1, hold = 0;
     bool decoy = false;
     while (tick < 4400 && mode == PLAY) {
@@ -46,6 +62,8 @@ static void wireRun(int tier, bool badge, bool publish, FILE *trace) {
         tick++;
         step();
     }
+    if (detour)
+        fclose(trace);
     assert(mode == END && (banked & 16) && score >= 6500);
     assert(wire.insider == badge && wire.pins == (badge ? 1 : 3));
     if (publish)
@@ -58,11 +76,12 @@ static void checkWire(void) {
          *fence = fopen(".work/neon-fence-input.txt", "w");
     assert(press && fence);
     for (int tier = EASY; tier <= REMIX; tier++) {
-        wireRun(tier, true, true, tier == ARCADE ? press : NULL);
-        wireRun(tier, false, false, tier == ARCADE ? fence : NULL);
+        wireRun(tier, true, true, tier == ARCADE ? press : NULL, false);
+        wireRun(tier, false, false, tier == ARCADE ? fence : NULL, false);
     }
-    wireRun(ARCADE, false, true, NULL);
-    wireRun(ARCADE, true, false, NULL);
+    wireRun(ARCADE, true, true, NULL, true);
+    wireRun(ARCADE, false, true, NULL, false);
+    wireRun(ARCADE, true, false, NULL, false);
     fclose(press);
     fclose(fence);
     mode = PLAY;

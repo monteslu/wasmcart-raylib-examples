@@ -18,7 +18,7 @@ On `main`, [Sunskip](games/sunskip/) opens with a helicopter rescue in a storm. 
 
 All six solo games are playable from source on `main`. [Build a cartridge](#build-on-linux-x86-64) or download the artifact from a [successful main build](https://github.com/monteslu/wasmcart-raylib-examples/actions/workflows/carts.yml?query=branch%3Amain). The v1.5.0 release predates these games.
 
-Select a cover to open the game guide. Each row shows two moments from Arcade replays in Romdev at 1920 × 1080. In Neon Pursuit, press Left once for Skyjack or twice for [The Wire](games/neon/README.md#the-wire). For vault jobs, West or C picks your vehicle on the title screen. During a raid, tap it as a drone fires to send the shot back. Starbreaker starts in a hover. Use the right shoulder or W for thrust.
+Select a cover to open the game guide. Each row shows two moments from Arcade replays in Romdev at 1920 × 1080. Neon Pursuit starts with [The Wire](games/neon/README.md#the-wire). Take the car with L1 or E to explore Port Coral. On the title screen, Left selects Skyjack and Right selects Pier Payroll. For vault jobs, West or C picks your vehicle on the title screen. During a raid, tap it as a drone fires to send the shot back. Starbreaker starts in a hover. Use the right shoulder or W for thrust.
 
 | Game | Starting out | Later in the run |
 |---|---|---|
@@ -177,7 +177,10 @@ CW_SKYJACK=1 CW_GAME_DEEP=1 node scripts/review.mjs neon
 # The Wire has two routes through the same plaza
 CW_JOB=wire CW_GAME_DEEP=1 node scripts/review.mjs neon
 CW_JOB=fence CW_GAME_DEEP=1 node scripts/review.mjs neon
-# Verify the packed saves for all four Neon runs, Wildwood, Crystal Depths and Starbreaker
+# Leave the booth by car and return to Mica, or sell a stolen vehicle
+CW_JOB=tour CW_GAME_DEEP=1 node scripts/review.mjs neon
+CW_JOB=yard CW_GAME_DEEP=1 node scripts/review.mjs neon
+# Verify five Neon finishes plus Wildwood, Crystal Depths and Starbreaker
 WC_LOGIC_REPLAY=1 node test/raids.mjs
 # Optional 8-second gameplay clips with audio
 CW_GAME_VIDEO=1 node scripts/review.mjs $games
@@ -189,7 +192,7 @@ CW_JOB=wire CW_GAME_VIDEO=full node scripts/review.mjs neon
 
 The standard run also captures the alternate views in Neon Pursuit and Starbreaker. To update their guides, copy `out/gate/neon/{cockpit,walk}.png` into `games/neon/` and `out/gate/starbreaker/chase.png` into `games/starbreaker/`.
 
-The simulation tests exercise failures, restarts and wins on all four tiers. They also generate frame-by-frame Arcade inputs in `.work/`. The deep run sends those inputs through Romdev, captures later stages, the result and a retry in `out/gate/`. Inspect the result frames for medals and the retry frames for a reset HUD.
+The simulation tests exercise failures, restarts and wins on all four tiers. They also generate frame-by-frame Arcade inputs in `.work/`. The deep run sends those inputs through Romdev, captures later stages, the result and a retry in `out/gate/`. Inspect the result frames for medals and the retry frames for a reset HUD. The yard replay ends at a vehicle sale, which keeps the current run alive.
 
 To refresh the six 3D artwork sets after both reviews, run the following. The art build hides the HUD during real runs. [Romdev](scripts/review.mjs) replays the pad inputs to a selected moment, takes a background and an icon, then pauses for the [cover lettering](games/lettering.h). The last command restores the playable build with the full gallery embedded. Neon Pursuit includes four more screenshots from Skyjack and The Wire. Starbreaker includes two from inside the flagship.
 

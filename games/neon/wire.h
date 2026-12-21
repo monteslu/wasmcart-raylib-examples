@@ -14,7 +14,7 @@ typedef struct {
     float pace[3], turn[3];
 } Wire;
 static Wire wire;
-static bool onWire(void) { return districtStart == 4 && mode != TITLE; }
+static bool onWire(void) { return districtStart == 4 && !roaming && mode != TITLE; }
 static bool wireNear(Vector2 q) { return Vector2Distance(driver, q) < 3.35f; }
 static float scanner(int i) {
     return (i ? -1.39f : .54f) + 1.39f * sinf(wire.clock * (i ? .019f : .024f) + 2.7f * i);
@@ -29,7 +29,7 @@ static void startWire(void) {
     if (!onWire())
         return;
     driver = V(181, 56);
-    parked = V(193, 65);
+    parked = V(177, 58);
     target = mica;
     pitchView = -.09f;
 }

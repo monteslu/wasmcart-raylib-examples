@@ -13,7 +13,7 @@ static Vector3 endpoint;
 // attacks still need to be dodged, even if several beams are converging.
 enum { CATCH_TICKS = 15, GLOVE_RECOVERY = 108 };
 static int gloveWait, arcLife, arcGuard;
-static bool gloveAvailable(void) { return walking && !job && districtStart != 4; }
+static bool gloveAvailable(void) { return walking && !job && !onWire(); }
 static bool returnCharge(Sentry *g, int i) {
     if (!gloveAvailable() || gloveWait <= GLOVE_RECOVERY - CATCH_TICKS || arcLife)
         return false;
