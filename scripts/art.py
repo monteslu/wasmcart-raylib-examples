@@ -67,7 +67,7 @@ def classics():
         'brine': ([414, 1320, 703, 1970, 3650], 'Docking at the wreck|The predator|Radio salon|Rescue pods|Turbine hall'),
         'reef': ([1, 5, 11], 'Pearl rush|Pulse|Crown chase'),
         'circuit': ([6, 3, 8], 'Rail reversal|Dodge the surge|Shield pickup|Return the plasma|Break the shield|Final attack'),
-        'moth': ([1, 11, 19], 'Red root|Branch rotation|Twilight garden'),
+        'moth': ([], 'Honeybank|Wildfire Fen|Dawn Chorus|Double loop|Amber Vale|Last pond'),
     }
     for name, (frames, labels) in selections.items():
         src = Path('out/gate') / name
@@ -78,6 +78,9 @@ def classics():
             copyfile(src / spec[key], dest / spec[key])
         prefix = 'tick' if name in ('brine', 'sunskip') else 'play'
         shots = [f'{prefix}-{frame}' for frame in frames]
+        if name == 'moth':
+            shots = ['../gardens/tick-139', '../gardens/tick-992', '../gardens/tick-2907',
+                     'tick-165', 'tick-1470', 'tick-2450']
         if name == 'circuit':
             shots.extend(['tick-85', 'tick-1145', 'tick-1422'])
         if name in ('sunskip', 'court'):

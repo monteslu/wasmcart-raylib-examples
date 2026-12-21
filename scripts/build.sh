@@ -21,7 +21,7 @@ for NAME; do
     keyout) TITLE=Keyout; AUTHOR=svn; DESCRIPTION='Connect pairs of letters to bounce a ball through an ever changing wall.'
       controls=dpad,a,b WIDTH=490 HEIGHT=500 ASSETS=''; files=(ports/keyout/src/*.cpp);;
     brine) TITLE='Brine & Brass'; DESCRIPTION='Evade a leviathan, leave the sub and recover six lost divers from a sunken garden.';;
-    moth) TITLE='Mothlight'; DESCRIPTION='Guide a moth through twelve gardens. Turn branches to wake whole chains of flowers.';;
+    moth) TITLE='Mothlight'; DESCRIPTION='Link flowers across twelve gardens or fly silk loops around lilies on four moonlit ponds.';;
     sunskip) TITLE=Sunskip; DESCRIPTION='Winch survivors to safety, fly a slalom or race four gliders in split screen.'; PLAYERS=4;;
     court) TITLE='Comet Court'; DESCRIPTION='Time a Quick Strike or set up a teammate for a smash. First to seven wins.'; PLAYERS=4;;
     reef) TITLE='Reef Raiders'; DESCRIPTION='Parry rivals, steal the crown and bring the richest haul back to your reef.'; PLAYERS=4;;
@@ -64,10 +64,13 @@ for NAME; do
     fi
     if [[ $NAME == crystal ]]; then controls=dpad,left_stick,a,b,x,y,start; cp "$ASSETS/hydra.ogg" "$ASSET_DIR/"; fi
     if [[ $NAME == circuit ]]; then controls=dpad,left_stick,a,b,x,start; cp "$ASSETS/arc.fs" "$ASSET_DIR/"; fi
+    if [[ $NAME == moth ]]; then controls=dpad,left_stick,a,b,x,start; cp "$ASSETS/pond.fs" "$ASSET_DIR/"; fi
     if [[ $NAME == court ]]; then cp "$ASSETS/cosmos.fs" "$ASSET_DIR/"; fi
     scene=$ASSETS/scene.jpg
     if [[ $NAME == reef ]]; then scene=games/brine/scene.jpg; fi
-    if [[ -f $scene ]]; then cp "$scene" "$ASSET_DIR/"; fi
+    if [[ $NAME == moth ]]; then
+      rm -f "$ASSET_DIR/scene.jpg"
+    elif [[ -f $scene ]]; then cp "$scene" "$ASSET_DIR/"; fi
     if [[ -f "$ASSETS/match.ogg" ]]; then cp "$ASSETS/match.ogg" "$ASSET_DIR/"; fi
     if [[ $NAME == sunskip ]]; then
       controls=dpad,left_stick,a,b,l,r,start

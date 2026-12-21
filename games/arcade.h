@@ -31,6 +31,8 @@ static Music music;
 #include "foley.h"
 #elif defined(CIRCUIT_GAME)
 #include "circuit/audio.h"
+#elif defined(MOTH_GAME)
+#include "moth/chimes.h"
 #endif
 static Sound tones[12];
 static bool replaying;
@@ -68,6 +70,7 @@ static const char *records[] = {"easy", "record", "expert", "remix"};
 static const char *matchRecords[] = {"match-easy", "match-record", "match-expert", "match-remix"};
 #endif
 #ifdef MOTH_GAME
+static bool nightFlight;
 static int firstGarden, unlocked, perfect;
 static const char *starsKey[] = {"stars-easy", "stars", "stars-expert", "stars-remix"};
 static const char *checkpoints[] = {"garden-easy", "garden", "garden-expert", "garden-remix"};
@@ -83,6 +86,10 @@ static int readNumber(const char *key) {
     return value;
 }
 static const char *scoreKey(void) {
+#ifdef MOTH_GAME
+    static const char *flightKeys[] = {"silk-easy", "silk", "silk-expert", "silk-remix"};
+    if (nightFlight) return flightKeys[difficulty];
+#endif
 #ifdef CIRCUIT_GAME
     static const char *bossKeys[] = {"mantis-easy","mantis","mantis-expert","mantis-remix"};
     if (hunt) return bossKeys[difficulty];
@@ -93,6 +100,9 @@ static const char *scoreKey(void) {
     return records[difficulty];
 }
 static int badgeFor(bool multiplayer) {
+#ifdef MOTH_GAME
+    if (nightFlight) return 1 << (difficulty + 8);
+#endif
 #ifdef CIRCUIT_GAME
     if (hunt) return 1 << (difficulty+8);
 #endif
@@ -274,7 +284,7 @@ int main(void) {
 #endif
     short sample[6000];
     for (int i = 0; i < 12; i++) {
-#if defined(SHOWCASE) || defined(CIRCUIT_GAME)
+#if defined(SHOWCASE) || defined(CIRCUIT_GAME) || defined(MOTH_GAME)
         makeCue(sample, i);
 #else
         for (int j = 0; j < 6000; j++) {
@@ -337,12 +347,22 @@ int main(void) {
                 int count = medals ? 4 : 3;
                 difficulty = (difficulty + count + change) % count;
                 readRecords();
+#ifdef MOTH_GAME
+                reset();
+#endif
                 ping(4 + difficulty);
             }
 #ifdef MOTH_GAME
+            if (pressed(GAMEPAD_BUTTON_RIGHT_FACE_LEFT, KEY_C)) {
+                nightFlight = !nightFlight;
+                best = readNumber(scoreKey());
+                reset();
+                ping(8);
+            }
             int jump = pressed(R, KEY_RIGHT) - pressed(L, KEY_LEFT);
-            if (jump) {
+            if (jump && !nightFlight) {
                 firstGarden = (firstGarden + jump + unlocked + 1) % (unlocked + 1);
+                reset();
                 ping(3);
             }
 #endif

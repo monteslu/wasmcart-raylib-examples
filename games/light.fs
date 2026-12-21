@@ -76,19 +76,12 @@ void main(){
      radiance+=fire*.43*exp(-abs(d.x)*.019-depth*.026);
    }
  }else if(scene==5){
-   // Lantern light tracks the selected tile. The lake mirrors the tree canopy.
+   // Lantern light tracks the selected tile. The pond shader handles the reflections.
    vec2 d=px-sources[0].xy;
    float r=length(d)/sources[0].z;
    radiance+=vec3(.23,.94,.82)*.31/(1.+r*r*2.);
    if(sources[0].w>0.)
-     radiance+=vec3(1.,.72,.28)*exp(-abs(length(d)-sources[0].w*8.)*.02);
-   if(abs(px.x-400.)>183. && px.y>269. && px.y<361.){
-     float depth=px.y-269.;
-     float ripple=sin(depth*3.6+sin(px.x*.065+t*2.)+t)*sin(depth*.7-t);
-     vec2 q=vec2(uv.x+ripple*.008,1.-(267.-depth*1.43+ripple*5.)/450.);
-     float mask=smoothstep(0.,8.,depth)*(1.-smoothstep(40.,92.,depth));
-     radiance+=texture(texture0,q).rgb*.40*mask;
-   }
+     radiance+=vec3(.58,.42,.15)*exp(-abs(length(d)-sources[0].w*8.)*.036);
  }
  c+=radiance*(1.-c);
  // Screen blend protects highlights from clipping as halos overlap.

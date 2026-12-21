@@ -42,7 +42,7 @@ Select a game below for its illustrated **how-to-play guide**. All six run at 19
 | [<img src="art/reef/cover.png" width="132" alt="reef cover">](games/reef/README.md) | [![Chasing glowing pearls](art/reef/screenshot-3.png)](games/reef/README.md) | **[Reef Raiders](games/reef/README.md)**<br>Steal pearls, parry pulses and bank the crown | 1–4 |
 | [<img src="art/circuit/cover.png" width="132" alt="circuit cover">](games/circuit/README.md) | [![Breaking the Mantis shield](art/circuit/screenshot-5.png)](games/circuit/README.md) | **[Circuit Panic](games/circuit/README.md)**<br>Fight Mantis together or turn the rails against your rivals | 1–4 |
 | [<img src="art/brine/cover.png" width="132" alt="brine cover">](games/brine/README.md) | [![Evading the trench predator](art/brine/screenshot-2.png)](games/brine/README.md) | **[Brine & Brass](games/brine/README.md)**<br>Pilot a sub and explore flooded decks in a diving suit | 1 |
-| [<img src="art/moth/cover.png" width="132" alt="moth cover">](games/moth/README.md) | [![Turning branches in a garden](art/moth/screenshot-2.png)](games/moth/README.md) | **[Mothlight](games/moth/README.md)**<br>Connect flowers in 12 moonlit gardens | 1 |
+| [<img src="art/moth/cover.png" width="132" alt="moth cover">](games/moth/README.md) | [![Looping two flowers in Night Flight](art/moth/screenshot-4.png)](games/moth/README.md) | **[Mothlight](games/moth/README.md)**<br>Weave silk around flowers in flight or solve 12 lantern gardens | 1 |
 
 ## Controls
 
@@ -109,7 +109,11 @@ A bubbling AIR vent refills a low tank and resets both abilities. It takes eight
 
 ### Mothlight
 
-Connect all flowers to the red root in 12 gardens. Move the moth with the D-pad and press South to rotate a tile. Tap East to undo. Hold East to find a tile that differs from the generated solution. Keep holding to see the turn count. Any layout that connects the whole garden wins. Build a branch in the dark, then connect it in one turn for a chain bonus.
+[Open the illustrated guide](games/moth/README.md). Press West or C at the title to switch modes.
+
+**Night Flight** lets you steer the moth with the D-pad, stick or arrows. Hold South or Space to draw silk around flowers and release to close the loop. Trap a spider to get double silk on your next loop. East or X dashes through danger. Wake all 26 flowers across four ponds.
+
+**Lantern Gardens** — Connect all flowers to the red root in 12 gardens. Move the moth with the D-pad and press South to rotate a tile. Tap East to undo. Hold East to find a tile that differs from the generated solution. Keep holding to see the turn count. Any layout that connects the whole garden wins. Build a branch in the dark, then connect it in one turn for a chain bonus.
 
 Use Left and Right on the title screen to start at any unlocked garden for the chosen difficulty. Match or beat par without hints for a permanent perfect mark and 150 extra points. Easy starts with a 3 × 3 board. Expert starts at 6 × 6. Each difficulty has 12 layouts for 48 total. In Remix the tiles marked CCW rotate counterclockwise.
 
@@ -210,18 +214,19 @@ scripts/build.sh $games
 
 ### Earlier games and music
 
-Sunskip and Brine & Brass use winning mission replays for their artwork. Comet Court, Mothlight, Reef Raiders and Circuit Panic use [staged scenes](games/print.c) built from their own characters, lighting and scenery. To recreate their portraits, icons, backgrounds and titles with Romdev and Pillow, run the commands below. The first run captures actual gameplay for the gallery, including Racing and Doubles against CPU players. The deep run captures the two rescue missions and a solo Mantis victory. The art run creates the launcher images.
+Sunskip and Brine & Brass use winning mission replays for their artwork. Comet Court, Mothlight, Reef Raiders and Circuit Panic use [staged scenes](games/print.c) built from their own characters, lighting and scenery. To recreate their portraits, icons, backgrounds and titles with Romdev and Pillow, run the commands below. The first run captures actual gameplay for the gallery, including Racing and Doubles against CPU players. The deep runs capture the rescue missions, a solo Mantis victory, Night Flight and all twelve lantern gardens. The art run creates the launcher images.
 
 ```sh
 classic="brine court sunskip moth reef circuit"
 scripts/rules.sh
 scripts/build.sh $classic
 node scripts/review.mjs $classic
-CW_GAME_DEEP=1 node scripts/review.mjs brine sunskip circuit
+CW_GAME_DEEP=1 node scripts/review.mjs brine sunskip circuit moth
+CW_GAME_DEEP=1 CW_JOB=gardens node scripts/review.mjs moth
 CW_GAME_VIDEO=1 node scripts/review.mjs court circuit moth reef
 # Optional full mission recordings with sound
 CW_GAME_VIDEO=full node scripts/review.mjs brine sunskip
-CW_GAME_VIDEO=full CW_GAME_DEEP=1 node scripts/review.mjs circuit
+CW_GAME_VIDEO=full CW_GAME_DEEP=1 node scripts/review.mjs circuit moth
 CAPTURE_ART=1 scripts/build.sh $classic
 CW_GAME_ART=1 node scripts/review.mjs $classic
 python3 scripts/art.py --classics

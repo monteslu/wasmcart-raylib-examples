@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { progress, prepareReplay } from "./save.mjs";
 import { resolve } from "node:path";
 const { CartHost } = await import(
@@ -83,3 +84,22 @@ restored.setFixedStep(1000 / 60);
 const tap = (b) => restored.runFrame([{ connected: true, buttons: b }]);
 for (const b of [0, 0, 2048, 0, 1, 0]) tap(b);
 assert.deepEqual(progress(restored), save);
+
+
+// Fly on the same profile. Both medals, the twelve perfect marks and the
+// puzzle record must still be there after playing Night Flight and closing it.
+const flight = new CartHost();
+await flight.load("dist/moth.wasc", { saveData: Buffer.from(restored.getSaveData()) });
+prepareReplay(flight);
+const path = readFileSync(".work/moth-input.txt", "utf8").trim().split(/\s+/).map(Number);
+for (const buttons of [0, 4, 0, 64, ...path, 0, 0])
+  flight.runFrame([{connected: true, buttons}]);
+const combined = progress(flight);
+assert.deepEqual(combined, {...save, medals: 514, silk: 4584});
+console.log("Night Flight", path.length, combined);
+const final = new CartHost();
+await final.load("dist/moth.wasc", { saveData: Buffer.from(flight.getSaveData()) });
+prepareReplay(final);
+for (const buttons of [0, 4, 0, 4, 0, 2048, 0, 1, 0])
+  final.runFrame([{connected: true, buttons}]);
+assert.deepEqual(progress(final), combined);

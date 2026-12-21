@@ -7,7 +7,8 @@ console.log(await (await fetch(url + "/healthz")).json());
 for (const name of process.argv.slice(2)) {
   const art = process.env.CW_GAME_ART;
   const job = art ? "wire" : process.env.CW_JOB;
-  const route = name === "neon" && ["wire", "fence", "tour", "yard", "city"].includes(job) ? job : "";
+  const gardens = name === "moth" && job === "gardens" && process.env.CW_GAME_DEEP;
+  const route = gardens ? "gardens" : name === "neon" && ["wire", "fence", "tour", "yard", "city"].includes(job) ? job : "";
   const skyjack = name === "neon" && process.env.CW_SKYJACK === "1";
   const dir = resolve("out/gate", art ? name : route || (skyjack ? "skyjack" : name));
   mkdirSync(dir, { recursive: true });
@@ -43,7 +44,8 @@ for (const name of process.argv.slice(2)) {
     // These are the same held inputs as the simulation, indexed by game tick.
     // Start launches without swallowing a South press on the first tick.
     const mantis = name === "circuit" && process.env.CW_GAME_DEEP && !art;
-    const mission = mantis || name === "brine" || name === "sunskip";
+    const silk = !gardens && name === "moth" && process.env.CW_GAME_DEEP && !art;
+    const mission = gardens || silk || mantis || name === "brine" || name === "sunskip";
     const original = [
       "brine",
       "reef",
@@ -115,6 +117,7 @@ for (const name of process.argv.slice(2)) {
     }
     async function replay(first, last) {
       const timeline = schedule(first, last, mantis ? 17 : 14);
+      if (silk && !first) timeline.unshift({ frame: 13, until: 14, buttons: ["west"] });
       if (mantis && !first) timeline.unshift({frame: 14, until: 15, buttons: ["south"]});
       if (timeline.length)
         await call("input", {
@@ -209,7 +212,8 @@ for (const name of process.argv.slice(2)) {
           hold: until - frame,
         }),
       );
-      if (name === "court" || name === "moth") input[0].buttons = ["south"];
+      if (name === "court" || (name === "moth" && !silk)) input[0].buttons = ["south"];
+      if (silk) input.unshift({ frame: 43, buttons: ["west"], hold: 1 });
       if (name === "reef" || name === "circuit")
         input.unshift({ frame: 51, buttons: ["south"], hold: 2 });
       if (name === "circuit" && !mantis)
@@ -236,7 +240,7 @@ for (const name of process.argv.slice(2)) {
         ironworks: [160, 360, 720],
         brine: [1100, 145, 720],
         sunskip: [610, 152, 720],
-        moth: [620, 276, 680],
+        moth: [635, 156, 650],
         circuit: [718, 198, 484],
       }[name] || [600, 252, 720];
       await shot("background");
@@ -380,6 +384,7 @@ for (const name of process.argv.slice(2)) {
 
     if (process.env.CW_GAME_DEEP) {
       const samples = {
+        moth: gardens ? [86,139,243,334,529,719,992,1076,1245,1452,1628,1751,2027,2250,2372,2664,2742,2907,3050,3103] : [27,83,115,137,165,207,302,445,535,652,770,978,1130,1470,1630,1980,2290,2450,2730,2980],
         circuit: [85,132,203,218,252,384,451,525,669,812,979,1030,1145,1260,1310,1355,1422,1500,1601,1648],
         sunskip: [52, 163, 214, 345, 604, 829, 978, 1120, 1390, 1470, 1800],
         brine: [
@@ -440,6 +445,10 @@ for (const name of process.argv.slice(2)) {
       if (route === "yard") continue; // The sale keeps the player in the city.
       await call("input", { op: "press", button: "south", frames: 3 });
       await shot("retry");
+      if (mantis || silk) {
+        await call("input", {op:"press",button:"start",frames:2});
+        await shot("pause");
+      }
       continue;
     }
     if (name === "neon") {

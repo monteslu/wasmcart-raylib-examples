@@ -46,7 +46,7 @@ static void helmet(int x, int y, float radius, Color c) {
     DrawRing(V(x, y), radius * .79f, radius * .85f, 55, 126, 12, Fade(MILK, .7f));
 }
 static void lightInit(void) {
-#if STYLE != 2
+#if STYLE != 2 && STYLE != 5
     scenery = LoadTexture("scene.jpg");
     SetTextureFilter(scenery, TEXTURE_FILTER_BILINEAR);
 #endif
@@ -98,8 +98,8 @@ static void composite(void) {
     SetShaderValueTexture(optics, haloLoc, highlights[1].texture);
 #if defined(CAPTURE_ART) && !defined(SHOWCASE) && !defined(STORY_ACTIVE)
     // Frame the action on a portrait crop, leaving the scoreboard outside.
-    const float z=(float[]){1,2.12f,1.36f,1.66f,1.24f,1.43f}[STYLE];
-    const float cy=(float[]){0,197,196,206,245,214}[STYLE];
+    const float z=(float[]){1,2.12f,1.36f,1.66f,1.24f,1.24f}[STYLE];
+    const float cy=(float[]){0,197,196,206,245,217}[STYLE];
     DrawTexturePro(world.texture,(Rectangle){0,0,SCREEN_W,-SCREEN_H},
                    (Rectangle){SCREEN_W*(1-z)*.5f,SCREEN_H*.5f-cy*z*2.4f,SCREEN_W*z,SCREEN_H*z},
                    V(0,0),0,WHITE);

@@ -7,15 +7,27 @@
   "screenshots": [
     {
       "path": "screenshot-1.png",
-      "label": "Red root"
+      "label": "Honeybank"
     },
     {
       "path": "screenshot-2.png",
-      "label": "Branch rotation"
+      "label": "Wildfire Fen"
     },
     {
       "path": "screenshot-3.png",
-      "label": "Twilight garden"
+      "label": "Dawn Chorus"
+    },
+    {
+      "path": "screenshot-4.png",
+      "label": "Double loop"
+    },
+    {
+      "path": "screenshot-5.png",
+      "label": "Amber Vale"
+    },
+    {
+      "path": "screenshot-6.png",
+      "label": "Last pond"
     }
   ]
 }

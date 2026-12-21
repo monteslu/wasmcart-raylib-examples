@@ -1,4 +1,6 @@
-#define TIP "Meet par without hints to earn a perfect garden."
+#define TIP                                                                                        \
+    nightFlight ? "Hold South or Space to draw. Release to close. Dash through spiders."           \
+                : "Meet par without hints to earn a perfect garden."
 #define STYLE 5
 #define MOTH_GAME
 #define NAME "MOTHLIGHT"
@@ -7,6 +9,7 @@
 #define PRIMARY "Turn"
 #define SECONDARY "Undo / hold for hint"
 #define PROMPT "Enter garden"
+static void gardenTitle(void);
 #include "arcade.h"
 
 enum { N = 49 };
@@ -33,7 +36,7 @@ static bool reverseTile(int i) { return difficulty == REMIX && (i + stage) % 3 =
 
 static float bloomSize[N], spin[N];
 static Vector2 flight;
-static int repeatDir, repeatAge;
+static int repeatDir, repeatAge, rippleAge;
 static const int dx[] = {0, 1, 0, -1}, dy[] = {-1, 0, 1, 0};
 
 static int neighbor(int k, int d) {
@@ -103,10 +106,16 @@ static void garden(void) {
     peakLit = lightCount;
     bestChain = chainFlash = hintTurns = 0;
     repeatDir = -1;
-    repeatAge = 0;
+    repeatAge = rippleAge = 0;
     flight = V(0, 0);
 }
+#include "moth/silk.h"
 static void reset(void) {
+    if (nightFlight) {
+        stage = 2;
+        beginPond();
+        return;
+    }
     stage = firstGarden;
     garden();
 }
@@ -122,10 +131,17 @@ static void landOn(int n) {
 }
 
 static void twist(bool undo) {
+    rippleAge = 1;
     cell[cursor] = rotateTile(cursor, cell[cursor], undo);
     spin[cursor] += reverseTile(cursor) != undo ? PI * .5f : -PI * .5f;
 }
 static void step(void) {
+    if (nightFlight) {
+        silkStep();
+        return;
+    }
+    if (rippleAge && ++rippleAge > 84)
+        rippleAge = 0;
     flight = Vector2Scale(flight, .64f);
     if (Vector2LengthSqr(flight) < .5f)
         flight = V(0, 0);
@@ -235,43 +251,11 @@ static float pollen(unsigned k) {
     return (k >> 8) * (1.f / 16777216.f);
 }
 #include "moth/botany.h"
+#include "moth/lotus.h"
 static void duskGarden(float t) {
-    backdrop();
+    pond(t, pos(cursor), rippleAge, lightCount / (float)(side * side));
     Color season = cultivar();
-    DrawRectangle(0, 0, 800, 450, Fade(ColorLerp(INK, season, .55f), .22f));
-    DrawCircleGradient(V(96, 190), 236, Fade(season, .28f), Fade(season, 0));
-    DrawCircleGradient(V(132, 126), 155, Fade(C(ffb45e), .42f), Fade(SUN, 0));
-    DrawCircleGradient(V(695, 187), 132, Fade(C(fb8068), .33f), Fade(ROSE, 0));
-    for (int i = 0; i < 165; i++) {
-        float depth = pollen(i + 344);
-        float x = pollen(i * 23) * 800 + 14 * sinf(.6f * t + i),
-              y = 451 - fmodf(pollen(i + 7) * 470 + t * (4 + depth * 11), 470);
-        float f = .53f + .42f * sinf(t * 2 + 721 * pollen(i + 985));
-        DrawCircleGradient(V(x, y), 5 + depth * 11, Fade(SUN, f * .48f), Fade(SUN, 0));
-        DrawCircle(x, y, .41f + depth * 1.43f, Fade(MILK, f));
-    }
-    for (int k = 0; k < 46; k++) {
-        int i = k + stage * 269 + 17;
-        float x = 11 + 197 * pollen(i * 931);
-        if (i % 2)
-            x = 800 - x;
-        float z = pollen(i + 51);
-        float y = 433 - 76 * z + 25 * sinf(i * 4.01f);
-        Vector2 p = V(x + 3 * sinf(t * .81f + i), y);
-        Vector2 base = V(x + 19 * cosf(i), 456), elbow = Vector2Lerp(base, p, .54f);
-        elbow.x += sinf(i * 5.2f) * 9;
-        line(base, elbow, 2, C(155460));
-        line(elbow, p, 1.6f, C(328678));
-        petal(elbow, -.57f, 22 * z + 9, 5 * z + 1, C(369a86));
-        petal(Vector2Lerp(elbow, p, .49f), -2.55f, 13 * z + 7, 4 * z + 1, C(59ae90));
-        float drift = .5f + .5f * sinf(x * .057f + stage * 1.72f + z * 1.64f);
-        Color blush = ColorLerp(C(d24396), C(9662df), pollen(i * 177));
-        Color c = ColorLerp(season, drift < .56f ? blush : SUN, .85f * fabsf(2 * drift - 1));
-        if (z > .4f)
-            glow(p.x, y, 21, season);
-        blossom(p, i, 4 + 13 * z, .23f * sinf(t + i) + i, true, c);
-    }
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 3; i++) {
         float phase = t * .49f + i * 3.82f;
         Vector2 pt = V((i % 2 ? 684 : 111) + 72 * sinf(phase),
                        214 + 89 * cosf(phase * 1.77f + i) + 14 * sinf(t * 2 + i));
@@ -286,6 +270,28 @@ static void duskGarden(float t) {
     }
 }
 static void render(void) {
+    if (mode == TITLE) {
+        float t = GetTime();
+        emitter(0, V(609, 193), 108, 0, SEA);
+        pond(t, V(609, 190), 0, 1);
+        displayMoth(V(609, 190), t, 6.4f);
+        return;
+    }
+#ifdef CAPTURE_ART
+    emitter(0, V(400, 211), 94, 0, SEA);
+    pond(2.48f, V(400, 211), 0, 1);
+    for (int j = 0; j < 5; j++) {
+        Vector2 p = V(298 + 52 * j, 339 + 25 * sinf(j * 2.3f));
+        padAt(p, 41, j * 531, 0, 1);
+        blossom(p, 14 + j * 77, 31 + j * 2, j, true, j % 2 ? C(ff78ae) : C(ffaf65));
+    }
+    displayMoth(V(400, 198), 0, 4.63f);
+    return;
+#endif
+    if (nightFlight) {
+        flightView(silk.tick / 60.f);
+        return;
+    }
     emitter(0, pos(cursor), size(), solved, SUN);
     float t = GetTime();
     duskGarden(t);
@@ -296,20 +302,7 @@ static void render(void) {
         unsigned seedling = stage * 713 + i * 431;
         float variation = pollen(seedling);
         Color color = active ? SUN : C(92c7cc);
-        Color tile = active ? ColorLerp(C(49283f), C(643632), variation)
-                            : ColorLerp(C(1d374e), C(134546), variation);
-        tile = ColorLerp(tile, cultivar(), active ? .13f : .064f);
-        pill(p.x - s / 2, p.y - s / 2 + 4, s, s, Fade(INK, .8f));
-        pill(p.x - s / 2 + 2, p.y - s / 2 + 3, s - 4, s - 4, C(10162c));
-        pill(p.x - s / 2 + 2, p.y - s / 2, s - 4, s - 5, tile);
-        DrawRectangleRoundedLinesEx((Rectangle){p.x - s / 2 + 4, p.y - s / 2 + 2, s - 8, s - 9},
-                                    .31f, 5, 1, Fade(color, .47f));
-        DrawCircleGradient(p, s * .47f, Fade(active ? SUN : C(6ccbcd), .18f), Fade(INK, 0));
-        for (int j = 0; j < 18; j++) {
-            Vector2 mote = Vector2Add(p, V((pollen(seedling + 57 * j) - .5f) * s * .73f,
-                                           (pollen(seedling + 19 * j) - .5f) * s * .73f));
-            DrawCircleV(mote, .32f + .78f * pollen(seedling + j), Fade(color, .41f));
-        }
+        padAt(p, s * .5f, seedling, bloomSize[i], t);
         for (int d = 0; d < 4; d++)
             if (cell[i] & (1 << d)) {
                 Vector2 dir = Vector2Rotate(V(dx[d], dy[d]), spin[i]);
@@ -333,7 +326,7 @@ static void render(void) {
                 }
         DrawCircleV(p, 11, INK);
         if (active)
-            glow(p.x, p.y, s * .64f, SUN);
+            DrawCircleGradient(p, s * .52f, Fade(SUN, .24f), Fade(SUN, 0));
         if (i == root) {
             DrawCircleV(p, 17, ROSE);
             star(p.x, p.y, 13, MILK);
@@ -357,8 +350,7 @@ static void render(void) {
         if (reverseTile(i))
             text("CCW", p.x - s * .28f, p.y - s * .4f, 10, ROSE);
         if (i == cursor) {
-            DrawRectangleRoundedLinesEx((Rectangle){p.x - s / 2 + 3, p.y - s / 2 + 1, s - 6, s - 6},
-                                        .34, 6, 3, SEA);
+            DrawRing(p, s * .46f, s * .49f, 0, 360, 46, SEA);
         }
     }
     Vector2 perch = Vector2Add(pos(cursor), V(s * .29f, s * -.32f + 1.84f * sinf(t * 4)));
@@ -378,6 +370,8 @@ static void render(void) {
     text(gardenName[stage], 105, 296, 15, MILK);
     text(bestChain > 1 ? TextFormat("CHAIN %d   +%d", bestChain, nectar()) : "LINK 2+ IN ONE TURN",
          105, 318, bestChain > 1 ? 16 : 13, chainFlash ? MILK : SUN);
+    pill(31, 7, 738, 36, Fade(INK, .81f));
+    pill(184, 408, 432, 38, Fade(INK, .83f));
     text(TextFormat("GARDEN  %02d / 12", stage + 1), 146, 16, 20, MILK);
     text(TextFormat("%d / %d   LIT", lightCount, side * side), 400, 16, 21, SUN);
     text(TextFormat("TURNS %d   PAR %d", moves, par), 664, 16, 20, MILK);

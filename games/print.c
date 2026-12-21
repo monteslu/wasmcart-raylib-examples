@@ -37,11 +37,7 @@ static void arrangePrint(void) {
     bug.bolts[1] = (Bolt){V(365,310),V(3,-7),0,1,false};
     bug.bolts[2] = (Bolt){V(453,325),V(-3,-7),1,1,false};
 #elif STYLE == 5
-    for (int i = 0; i < side * side; i++) {
-        cell[i] = answer[i];
-        bloomSize[i] = 1;
-    }
-    illuminate();
+    stage = 2;
 #endif
 #endif
 }

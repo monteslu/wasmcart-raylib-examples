@@ -11,7 +11,7 @@ static int button, saved;
 #ifdef CIRCUIT
 static int wing[4];
 #endif
-#if defined(BRINE) || defined(SUNSKIP) || defined(CIRCUIT)
+#if defined(BRINE) || defined(SUNSKIP) || defined(CIRCUIT) || defined(MOTH)
 static int pad;
 #endif
 bool IsGamepadAvailable(int pad) { return true; }
@@ -19,7 +19,7 @@ int GetRandomValue(int min, int max) { return min + rand() % (max - min + 1); }
 bool IsKeyPressed(int key) { return false; }
 bool IsKeyDown(int key) { return false; }
 bool IsGamepadButtonPressed(int port, int key) {
-#if defined(BRINE) || defined(SUNSKIP) || defined(CIRCUIT)
+#if defined(BRINE) || defined(SUNSKIP) || defined(CIRCUIT) || defined(MOTH)
     int flag = key == A ? 1 : key == GAMEPAD_BUTTON_RIGHT_FACE_LEFT ? 4 :
                key == GAMEPAD_BUTTON_RIGHT_FACE_UP ? 8 :
                key == GAMEPAD_BUTTON_LEFT_TRIGGER_1 ? 16 :
@@ -93,6 +93,7 @@ static void navigate(void) {
 
 #ifdef MOTH
 #include "moth-upgrade.h"
+#include "silk.h"
 #elif defined(REEF)
 #include "reef-upgrade.h"
 #elif defined(CIRCUIT)
@@ -191,6 +192,7 @@ static void mechanics(void) {
     step();
     assert(relic == 2 && lives == 3 && score >= 750);
 #elif defined(MOTH)
+    checkSilk();
     checkHarvest();
     for (difficulty = 0; difficulty <= REMIX; difficulty++) {
         for (stage = 0; stage < 12; stage++) {
@@ -263,21 +265,30 @@ int main(void) {
     }
     return 0;
 #elif defined(MOTH)
+    FILE *trace = fopen(".work/moth-gardens-input.txt", "w");
+    assert(trace);
     for (int level = 0; level < 12; level++) {
         assert(stage == level);
         for (int i = 0; i < side * side; i++) {
-            cursor = i;
-            for (int n = 0; n < 4 && cell[i] != answer[i]; n++) {
-                button = A;
+            while (cell[i] != answer[i] && !solved) {
+                int x = i % side - cursor % side, y = i / side - cursor / side;
+                pad = x ? (x > 0 ? 2048 : 1024) : y ? (y > 0 ? 512 : 256) : 1;
+                tick += 2;
+                fprintf(trace, "%d\n0\n", pad);
+                step();
+                pad = 0;
                 step();
             }
-            assert(cell[i] == answer[i]);
         }
-        assert(lightCount == side * side);
-        button = 0;
-        for (int i = 0; i < 81; i++)
+        assert(lightCount == side * side && moves == par);
+        fprintf(stderr, "Garden %d solved at %d\n", level + 1, tick);
+        while (solved && mode == PLAY) {
+            tick++;
+            fprintf(trace, "0\n");
             step();
+        }
     }
+    fclose(trace);
 #elif defined(BRINE)
     boat = pearl[0];
     step();
